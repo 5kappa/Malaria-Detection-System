@@ -1,0 +1,23 @@
+# Runtime dependencies for Python 3.11.
+# Install with: python -m pip install -r requirements.txt
+
+# Application
+streamlit==1.63.0
+
+# Data and numerical computing
+numpy==2.4.6
+pandas==3.0.5
+
+# Classical machine learning and artifact persistence
+scikit-learn==1.9.0
+joblib==1.6.0
+
+# Image loading and handcrafted feature extraction
+Pillow==12.3.0
+opencv-python-headless==4.14.0.94
+scikit-image==0.26.0
+
+# Evaluation and reporting
+matplotlib==3.11.1
+seaborn==0.13.2
+tqdm==4.70.0

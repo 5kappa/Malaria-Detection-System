@@ -1,0 +1,374 @@
+{
+  "config_version": 1,
+  "project": {
+    "name": "Malaria Detection System",
+    "environment": "local",
+    "python_version": "3.11",
+    "random_seed": 42,
+    "educational_use_only": true
+  },
+  "paths": {
+    "raw_images_dir": "data/raw/cell_images",
+    "manifest_path": "data/interim/dataset_manifest.csv",
+    "feature_cache_path": "data/processed/features.npz",
+    "feature_metadata_path": "data/processed/feature_metadata.json",
+    "models_dir": "models",
+    "reports_dir": "reports",
+    "figures_dir": "reports/figures"
+  },
+  "data": {
+    "expected_total_images": 27558,
+    "expected_images_per_class": 13779,
+    "class_mapping": {
+      "Uninfected": 0,
+      "Parasitized": 1
+    },
+    "positive_class": "Parasitized",
+    "positive_label": 1,
+    "supported_extensions": [
+      ".png",
+      ".jpg",
+      ".jpeg"
+    ],
+    "integrity_checks": {
+      "verify_decoding": true,
+      "record_dimensions": true,
+      "record_color_mode": true,
+      "checksum_algorithm": "sha256",
+      "detect_exact_duplicates": true,
+      "corrupt_file_action": "exclude_and_report",
+      "unexpected_class_action": "fail"
+    },
+    "split": {
+      "strategy": "grouped_stratified_holdout",
+      "group_key": "sha256",
+      "train_fraction": 0.7,
+      "validation_fraction": 0.15,
+      "test_fraction": 0.15,
+      "shuffle": true,
+      "random_seed": 42
+    }
+  },
+  "image_preprocessing": {
+    "exif_transpose": true,
+    "output_color_mode": "RGB",
+    "width": 64,
+    "height": 64,
+    "resize_interpolation": "bilinear",
+    "preserve_aspect_ratio": false,
+    "reject_empty_files": true,
+    "minimum_source_width": 10,
+    "minimum_source_height": 10,
+    "maximum_source_pixels": 25000000
+  },
+  "features": {
+    "schema_version": 1,
+    "order": [
+      "hog",
+      "lbp_histogram",
+      "hsv_histogram"
+    ],
+    "validate_finite_values": true,
+    "hog": {
+      "enabled": true,
+      "color_input": "grayscale",
+      "orientations": 9,
+      "pixels_per_cell": [
+        8,
+        8
+      ],
+      "cells_per_block": [
+        2,
+        2
+      ],
+      "block_norm": "L2-Hys",
+      "transform_sqrt": true,
+      "feature_vector": true
+    },
+    "lbp_histogram": {
+      "enabled": true,
+      "color_input": "grayscale",
+      "method": "uniform",
+      "radius": 3,
+      "points": 24,
+      "histogram_bins": 26,
+      "normalization": "l1"
+    },
+    "hsv_histogram": {
+      "enabled": true,
+      "mode": "per_channel",
+      "bins_per_channel": [
+        16,
+        16,
+        16
+      ],
+      "channel_ranges": [
+        [
+          0,
+          180
+        ],
+        [
+          0,
+          256
+        ],
+        [
+          0,
+          256
+        ]
+      ],
+      "normalization": "l1"
+    },
+    "cache": {
+      "enabled": true,
+      "format": "npz",
+      "compressed": true,
+      "invalidate_on_config_change": true,
+      "invalidate_on_manifest_change": true
+    }
+  },
+  "cross_validation": {
+    "strategy": "StratifiedKFold",
+    "folds": 5,
+    "shuffle": true,
+    "random_seed": 42,
+    "primary_metric": "recall",
+    "secondary_metric": "f1",
+    "positive_label": 1,
+    "reported_metrics": [
+      "recall",
+      "precision",
+      "f1",
+      "accuracy",
+      "balanced_accuracy",
+      "specificity",
+      "roc_auc"
+    ]
+  },
+  "training": {
+    "search_method": "RandomizedSearchCV",
+    "refit_metric": "recall",
+    "return_train_score": false,
+    "n_jobs": -1,
+    "error_score": "raise",
+    "quick_mode": {
+      "enabled": false,
+      "maximum_samples": 2000
+    },
+    "pca": {
+      "random_state": 42,
+      "svd_solver": "full",
+      "whiten": false
+    }
+  },
+  "models": {
+    "logistic_regression": {
+      "display_name": "Logistic Regression",
+      "enabled": true,
+      "scale_features": true,
+      "pca_variance_options": [
+        null,
+        0.95
+      ],
+      "search_iterations": 20,
+      "fixed_parameters": {
+        "max_iter": 2000,
+        "random_state": 42
+      },
+      "search_space": {
+        "classifier__C": [
+          0.01,
+          0.1,
+          1.0,
+          10.0
+        ],
+        "classifier__solver": [
+          "liblinear",
+          "lbfgs"
+        ],
+        "classifier__class_weight": [
+          null,
+          "balanced"
+        ]
+      }
+    },
+    "decision_tree": {
+      "display_name": "Decision Tree Classifier",
+      "enabled": true,
+      "scale_features": false,
+      "pca_variance_options": [
+        null
+      ],
+      "search_iterations": 30,
+      "fixed_parameters": {
+        "random_state": 42
+      },
+      "search_space": {
+        "classifier__criterion": [
+          "gini",
+          "entropy"
+        ],
+        "classifier__max_depth": [
+          null,
+          5,
+          10,
+          20
+        ],
+        "classifier__min_samples_split": [
+          2,
+          5,
+          10
+        ],
+        "classifier__min_samples_leaf": [
+          1,
+          2,
+          5
+        ],
+        "classifier__class_weight": [
+          null,
+          "balanced"
+        ]
+      }
+    },
+    "knn": {
+      "display_name": "k-Nearest Neighbors",
+      "enabled": true,
+      "scale_features": true,
+      "pca_variance_options": [
+        null,
+        0.95
+      ],
+      "search_iterations": 20,
+      "fixed_parameters": {
+        "n_jobs": -1
+      },
+      "search_space": {
+        "classifier__n_neighbors": [
+          3,
+          5,
+          7,
+          11,
+          15
+        ],
+        "classifier__weights": [
+          "uniform",
+          "distance"
+        ],
+        "classifier__metric": [
+          "minkowski"
+        ],
+        "classifier__p": [
+          1,
+          2
+        ]
+      }
+    },
+    "gaussian_naive_bayes": {
+      "display_name": "Gaussian Naive Bayes",
+      "enabled": true,
+      "scale_features": true,
+      "pca_variance_options": [
+        null,
+        0.95
+      ],
+      "search_iterations": 7,
+      "fixed_parameters": {},
+      "search_space": {
+        "classifier__var_smoothing": [
+          1e-12,
+          1e-11,
+          1e-10,
+          1e-9,
+          1e-8,
+          1e-7,
+          1e-6
+        ]
+      }
+    },
+    "random_forest": {
+      "display_name": "Random Forest",
+      "enabled": true,
+      "scale_features": false,
+      "pca_variance_options": [
+        null
+      ],
+      "search_iterations": 30,
+      "fixed_parameters": {
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "search_space": {
+        "classifier__n_estimators": [
+          200,
+          400,
+          600
+        ],
+        "classifier__max_depth": [
+          null,
+          10,
+          20,
+          30
+        ],
+        "classifier__min_samples_split": [
+          2,
+          5,
+          10
+        ],
+        "classifier__min_samples_leaf": [
+          1,
+          2,
+          5
+        ],
+        "classifier__max_features": [
+          "sqrt",
+          "log2",
+          null
+        ],
+        "classifier__class_weight": [
+          null,
+          "balanced",
+          "balanced_subsample"
+        ]
+      }
+    }
+  },
+  "evaluation": {
+    "default_decision_threshold": 0.5,
+    "optimize_threshold_on_validation": false,
+    "final_test_evaluation_runs": 1,
+    "latency_warmup_runs": 3,
+    "latency_measurement_runs": 30,
+    "save_predictions": true,
+    "save_confusion_matrix": true,
+    "save_roc_curve": true,
+    "save_model_comparison": true
+  },
+  "artifacts": {
+    "schema_version": 1,
+    "pipeline_filename": "pipeline.joblib",
+    "metadata_filename": "metadata.json",
+    "joblib_compression": 3,
+    "record_package_versions": true,
+    "record_feature_fingerprint": true,
+    "record_split_fingerprint": true,
+    "trusted_local_artifacts_only": true
+  },
+  "dashboard": {
+    "model_display_order": [
+      "logistic_regression",
+      "decision_tree",
+      "knn",
+      "gaussian_naive_bayes",
+      "random_forest"
+    ],
+    "allowed_upload_extensions": [
+      "png",
+      "jpg",
+      "jpeg"
+    ],
+    "maximum_upload_size_mb": 10,
+    "show_probabilities": true,
+    "show_model_metrics": true,
+    "show_inference_latency": true,
+    "disclaimer": "For educational and research use only. This prediction is not a medical diagnosis."
+  }
+}

@@ -1,0 +1,1499 @@
+"""Load and validate the malaria-detection pipeline configuration."""
+
+import json
+from math import isclose, isfinite
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import Any, TypeAlias, cast
+
+
+ConfigObject: TypeAlias = dict[str, Any]
+Number: TypeAlias = int | float
+
+
+# GENERAL / VERSION
+SUPPORTED_CONFIG_VERSION = 1
+REQUIRED_TOP_LEVEL_KEYS = frozenset(
+    {
+        "config_version",
+        "project",
+        "paths",
+        "data",
+        "image_preprocessing",
+        "features",
+        "cross_validation",
+        "training",
+        "models",
+        "evaluation",
+        "artifacts",
+        "dashboard",
+    }
+)
+
+
+# PROJECT
+ALLOWED_ENVIRONMENTS = frozenset({"local"})
+ALLOWED_PYTHON_VERSIONS = frozenset({"3.11"})
+REQUIRED_PROJECT_KEYS = frozenset(
+    {
+        "name",
+        "environment",
+        "python_version",
+        "random_seed",
+        "educational_use_only",
+    }
+)
+
+
+# PATHS
+PATHS_STRING_KEYS = {
+    "raw_images_dir",
+    "manifest_path",
+    "feature_cache_path",
+    "feature_metadata_path",
+    "models_dir",
+    "reports_dir",
+    "figures_dir",
+}
+
+EXPECTED_PATH_SUFFIXES = {
+    "manifest_path": ".csv",
+    "feature_cache_path": ".npz",
+    "feature_metadata_path": ".json",
+}
+
+DISALLOWED_RAW_DIR_SETTINGS = {
+    "manifest_path",
+    "feature_cache_path",
+    "feature_metadata_path",
+    "models_dir",
+    "reports_dir",
+    "figures_dir",
+}
+REQUIRED_PATH_KEYS = frozenset(PATHS_STRING_KEYS)
+
+
+# DATA / INTEGRITY / SPLIT
+SUPPORTED_IMAGE_EXTENSIONS = frozenset(
+    {
+        ".png",
+        ".jpg",
+        ".jpeg",
+    }
+)
+
+EXPECTED_CLASS_MAPPING = {
+    "Uninfected": 0,
+    "Parasitized": 1,
+}
+
+EXPECTED_POSITIVE_CONFIG = {
+    "positive_class": "Parasitized",
+    "positive_label": 1,
+}
+
+INTEGRITY_CHECK_BOOLEAN_KEYS = (
+    "verify_decoding",
+    "record_dimensions",
+    "record_color_mode",
+    "detect_exact_duplicates",
+)
+
+SUPPORTED_CHECKSUM_ALGORITHMS = frozenset({"sha256"})
+EXPECTED_CORRUPT_FILE_ACTION = frozenset({"exclude_and_report"})
+EXPECTED_UNEXPECTED_CLASS_ACTION = frozenset({"fail"})
+ALLOWED_GROUP_STRATEGIES = frozenset({"grouped_stratified_holdout"})
+SUPPORTED_MANIFEST_SCHEMA_VERSION = 1
+REQUIRED_DATA_KEYS = frozenset(
+    {
+        "expected_total_images",
+        "expected_images_per_class",
+        "class_mapping",
+        "positive_class",
+        "positive_label",
+        "supported_extensions",
+        "integrity_checks",
+        "split",
+    }
+)
+REQUIRED_CLASS_MAPPING_KEYS = frozenset(EXPECTED_CLASS_MAPPING)
+REQUIRED_INTEGRITY_KEYS = frozenset(
+    {
+        *INTEGRITY_CHECK_BOOLEAN_KEYS,
+        "checksum_algorithm",
+        "corrupt_file_action",
+        "unexpected_class_action",
+    }
+)
+REQUIRED_SPLIT_KEYS = frozenset(
+    {
+        "strategy",
+        "group_key",
+        "train_fraction",
+        "validation_fraction",
+        "test_fraction",
+        "shuffle",
+        "random_seed",
+    }
+)
+
+
+# IMAGE
+POSITIVE_IMAGE_INTEGER_KEYS = (
+    "width",
+    "height",
+    "minimum_source_width",
+    "minimum_source_height",
+    "maximum_source_pixels",
+)
+
+BOOLEAN_IMAGE_KEYS = (
+    "exif_transpose",
+    "preserve_aspect_ratio",
+    "reject_empty_files",
+)
+
+EXPECTED_IMAGE_HEIGHT = 64
+EXPECTED_IMAGE_WIDTH = 64
+ALLOWED_IMAGE_OUTPUT_COLOR_MODES = frozenset({"RGB"})
+ALLOWED_IMAGE_RESIZE_INTERPOLATION_METHODS = frozenset({"bilinear"})
+REQUIRED_IMAGE_KEYS = frozenset(
+    {
+        *POSITIVE_IMAGE_INTEGER_KEYS,
+        *BOOLEAN_IMAGE_KEYS,
+        "output_color_mode",
+        "resize_interpolation",
+    }
+)
+
+
+# FEATURES - HOG, LBP, HSV, CACHE
+SUPPORTED_FEATURE_SCHEMA_VERSION = 1
+SUPPORTED_FEATURE_CACHE_SCHEMA_VERSION = 1
+
+EXPECTED_FEATURE_ORDER = (
+    "hog",
+    "lbp_histogram",
+    "hsv_histogram",
+)
+
+ALLOWED_HOG_COLOR_INPUTS = frozenset({"grayscale"})
+ALLOWED_HOG_BLOCK_NORMS = frozenset({"L2-Hys"})
+
+ALLOWED_LBP_METHODS = frozenset({"uniform"})
+ALLOWED_LBP_COLOR_INPUTS = frozenset({"grayscale"})
+ALLOWED_LBP_NORMALIZATIONS = frozenset({"l1"})
+
+ALLOWED_HSV_MODES = frozenset({"per_channel"})
+ALLOWED_HSV_NORMALIZATIONS = frozenset({"l1"})
+EXPECTED_HSV_CHANNEL_RANGES = (
+    (0, 180),
+    (0, 256),
+    (0, 256),
+)
+
+REQUIRED_CACHE_KEYS = frozenset(
+    {
+        "enabled",
+        "format",
+        "compressed",
+        "invalidate_on_config_change",
+        "invalidate_on_manifest_change",
+    }
+)
+
+ALLOWED_CACHE_FILE_FORMATS = frozenset({"npz"})
+REQUIRED_FEATURE_KEYS = frozenset(
+    {
+        "schema_version",
+        "order",
+        "validate_finite_values",
+        "hog",
+        "lbp_histogram",
+        "hsv_histogram",
+        "cache",
+    }
+)
+REQUIRED_HOG_KEYS = frozenset(
+    {
+        "enabled",
+        "color_input",
+        "orientations",
+        "pixels_per_cell",
+        "cells_per_block",
+        "block_norm",
+        "transform_sqrt",
+        "feature_vector",
+    }
+)
+REQUIRED_LBP_KEYS = frozenset(
+    {
+        "enabled",
+        "color_input",
+        "method",
+        "radius",
+        "points",
+        "histogram_bins",
+        "normalization",
+    }
+)
+REQUIRED_HSV_KEYS = frozenset(
+    {
+        "enabled",
+        "mode",
+        "bins_per_channel",
+        "channel_ranges",
+        "normalization",
+    }
+)
+
+
+# CROSS-VALIDATION / TRAINING
+ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedKFold"})
+ALLOWED_PRIMARY_METRICS = frozenset({"recall"})
+ALLOWED_SECONDARY_METRICS = frozenset({"f1"})
+EXPECTED_REPORTED_METRICS = frozenset(
+    {
+        "recall",
+        "precision",
+        "f1",
+        "accuracy",
+        "balanced_accuracy",
+        "specificity",
+        "roc_auc",
+    }
+)
+
+ALLOWED_SEARCH_METHODS = frozenset({"RandomizedSearchCV"})
+ALLOWED_TRAINING_ERROR_SCORES = frozenset({"raise"})
+ALLOWED_PCA_SVD_SOLVERS = frozenset({"full"})
+MAXIMUM_RANDOM_SEED = (2**32) - 1
+REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
+    {
+        "strategy",
+        "folds",
+        "shuffle",
+        "random_seed",
+        "primary_metric",
+        "secondary_metric",
+        "positive_label",
+        "reported_metrics",
+    }
+)
+REQUIRED_TRAINING_KEYS = frozenset(
+    {
+        "search_method",
+        "refit_metric",
+        "return_train_score",
+        "n_jobs",
+        "error_score",
+        "quick_mode",
+        "pca",
+    }
+)
+REQUIRED_QUICK_MODE_KEYS = frozenset({"enabled", "maximum_samples"})
+REQUIRED_TRAINING_PCA_KEYS = frozenset(
+    {"random_state", "svd_solver", "whiten"}
+)
+
+
+# MODELS
+EXPECTED_MODEL_DISPLAY_ORDER = (
+    "logistic_regression",
+    "decision_tree",
+    "knn",
+    "gaussian_naive_bayes",
+    "random_forest",
+)
+ALLOWED_MODEL_KEYS = frozenset(EXPECTED_MODEL_DISPLAY_ORDER)
+REQUIRED_MODEL_CONFIG_KEYS = frozenset(
+    {
+        "display_name",
+        "enabled",
+        "scale_features",
+        "pca_variance_options",
+        "search_iterations",
+        "fixed_parameters",
+        "search_space",
+    }
+)
+
+
+# EVALUATION
+EVALUATION_BOOLEAN_KEYS = (
+    "optimize_threshold_on_validation",
+    "save_predictions",
+    "save_confusion_matrix",
+    "save_roc_curve",
+    "save_model_comparison",
+)
+
+POSITIVE_EVALUATION_INTEGER_KEYS = (
+    "latency_warmup_runs",
+    "latency_measurement_runs",
+)
+REQUIRED_EVALUATION_KEYS = frozenset(
+    {
+        "default_decision_threshold",
+        "final_test_evaluation_runs",
+        *POSITIVE_EVALUATION_INTEGER_KEYS,
+        *EVALUATION_BOOLEAN_KEYS,
+    }
+)
+
+
+# ARTIFACTS
+SUPPORTED_ARTIFACT_SCHEMA_VERSION = 1
+SUPPORTED_ARTIFACT_METADATA_SCHEMA_VERSION = 1
+MINIMUM_JOBLIB_COMPRESSION = 0
+MAXIMUM_JOBLIB_COMPRESSION = 9
+
+ARTIFACT_BOOLEAN_KEYS = (
+    "record_package_versions",
+    "record_feature_fingerprint",
+    "record_split_fingerprint",
+    "trusted_local_artifacts_only",
+)
+REQUIRED_ARTIFACT_KEYS = frozenset(
+    {
+        "schema_version",
+        "pipeline_filename",
+        "metadata_filename",
+        "joblib_compression",
+        *ARTIFACT_BOOLEAN_KEYS,
+    }
+)
+
+
+# DASHBOARD
+DASHBOARD_DISPLAY_BOOLEAN_KEYS = (
+    "show_probabilities",
+    "show_model_metrics",
+    "show_inference_latency",
+)
+
+NON_DIAGNOSTIC_DISCLAIMER_TEXT = "not a medical diagnosis"
+REQUIRED_DASHBOARD_KEYS = frozenset(
+    {
+        "model_display_order",
+        "allowed_upload_extensions",
+        "maximum_upload_size_mb",
+        "disclaimer",
+        *DASHBOARD_DISPLAY_BOOLEAN_KEYS,
+    }
+)
+
+
+# SHARED VALIDATION HELPERS
+def _validate_integer(value: object, name: str) -> int:
+    """Require an integer while excluding booleans."""
+    if type(value) is not int:
+        raise ValueError(f"{name} must be an integer")
+
+    return value
+
+
+def _validate_positive_integer(value: object, name: str) -> int:
+    """Require an integer greater than zero."""
+    validated_value = _validate_integer(value, name)
+
+    if validated_value <= 0:
+        raise ValueError(f"{name} must be a positive integer")
+
+    return validated_value
+
+
+def _validate_positive_integer_pair(
+    values: object,
+    name: str,
+) -> None:
+    """Require a two-item list of positive integers."""
+    validated_values = _validate_list(values, name)
+
+    if len(validated_values) != 2:
+        raise ValueError(f"{name} must be a pair of values")
+
+    for item in validated_values:
+        _validate_positive_integer(item, f"{name} value")
+
+
+def _validate_finite_and_positive(value: object, name: str) -> Number:
+    """Require a finite number greater than zero."""
+    if type(value) not in (int, float):
+        raise ValueError(f"{name} must be a number")
+
+    if not isfinite(value):
+        raise ValueError(f"{name} must be a finite value")
+
+    if value <= 0:
+        raise ValueError(f"{name} must be positive")
+
+    return value
+
+
+def _validate_string(value: object, name: str) -> str:
+    """Require a non-blank string."""
+    if type(value) is not str:
+        raise ValueError(f"{name} must be a string.")
+
+    if value == "" or value.strip() == "":
+        raise ValueError(f"{name} must be a non-empty string.")
+
+    return value
+
+
+def _validate_string_and_set_membership(
+    value: object,
+    allowed_values: frozenset[str],
+    name: str,
+) -> str:
+    """Require a non-blank string contained in an allowlist."""
+    allowed_text = ", ".join(sorted(allowed_values))
+
+    validated_value = _validate_string(value, name)
+
+    if validated_value not in allowed_values:
+        raise ValueError(
+            f"Unexpected configuration for {name}. Allowed: {allowed_text}"
+        )
+
+    return validated_value
+
+
+def _validate_boolean(value: object, name: str) -> bool:
+    """Require an exact Boolean value."""
+    if type(value) is not bool:
+        raise ValueError(f"{name} must be a boolean")
+
+    return value
+
+
+def _validate_dictionary(value: object, name: str) -> ConfigObject:
+    """Require and return a dictionary."""
+    if type(value) is not dict:
+        raise ValueError(f"{name} must be a dictionary")
+
+    return cast(ConfigObject, value)
+
+
+def _validate_configuration_object(
+    value: object,
+    required_keys: frozenset[str],
+    name: str,
+) -> ConfigObject:
+    """Require and return a dictionary with exactly the expected keys."""
+    config_object = _validate_dictionary(value, name)
+
+    actual_keys = set(config_object)
+    missing_keys = required_keys - actual_keys
+    if missing_keys:
+        missing_text = ", ".join(sorted(missing_keys))
+        raise ValueError(f"{name} is missing required key(s): {missing_text}")
+
+    unknown_keys = actual_keys - required_keys
+    if unknown_keys:
+        unknown_text = ", ".join(sorted(unknown_keys))
+        raise ValueError(f"{name} contains unknown key(s): {unknown_text}")
+
+    return config_object
+
+
+def _validate_list(value: object, name: str) -> list[Any]:
+    """Require and return a list."""
+    if type(value) is not list:
+        raise ValueError(f"{name} must be a list")
+
+    return cast(list[Any], value)
+
+
+def _validate_unique_values(values: list[object], name: str) -> None:
+    """Require a list of hashable values without duplicates."""
+    if len(values) != len(set(values)):
+        raise ValueError(f"{name} must not have duplicates")
+
+
+def _validate_random_seed(value: object, name: str) -> int:
+    """Require a random seed supported by NumPy and scikit-learn."""
+    validated_value = _validate_integer(value, name)
+
+    if validated_value < 0 or validated_value > MAXIMUM_RANDOM_SEED:
+        raise ValueError(
+            f"{name} must be between 0 and {MAXIMUM_RANDOM_SEED}"
+        )
+
+    return validated_value
+
+
+# PROJECT
+def _validate_project_config(project_config: object) -> None:
+    """Validate project identity and runtime settings."""
+    project_config = _validate_configuration_object(
+        project_config,
+        REQUIRED_PROJECT_KEYS,
+        "Project configuration",
+    )
+
+    name = project_config["name"]
+    environment = project_config["environment"]
+    python_version = project_config["python_version"]
+    random_seed = project_config["random_seed"]
+    is_for_educational_use = project_config["educational_use_only"]
+
+    _validate_string(name, "Project name")
+    _validate_string_and_set_membership(
+        environment,
+        ALLOWED_ENVIRONMENTS,
+        "Project environment",
+    )
+    _validate_string_and_set_membership(
+        python_version,
+        ALLOWED_PYTHON_VERSIONS,
+        "Python version",
+    )
+    _validate_integer(random_seed, "Random seed")
+    _validate_boolean(is_for_educational_use, "Educational use")
+
+    if is_for_educational_use is not True:
+        raise ValueError("\'Educational use only\' must be set to true")
+
+
+# PATHS
+def _validate_paths_config(paths_config: object) -> None:
+    """Validate configured repository-relative paths."""
+    paths_config = _validate_configuration_object(
+        paths_config,
+        REQUIRED_PATH_KEYS,
+        "Paths configuration",
+    )
+
+    for key in PATHS_STRING_KEYS:
+        _validate_string(paths_config[key], key)
+        _validate_repository_relative_path(paths_config[key], key)
+
+        key_path = PureWindowsPath(paths_config[key])
+        if ".." in key_path.parts:
+            raise ValueError(f"{key} has parent directory traversal")
+
+    for key in DISALLOWED_RAW_DIR_SETTINGS:
+        key_path = PureWindowsPath(paths_config[key])
+        raw_dir = PureWindowsPath("data/raw")
+        if key_path.is_relative_to(raw_dir):
+            raise ValueError(
+                f"Path setting '{key}' cannot be inside the raw data folder: "
+                f"{key_path!r}"
+            )
+
+    for key in EXPECTED_PATH_SUFFIXES:
+        key_suffix = PureWindowsPath(paths_config[key]).suffix
+        expected_suffix = EXPECTED_PATH_SUFFIXES[key]
+
+        if key_suffix != expected_suffix:
+            raise ValueError(
+                f"{key} has an invalid suffix. Allowed: {expected_suffix}"
+            )
+
+
+def _validate_repository_relative_path(value: str, name: str) -> None:
+    """Reject absolute paths in POSIX and Windows syntax."""
+    posix_path = PurePosixPath(value)
+    windows_path = PureWindowsPath(value)
+
+    if posix_path.is_absolute() or windows_path.anchor:
+        raise ValueError(f"{name} must be repository-relative")
+
+
+# DATA / INTEGRITY / SPLIT
+def validate_split_fractions(
+    train_fraction: object,
+    validation_fraction: object,
+    test_fraction: object,
+) -> None:
+    """Validate positive train, validation, and test fractions totaling one."""
+    raw_fractions = (train_fraction, validation_fraction, test_fraction)
+
+    if any(type(fraction) not in (float, int) for fraction in raw_fractions):
+        raise ValueError("Each split fraction must be a number")
+
+    fractions = cast(tuple[Number, Number, Number], raw_fractions)
+    total = sum(fractions)
+
+    if any(fraction <= 0 or fraction >= 1 for fraction in fractions):
+        raise ValueError("Each split fraction must be between 0 and 1")
+
+    if not isclose(total, 1.0):
+        raise ValueError("Split fractions do not total to 1")
+
+
+def _validate_integrity_config(integrity_config: object) -> None:
+    """Validate dataset integrity and malformed-file policies."""
+    integrity_config = _validate_configuration_object(
+        integrity_config,
+        REQUIRED_INTEGRITY_KEYS,
+        "Data integrity configuration",
+    )
+
+    for boolean_check in INTEGRITY_CHECK_BOOLEAN_KEYS:
+        _validate_boolean(integrity_config[boolean_check], boolean_check)
+
+        if integrity_config[boolean_check] is not True:
+            raise ValueError(f"{boolean_check} must be set to true")
+
+    _validate_string_and_set_membership(
+        integrity_config["checksum_algorithm"],
+        SUPPORTED_CHECKSUM_ALGORITHMS,
+        "Checksum algorithms",
+    )
+
+    _validate_string_and_set_membership(
+        integrity_config["corrupt_file_action"],
+        EXPECTED_CORRUPT_FILE_ACTION,
+        "Corrupt file handling",
+    )
+
+    _validate_string_and_set_membership(
+        integrity_config["unexpected_class_action"],
+        EXPECTED_UNEXPECTED_CLASS_ACTION,
+        "Unexpected class handling",
+    )
+
+
+def _validate_split_config(split_config: object) -> None:
+    """Validate grouped holdout split settings."""
+    split_config = _validate_configuration_object(
+        split_config,
+        REQUIRED_SPLIT_KEYS,
+        "Data split configuration",
+    )
+
+    validate_split_fractions(
+        split_config["train_fraction"],
+        split_config["validation_fraction"],
+        split_config["test_fraction"],
+    )
+
+    _validate_string_and_set_membership(
+        split_config["strategy"],
+        ALLOWED_GROUP_STRATEGIES,
+        "Split strategy",
+    )
+
+    _validate_boolean(split_config["shuffle"], "Shuffle")
+    _validate_integer(split_config["random_seed"], "Random seed")
+
+
+def _validate_data_config(data_config: object) -> None:
+    """Validate dataset counts, labels, extensions, and nested policies."""
+    data_config = _validate_configuration_object(
+        data_config,
+        REQUIRED_DATA_KEYS,
+        "Data configuration",
+    )
+
+    total_images = data_config["expected_total_images"]
+    image_count_per_class = data_config["expected_images_per_class"]
+    class_mapping = data_config["class_mapping"]
+    supported_extensions = data_config["supported_extensions"]
+
+    positive_config = {
+        "positive_class": data_config["positive_class"],
+        "positive_label": data_config["positive_label"],
+    }
+
+    class_mapping = _validate_configuration_object(
+        class_mapping,
+        REQUIRED_CLASS_MAPPING_KEYS,
+        "Class mapping",
+    )
+
+    class_count = len(class_mapping)
+
+    _validate_positive_integer(total_images, "Total image count")
+    _validate_positive_integer(image_count_per_class, "Number of images per class")
+
+    if total_images != image_count_per_class * class_count:
+        raise ValueError(
+            "Number of images must be equal to per-class count times number of classes"
+        )
+
+    if positive_config != EXPECTED_POSITIVE_CONFIG:
+        raise ValueError("Unexpected positive configuration")
+
+    supported_extensions = _validate_list(
+        supported_extensions,
+        "Supported extensions",
+    )
+
+    for extension in supported_extensions:
+        _validate_string_and_set_membership(
+            extension,
+            SUPPORTED_IMAGE_EXTENSIONS,
+            "Supported extension",
+        )
+
+    _validate_unique_values(supported_extensions, "Supported extensions")
+
+    if set(supported_extensions) != SUPPORTED_IMAGE_EXTENSIONS:
+        raise ValueError("List of supported extensions is incomplete")
+
+    if data_config["class_mapping"] != EXPECTED_CLASS_MAPPING:
+        raise ValueError("Class mapping must be Uninfected=0 and Parasitized=1")
+
+    _validate_integrity_config(data_config["integrity_checks"])
+    _validate_split_config(data_config["split"])
+
+
+# IMAGE
+def _validate_image_config(image_config: object) -> None:
+    """Validate deterministic image-preprocessing settings."""
+    image_config = _validate_configuration_object(
+        image_config,
+        REQUIRED_IMAGE_KEYS,
+        "Image preprocessing configuration",
+    )
+
+    output_color_mode = image_config["output_color_mode"]
+    resize_interpolation_method = image_config["resize_interpolation"]
+
+    for setting_key in POSITIVE_IMAGE_INTEGER_KEYS:
+        value = image_config[setting_key]
+        setting_name = f"Image preprocessing {setting_key.replace('_', ' ')}"
+
+        _validate_positive_integer(value, setting_name)
+
+    for setting_key in BOOLEAN_IMAGE_KEYS:
+        value = image_config[setting_key]
+        setting_name = f"Image preprocessing {setting_key.replace('_', ' ')}"
+
+        _validate_boolean(value, setting_name)
+
+    _validate_string_and_set_membership(
+        output_color_mode,
+        ALLOWED_IMAGE_OUTPUT_COLOR_MODES,
+        "Image output color mode",
+    )
+
+    _validate_string_and_set_membership(
+        resize_interpolation_method,
+        ALLOWED_IMAGE_RESIZE_INTERPOLATION_METHODS,
+        "Resize interpolation method",
+    )
+
+    minimum_area = (
+        image_config["minimum_source_width"]
+        * image_config["minimum_source_height"]
+    )
+
+    if image_config["maximum_source_pixels"] < minimum_area:
+        raise ValueError(
+            "Maximum source pixels must be greater than or equal to the minimum area"
+        )
+
+    if image_config["width"] != EXPECTED_IMAGE_WIDTH:
+        raise ValueError(f"Image width must be equal to {EXPECTED_IMAGE_WIDTH}")
+
+    if image_config["height"] != EXPECTED_IMAGE_HEIGHT:
+        raise ValueError(f"Image height must be equal to {EXPECTED_IMAGE_HEIGHT}")
+
+
+# FEATURES - HOG, LBP, HSV, CACHE
+def _validate_hog_geometry(
+    pixels_per_cell: list[int],
+    cells_per_block: list[int],
+    image_width: int,
+    image_height: int,
+) -> None:
+    """Ensure a HOG block fits inside the configured image dimensions."""
+    cell_height, cell_width = pixels_per_cell
+    block_height_in_cells, block_width_in_cells = cells_per_block
+
+    block_width_in_pixels = cell_width * block_width_in_cells
+    block_height_in_pixels = cell_height * block_height_in_cells
+
+    if block_width_in_pixels > image_width:
+        raise ValueError("Invalid horizontal hog geometry")
+
+    if block_height_in_pixels > image_height:
+        raise ValueError("Invalid vertical hog geometry")
+
+
+def _validate_hog_config(hog_config: object) -> None:
+    """Validate HOG feature settings."""
+    hog_config = _validate_configuration_object(
+        hog_config,
+        REQUIRED_HOG_KEYS,
+        "HOG configuration",
+    )
+
+    hog_orientations = hog_config["orientations"]
+    hog_pixels_per_cell = hog_config["pixels_per_cell"]
+    hog_cells_per_block = hog_config["cells_per_block"]
+    hog_color_input = hog_config["color_input"]
+    hog_block_norm = hog_config["block_norm"]
+    hog_transform_sqrt = hog_config["transform_sqrt"]
+    hog_feature_vector = hog_config["feature_vector"]
+
+    _validate_positive_integer(hog_orientations, "HOG orientations")
+    _validate_positive_integer_pair(hog_pixels_per_cell, "HOG pixels per cell")
+    _validate_positive_integer_pair(hog_cells_per_block, "HOG cells per block")
+    _validate_string_and_set_membership(
+        hog_color_input,
+        ALLOWED_HOG_COLOR_INPUTS,
+        "HOG color input",
+    )
+    _validate_string_and_set_membership(
+        hog_block_norm,
+        ALLOWED_HOG_BLOCK_NORMS,
+        "HOG block norm",
+    )
+    _validate_boolean(hog_transform_sqrt, "HOG transform sqrt")
+    _validate_boolean(hog_feature_vector, "HOG feature vector")
+
+    if hog_feature_vector is not True:
+        raise ValueError("HOG feature vector must be set to true")
+
+
+def _validate_lbp_config(lbp_config: object) -> None:
+    """Validate local binary pattern feature settings."""
+    lbp_config = _validate_configuration_object(
+        lbp_config,
+        REQUIRED_LBP_KEYS,
+        "LBP configuration",
+    )
+
+    lbp_points = lbp_config["points"]
+    lbp_bins = lbp_config["histogram_bins"]
+    lbp_radius = lbp_config["radius"]
+    lbp_method = lbp_config["method"]
+    lbp_color_input = lbp_config["color_input"]
+    lbp_normalization = lbp_config["normalization"]
+
+    _validate_positive_integer(lbp_bins, "LBP histogram bins")
+    _validate_positive_integer(lbp_points, "LBP histogram points")
+    _validate_finite_and_positive(lbp_radius, "LBP histogram radius")
+
+    if lbp_bins != lbp_points + 2:
+        raise ValueError("LBP histogram bins must be equal to points + 2")
+
+    _validate_string_and_set_membership(
+        lbp_method,
+        ALLOWED_LBP_METHODS,
+        "LBP method",
+    )
+    _validate_string_and_set_membership(
+        lbp_color_input,
+        ALLOWED_LBP_COLOR_INPUTS,
+        "LBP color input",
+    )
+    _validate_string_and_set_membership(
+        lbp_normalization,
+        ALLOWED_LBP_NORMALIZATIONS,
+        "LBP normalization",
+    )
+
+
+def _validate_hsv_config(hsv_config: object) -> None:
+    """Validate HSV histogram feature settings."""
+    hsv_config = _validate_configuration_object(
+        hsv_config,
+        REQUIRED_HSV_KEYS,
+        "HSV configuration",
+    )
+
+    hsv_mode = hsv_config["mode"]
+    hsv_bins_per_channel = hsv_config["bins_per_channel"]
+    hsv_normalization = hsv_config["normalization"]
+    hsv_channel_ranges = hsv_config["channel_ranges"]
+
+    _validate_string_and_set_membership(
+        hsv_mode,
+        ALLOWED_HSV_MODES,
+        "HSV mode",
+    )
+    _validate_string_and_set_membership(
+        hsv_normalization,
+        ALLOWED_HSV_NORMALIZATIONS,
+        "HSV normalization",
+    )
+
+    if type(hsv_bins_per_channel) is not list:
+        raise ValueError("HSV bins per channel must be a list")
+
+    if len(hsv_bins_per_channel) != 3:
+        raise ValueError("HSV bins per channel requires three values")
+
+    for value in hsv_bins_per_channel:
+        if type(value) is not int:
+            raise ValueError("HSV bins per channel must have integer values")
+
+        if value <= 0:
+            raise ValueError("HSV bins per channel must have positive values")
+
+    if type(hsv_channel_ranges) is not list:
+        raise ValueError("HSV channel ranges must be a list")
+
+    if len(hsv_channel_ranges) != 3:
+        raise ValueError("HSV channel ranges must have three pairs")
+
+    for channel_range in hsv_channel_ranges:
+        if type(channel_range) is not list:
+            raise ValueError("Each HSV channel range must be a list")
+
+        if len(channel_range) != 2:
+            raise ValueError("HSV channel ranges must have three pairs")
+
+        for bound in channel_range:
+            if type(bound) not in (int, float):
+                raise ValueError("HSV channel ranges must be numeric")
+
+            if not isfinite(bound):
+                raise ValueError("HSV channel ranges must be finite")
+
+        lower, upper = channel_range
+
+        if lower >= upper:
+            raise ValueError(
+                "Each HSV channel range must have a lower bound below its upper bound"
+            )
+
+    actual_channel_ranges = tuple(
+        tuple(channel_range) for channel_range in hsv_channel_ranges
+    )
+
+    if actual_channel_ranges != EXPECTED_HSV_CHANNEL_RANGES:
+        raise ValueError("Unexpected HSV channel ranges configuration")
+
+
+def _validate_feature_cache_config(feature_cache_config: object) -> None:
+    """Validate feature-cache format and invalidation settings."""
+    feature_cache_config = _validate_configuration_object(
+        feature_cache_config,
+        REQUIRED_CACHE_KEYS,
+        "Feature cache configuration",
+    )
+
+    cache_enabled = feature_cache_config["enabled"]
+    cache_compressed = feature_cache_config["compressed"]
+    cache_file_format = feature_cache_config["format"]
+    cache_config_change_invalidation = feature_cache_config[
+        "invalidate_on_config_change"
+    ]
+    cache_manifest_change_invalidation = feature_cache_config[
+        "invalidate_on_manifest_change"
+    ]
+
+    _validate_boolean(cache_enabled, "Cache enabled setting")
+    _validate_boolean(cache_compressed, "Cache compressed setting")
+    _validate_string_and_set_membership(
+        cache_file_format,
+        ALLOWED_CACHE_FILE_FORMATS,
+        "Cache file format",
+    )
+
+    if cache_config_change_invalidation is not True:
+        raise ValueError("Invalidate on config change must be set to true")
+
+    if cache_manifest_change_invalidation is not True:
+        raise ValueError("Invalidate on manifest change must be set to true")
+
+
+def _validate_features_config(features_config: object) -> None:
+    """Validate feature order, extractors, and cache settings."""
+    features_config = _validate_configuration_object(
+        features_config,
+        REQUIRED_FEATURE_KEYS,
+        "Features configuration",
+    )
+
+    feature_order = features_config["order"]
+    feature_order = _validate_list(feature_order, "Feature order")
+    actual_feature_order = tuple(feature_order)
+    feature_schema_version = features_config["schema_version"]
+    finite_value_validation = features_config["validate_finite_values"]
+
+    if actual_feature_order != EXPECTED_FEATURE_ORDER:
+        raise ValueError("Unexpected feature order")
+
+    _validate_positive_integer(feature_schema_version, "Feature schema version")
+
+    if feature_schema_version != SUPPORTED_FEATURE_SCHEMA_VERSION:
+        raise ValueError("Feature schema version is not supported")
+
+    _validate_hog_config(features_config["hog"])
+    _validate_lbp_config(features_config["lbp_histogram"])
+    _validate_hsv_config(features_config["hsv_histogram"])
+
+    for feature in EXPECTED_FEATURE_ORDER:
+        if features_config[feature]["enabled"] is not True:
+            raise ValueError(f"{feature} is not enabled")
+
+    _validate_boolean(finite_value_validation, "Finite value validation")
+
+    if finite_value_validation is not True:
+        raise ValueError("Finite value validation must be true")
+
+    _validate_feature_cache_config(features_config["cache"])
+
+
+# CROSS-VALIDATION / TRAINING
+def _validate_cross_validation_config(cross_validation_config: object) -> None:
+    """Validate cross-validation strategy and scoring settings."""
+    cross_validation_config = _validate_configuration_object(
+        cross_validation_config,
+        REQUIRED_CROSS_VALIDATION_KEYS,
+        "Cross-validation configuration",
+    )
+
+    strategy = cross_validation_config["strategy"]
+    folds = cross_validation_config["folds"]
+    shuffle = cross_validation_config["shuffle"]
+    random_seed = cross_validation_config["random_seed"]
+    primary_metric = cross_validation_config["primary_metric"]
+    secondary_metric = cross_validation_config["secondary_metric"]
+    positive_label = cross_validation_config["positive_label"]
+    reported_metrics = cross_validation_config["reported_metrics"]
+
+    _validate_string_and_set_membership(
+        strategy,
+        ALLOWED_CROSS_VALIDATION_STRATEGIES,
+        "Cross-validation strategy",
+    )
+
+    _validate_integer(folds, "Cross-validation folds")
+    if folds < 2:
+        raise ValueError("Cross-validation folds must be at least 2")
+
+    _validate_boolean(shuffle, "Cross-validation shuffle")
+    _validate_random_seed(random_seed, "Cross-validation random seed")
+
+    _validate_string_and_set_membership(
+        primary_metric,
+        ALLOWED_PRIMARY_METRICS,
+        "Cross-validation primary metric",
+    )
+    _validate_string_and_set_membership(
+        secondary_metric,
+        ALLOWED_SECONDARY_METRICS,
+        "Cross-validation secondary metric",
+    )
+
+    _validate_integer(positive_label, "Cross-validation positive label")
+    if positive_label != 1:
+        raise ValueError("Cross-validation positive label must be 1")
+
+    reported_metrics = _validate_list(
+        reported_metrics,
+        "Cross-validation reported metrics",
+    )
+    for metric in reported_metrics:
+        _validate_string(metric, "Cross-validation reported metric")
+
+    _validate_unique_values(
+        reported_metrics, "Cross-validation reported metrics"
+    )
+
+    if set(reported_metrics) != EXPECTED_REPORTED_METRICS:
+        raise ValueError(
+            "Cross-validation reported metrics must exactly match the expected set"
+        )
+
+
+def _validate_training_config(
+    training_config: object,
+    primary_metric: str,
+) -> None:
+    """Validate search, parallelism, quick-mode, and PCA settings."""
+    training_config = _validate_configuration_object(
+        training_config,
+        REQUIRED_TRAINING_KEYS,
+        "Training configuration",
+    )
+
+    search_method = training_config["search_method"]
+    refit_metric = training_config["refit_metric"]
+    return_train_score = training_config["return_train_score"]
+    n_jobs = training_config["n_jobs"]
+    error_score = training_config["error_score"]
+    quick_mode_config = training_config["quick_mode"]
+    pca_config = training_config["pca"]
+
+    _validate_string_and_set_membership(
+        search_method,
+        ALLOWED_SEARCH_METHODS,
+        "Training search method",
+    )
+    _validate_string(refit_metric, "Training refit metric")
+    if refit_metric != primary_metric:
+        raise ValueError("Training refit metric must match the primary metric")
+
+    _validate_boolean(return_train_score, "Training return train score")
+
+    _validate_integer(n_jobs, "Training n_jobs")
+    if n_jobs < -1 or n_jobs == 0:
+        raise ValueError("Training n_jobs must be -1 or a positive integer")
+
+    _validate_string_and_set_membership(
+        error_score,
+        ALLOWED_TRAINING_ERROR_SCORES,
+        "Training error score",
+    )
+
+    quick_mode_config = _validate_configuration_object(
+        quick_mode_config,
+        REQUIRED_QUICK_MODE_KEYS,
+        "Training quick mode",
+    )
+    _validate_boolean(
+        quick_mode_config["enabled"],
+        "Training quick mode enabled",
+    )
+    _validate_positive_integer(
+        quick_mode_config["maximum_samples"],
+        "Training quick mode maximum samples",
+    )
+
+    pca_config = _validate_configuration_object(
+        pca_config,
+        REQUIRED_TRAINING_PCA_KEYS,
+        "Training PCA",
+    )
+    _validate_random_seed(
+        pca_config["random_state"],
+        "Training PCA random state",
+    )
+    _validate_string_and_set_membership(
+        pca_config["svd_solver"],
+        ALLOWED_PCA_SVD_SOLVERS,
+        "Training PCA SVD solver",
+    )
+    _validate_boolean(pca_config["whiten"], "Training PCA whiten")
+
+
+# MODELS
+def _validate_pca_variance_options(
+    pca_variance_options: object,
+    model_key: str,
+) -> None:
+    """Validate optional numeric PCA retention values for one model."""
+    name = f"{model_key} PCA variance options"
+    validated_options = _validate_list(pca_variance_options, name)
+
+    if not validated_options:
+        raise ValueError(f"{name} must not be empty")
+
+    for option in validated_options:
+        if option is None:
+            continue
+
+        if type(option) not in (int, float):
+            raise ValueError(f"{name} values must be None or numbers")
+
+        if not isfinite(option):
+            raise ValueError(f"{name} values must be finite")
+
+        if option <= 0 or option >= 1:
+            raise ValueError(f"{name} numeric values must be between 0 and 1")
+
+
+def _validate_model_config_shell(model_key: str, model_config: object) -> None:
+    """Validate the shared configuration shell for one model."""
+    name = f"Model {model_key}"
+    model_config = _validate_configuration_object(
+        model_config,
+        REQUIRED_MODEL_CONFIG_KEYS,
+        name,
+    )
+
+    display_name = model_config["display_name"]
+    enabled = model_config["enabled"]
+    scale_features = model_config["scale_features"]
+    search_iterations = model_config["search_iterations"]
+    fixed_parameters = model_config["fixed_parameters"]
+    search_space = model_config["search_space"]
+
+    _validate_string(display_name, f"{name} display name")
+
+    _validate_boolean(enabled, f"{name} enabled")
+    if enabled is not True:
+        raise ValueError(f"{name} must be enabled")
+
+    _validate_boolean(scale_features, f"{name} scale features")
+    _validate_positive_integer(search_iterations, f"{name} search iterations")
+    _validate_dictionary(fixed_parameters, f"{name} fixed parameters")
+    _validate_dictionary(search_space, f"{name} search space")
+    _validate_pca_variance_options(
+        model_config["pca_variance_options"],
+        model_key,
+    )
+
+
+def _validate_models_config(models_config: object) -> None:
+    """Validate the model allowlist and each model configuration shell."""
+    models_config = _validate_dictionary(models_config, "Models configuration")
+    model_keys = set(models_config)
+
+    if model_keys != ALLOWED_MODEL_KEYS:
+        raise ValueError("Configured models must exactly match the model allowlist")
+
+    for model_key in ALLOWED_MODEL_KEYS:
+        _validate_model_config_shell(model_key, models_config[model_key])
+
+
+# EVALUATION
+def _validate_evaluation_config(evaluation_config: object) -> None:
+    """Validate threshold, timing, and saved-evaluation settings."""
+    evaluation_config = _validate_configuration_object(
+        evaluation_config,
+        REQUIRED_EVALUATION_KEYS,
+        "Evaluation configuration",
+    )
+
+    decision_threshold = evaluation_config["default_decision_threshold"]
+    if type(decision_threshold) not in (int, float):
+        raise ValueError("Default decision threshold must be a number")
+
+    if not isfinite(decision_threshold):
+        raise ValueError("Default decision threshold must be finite")
+
+    if decision_threshold < 0 or decision_threshold > 1:
+        raise ValueError("Default decision threshold must be within [0, 1]")
+
+    final_test_runs = evaluation_config["final_test_evaluation_runs"]
+    _validate_positive_integer(final_test_runs, "Final test evaluation runs")
+    if final_test_runs != 1:
+        raise ValueError("Final test evaluation runs must equal 1")
+
+    for setting_key in POSITIVE_EVALUATION_INTEGER_KEYS:
+        _validate_positive_integer(
+            evaluation_config[setting_key],
+            f"Evaluation {setting_key.replace('_', ' ')}",
+        )
+
+    for setting_key in EVALUATION_BOOLEAN_KEYS:
+        _validate_boolean(
+            evaluation_config[setting_key],
+            f"Evaluation {setting_key.replace('_', ' ')}",
+        )
+
+
+# ARTIFACTS
+def _validate_safe_artifact_filename(
+    filename: object,
+    expected_suffix: str,
+    name: str,
+) -> None:
+    """Require a safe artifact basename with the expected suffix."""
+    _validate_string(filename, name)
+
+    posix_path = PurePosixPath(filename)
+    windows_path = PureWindowsPath(filename)
+    invalid_windows_characters = frozenset('<>:"/\\|?*\0')
+
+    if posix_path.name != filename or windows_path.name != filename:
+        raise ValueError(f"{name} must be a safe basename")
+
+    if filename in {".", ".."} or windows_path.is_reserved():
+        raise ValueError(f"{name} must be a safe basename")
+
+    if filename.endswith((" ", ".")):
+        raise ValueError(f"{name} must be a safe basename")
+
+    if any(character in invalid_windows_characters for character in filename):
+        raise ValueError(f"{name} must be a safe basename")
+
+    if posix_path.suffix != expected_suffix:
+        raise ValueError(f"{name} must use the {expected_suffix} suffix")
+
+
+def _validate_artifacts_config(artifacts_config: object) -> None:
+    """Validate artifact filenames, metadata, and trust settings."""
+    artifacts_config = _validate_configuration_object(
+        artifacts_config,
+        REQUIRED_ARTIFACT_KEYS,
+        "Artifacts configuration",
+    )
+    artifacts_schema_version = artifacts_config["schema_version"]
+
+    _validate_positive_integer(artifacts_schema_version, "Artifacts schema version")
+
+    if artifacts_schema_version != SUPPORTED_ARTIFACT_SCHEMA_VERSION:
+        raise ValueError("Artifacts schema version is not supported")
+
+    _validate_safe_artifact_filename(
+        artifacts_config["pipeline_filename"],
+        ".joblib",
+        "Artifact pipeline filename",
+    )
+    _validate_safe_artifact_filename(
+        artifacts_config["metadata_filename"],
+        ".json",
+        "Artifact metadata filename",
+    )
+
+    compression = artifacts_config["joblib_compression"]
+    _validate_integer(compression, "Artifact joblib compression")
+    if (
+        compression < MINIMUM_JOBLIB_COMPRESSION
+        or compression > MAXIMUM_JOBLIB_COMPRESSION
+    ):
+        raise ValueError(
+            "Artifact joblib compression must be between "
+            f"{MINIMUM_JOBLIB_COMPRESSION} and {MAXIMUM_JOBLIB_COMPRESSION}"
+        )
+
+    for setting_key in ARTIFACT_BOOLEAN_KEYS:
+        _validate_boolean(
+            artifacts_config[setting_key],
+            f"Artifact {setting_key.replace('_', ' ')}",
+        )
+
+    if artifacts_config["trusted_local_artifacts_only"] is not True:
+        raise ValueError("Trusted local artifacts only must be true")
+
+
+# DASHBOARD
+def _validate_dashboard_config(
+    dashboard_config: object,
+    dataset_extensions: list[object],
+) -> None:
+    """Validate dashboard ordering, uploads, display, and disclaimer settings."""
+    dashboard_config = _validate_configuration_object(
+        dashboard_config,
+        REQUIRED_DASHBOARD_KEYS,
+        "Dashboard configuration",
+    )
+
+    model_display_order = dashboard_config["model_display_order"]
+    model_display_order = _validate_list(
+        model_display_order,
+        "Dashboard model display order",
+    )
+    for model_key in model_display_order:
+        _validate_string(model_key, "Dashboard model display order value")
+
+    if tuple(model_display_order) != EXPECTED_MODEL_DISPLAY_ORDER:
+        raise ValueError(
+            "Dashboard model display order must exactly match the model allowlist"
+        )
+
+    upload_extensions = dashboard_config["allowed_upload_extensions"]
+    upload_extensions = _validate_list(
+        upload_extensions,
+        "Dashboard upload extensions",
+    )
+    for extension in upload_extensions:
+        _validate_string(extension, "Dashboard upload extension")
+    _validate_unique_values(upload_extensions, "Dashboard upload extensions")
+
+    expected_upload_extensions = {
+        extension.removeprefix(".") for extension in dataset_extensions
+    }
+    if set(upload_extensions) != expected_upload_extensions:
+        raise ValueError(
+            "Dashboard upload extensions must agree with dataset extensions"
+        )
+
+    _validate_positive_integer(
+        dashboard_config["maximum_upload_size_mb"],
+        "Dashboard maximum upload size MB",
+    )
+
+    for setting_key in DASHBOARD_DISPLAY_BOOLEAN_KEYS:
+        _validate_boolean(
+            dashboard_config[setting_key],
+            f"Dashboard {setting_key.replace('_', ' ')}",
+        )
+
+    disclaimer = dashboard_config["disclaimer"]
+    _validate_string(disclaimer, "Dashboard disclaimer")
+    if NON_DIAGNOSTIC_DISCLAIMER_TEXT not in disclaimer.casefold():
+        raise ValueError(
+            "Dashboard disclaimer must explicitly state that output is not a "
+            "medical diagnosis"
+        )
+
+
+# CROSS-SECTION INVARIANTS
+def _validate_cross_section_invariants(config: ConfigObject) -> None:
+    """Validate relationships that span otherwise independent sections."""
+    _validate_hog_geometry(
+        pixels_per_cell=config["features"]["hog"]["pixels_per_cell"],
+        cells_per_block=config["features"]["hog"]["cells_per_block"],
+        image_height=config["image_preprocessing"]["height"],
+        image_width=config["image_preprocessing"]["width"],
+    )
+
+    checksum = config["data"]["integrity_checks"]["checksum_algorithm"]
+    group_key = config["data"]["split"]["group_key"]
+
+    if checksum != group_key:
+        raise ValueError("Checksum algorithm must match group key")
+
+    if config["project"]["random_seed"] != config["data"]["split"]["random_seed"]:
+        raise ValueError("Split seed must match project seed")
+
+    if (
+        config["project"]["random_seed"]
+        != config["cross_validation"]["random_seed"]
+    ):
+        raise ValueError("Cross-validation seed must match project seed")
+
+    if config["project"]["random_seed"] != config["training"]["pca"]["random_state"]:
+        raise ValueError("PCA random state must match project seed")
+
+
+# PUBLIC API
+def _validate_config_version(value: object) -> None:
+    """Validate the top-level configuration schema version."""
+    config_version = _validate_integer(value, "Configuration version")
+
+    if config_version != SUPPORTED_CONFIG_VERSION:
+        raise ValueError("Unsupported configuration version")
+
+
+def validate_config(config: object) -> None:
+    """Validate the complete pipeline configuration in dependency order."""
+    if type(config) is not dict:
+        raise ValueError("Top-level configuration must be a JSON object")
+
+    validated_config = _validate_configuration_object(
+        config,
+        REQUIRED_TOP_LEVEL_KEYS,
+        "Top-level configuration",
+    )
+
+    try:
+        _validate_config_version(validated_config["config_version"])
+        _validate_project_config(validated_config["project"])
+        _validate_paths_config(validated_config["paths"])
+        _validate_data_config(validated_config["data"])
+        _validate_image_config(validated_config["image_preprocessing"])
+        _validate_features_config(validated_config["features"])
+        _validate_cross_validation_config(validated_config["cross_validation"])
+        _validate_training_config(
+            validated_config["training"],
+            validated_config["cross_validation"]["primary_metric"],
+        )
+        _validate_models_config(validated_config["models"])
+        _validate_evaluation_config(validated_config["evaluation"])
+        _validate_artifacts_config(validated_config["artifacts"])
+        _validate_dashboard_config(
+            validated_config["dashboard"],
+            validated_config["data"]["supported_extensions"],
+        )
+        _validate_cross_section_invariants(validated_config)
+
+    except KeyError as error:
+        raise ValueError(
+            f"Missing required configuration key: {error.args[0]}"
+        ) from error
+
+
+def load_config(config_path: str | Path) -> ConfigObject:
+    """Load a JSON configuration file and validate it before returning it."""
+    path = Path(config_path)
+
+    with path.open(encoding="utf-8") as config_file:
+        config = json.load(config_file)
+
+    validate_config(config)
+
+    return cast(ConfigObject, config)

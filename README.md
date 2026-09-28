@@ -54,6 +54,7 @@ streamlit run app/streamlit_app.py
 - `prd.md` defines product scope, user stories, requirements, and acceptance criteria.
 - `architecture.md` defines the data, training, artifact, inference, and UI design.
 - `tasks.md` is the implementation checklist and recommended execution order.
+- `configs/pipeline.json` is the single source of truth for data, preprocessing, features, model searches, evaluation, artifacts, and dashboard limits.
 
 ## Important notice
 

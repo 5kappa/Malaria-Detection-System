@@ -1,0 +1,2521 @@
+import uuid
+from pathlib import Path, PurePosixPath
+
+import pytest
+
+from malaria_detection.config import (
+    load_config,
+    validate_split_fractions,
+    validate_config,
+)
+
+# ====================================
+# GENERAL / VERSION
+# ====================================
+@pytest.fixture
+def valid_config() -> dict:
+    return load_config(Path("configs/pipeline.json"))
+
+
+def test_load_config_returns_supported_config_version(valid_config: dict) -> None:
+    assert valid_config["config_version"] == 1, "config_version must be 1"
+
+
+@pytest.mark.parametrize(
+    ("invalid_value", "error_match"),
+    [
+        (None, "integer"),
+        (True, "integer"),
+        ("1", "integer"),
+        (2, "version"),
+    ],
+)
+def test_validate_config_rejects_invalid_config_version(
+    invalid_value: object,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["config_version"] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+# ====================================
+# PROJECT
+# ====================================
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "name",
+        "environment",
+        "python_version"
+    ],
+)
+@pytest.mark.parametrize(
+    "invalid_string_value",
+    ["", None, True, 1, [], (), {}],
+)
+def test_validate_config_rejects_empty_or_non_string_project_settings(
+    setting_name: str,
+    invalid_string_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["project"][setting_name] = invalid_string_value
+
+    with pytest.raises(ValueError, match="string"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_local_project_environment(valid_config: dict) -> None:
+    valid_config["project"]["environment"] = "cloud"
+
+    with pytest.raises(ValueError, match="local"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_python_version_3_11(valid_config: dict) -> None:
+    valid_config["project"]["python_version"] = "3.16"
+
+    with pytest.raises(ValueError, match="3.11"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_integer",
+    [None, True, "42", (), [], {}],
+)
+def test_validate_config_requires_integer_project_random_seed(
+    non_integer: object,
+    valid_config: dict,
+) -> None:
+    valid_config["project"]["random_seed"] = non_integer
+
+    with pytest.raises(ValueError, match="integer"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_boolean",
+    ["True", None, 1, [], (), {}],
+)
+def test_validate_config_rejects_non_boolean_educational_use_only(
+    non_boolean: object,
+    valid_config: dict
+) -> None:
+    valid_config["project"]["educational_use_only"] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_educational_use_only_enabled(
+    valid_config: dict,
+) -> None:
+    valid_config["project"]["educational_use_only"] = False
+
+    with pytest.raises(ValueError, match="true"):
+        validate_config(valid_config)
+
+
+# ====================================
+# PATHS
+# ====================================
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "raw_images_dir",
+        "manifest_path",
+        "feature_cache_path",
+        "feature_metadata_path",
+        "models_dir",
+        "reports_dir",
+        "figures_dir",
+    ],
+)
+@pytest.mark.parametrize(
+    "empty_or_non_string",
+    ["", None, True, 1, [], (), {}],
+)
+def test_validate_config_rejects_empty_or_non_string_paths(
+    setting_name: str,
+    empty_or_non_string: object,
+    valid_config: dict,
+) -> None:
+    valid_config["paths"][setting_name] = empty_or_non_string
+
+    with pytest.raises(ValueError, match="string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "absolute_path",
+    [
+        "/data/raw/cell_images",
+        "C:/data/raw/cell_images",
+        r"\\server\share\cell_images",
+    ],
+)
+def test_validate_config_rejects_absolute_paths(
+    absolute_path: str,
+    valid_config: dict,
+) -> None:
+    valid_config["paths"]["raw_images_dir"] = absolute_path
+
+    with pytest.raises(ValueError, match="repository-relative"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "raw_images_dir",
+        "manifest_path",
+        "feature_cache_path",
+        "feature_metadata_path",
+        "models_dir",
+        "reports_dir",
+        "figures_dir",
+    ],
+)
+@pytest.mark.parametrize(
+    "invalid_path",
+    [
+        "../images",
+        "data/raw/../processed",
+        r"data\raw\..\processed",
+    ],
+)
+def test_validate_config_rejects_paths_with_parent_directory_traversal(
+    setting_name: str,
+    invalid_path: str,
+    valid_config: dict,
+) -> None:
+    valid_config["paths"][setting_name] = invalid_path
+
+    with pytest.raises(ValueError, match="parent"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "manifest_path",
+        "feature_cache_path",
+        "feature_metadata_path",
+    ],
+)
+def test_validate_config_rejects_invalid_path_suffixes(
+    setting_name: str,
+    valid_config: dict,
+) -> None:
+    current_path = PurePosixPath(valid_config["paths"][setting_name])
+    valid_config["paths"][setting_name] = str(current_path.with_suffix(".pdf"))
+
+    with pytest.raises(ValueError, match="suffix"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "sub_path",
+    [
+        "data/raw",
+        "data/raw/subfolder",
+        "data/raw/deep/nested/path/file.csv",
+    ],
+)
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "manifest_path",
+        "feature_cache_path",
+        "feature_metadata_path",
+        "models_dir",
+        "reports_dir",
+        "figures_dir",
+    ],
+)
+def test_validate_config_rejects_generated_output_paths_under_raw_data(
+    setting_name: str,
+    sub_path: str,
+    valid_config: dict,
+) -> None:
+    valid_config["paths"][setting_name] = sub_path
+
+    with pytest.raises(ValueError, match="raw"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "manifest_path",
+        "feature_cache_path",
+        "feature_metadata_path",
+        "models_dir",
+        "reports_dir",
+        "figures_dir",
+    ],
+)
+def test_validate_config_allows_nonexistent_configured_paths(
+    setting_name: str,
+    valid_config: dict,
+) -> None:
+    unique_dir = f"nonexistent_{uuid.uuid4().hex}"
+    current_path = valid_config["paths"][setting_name]
+    nonexistent_target = Path(unique_dir) / current_path
+
+    valid_config["paths"][setting_name] = str(nonexistent_target)
+
+    assert not nonexistent_target.exists()
+
+    validate_config(valid_config)
+
+
+# ====================================
+# DATA / INTEGRITY / SPLIT
+# ====================================
+# +++++ DATA +++++
+def test_validate_config_rejects_incorrect_class_mapping(valid_config: dict) -> None:
+    valid_config["data"]["class_mapping"]["Parasitized"] = 0
+
+    with pytest.raises(ValueError, match="mapping"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_incorrect_positive_class(valid_config: dict) -> None:
+    valid_config["data"]["positive_class"] = "Uninfected"
+
+    with pytest.raises(ValueError, match="positive configuration"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_incorrect_positive_label(valid_config: dict) -> None:
+    valid_config["data"]["positive_label"] = 0
+
+    with pytest.raises(ValueError, match="positive configuration"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "image_count",
+    [
+        "expected_total_images",
+        "expected_images_per_class",
+    ],
+)
+@pytest.mark.parametrize(
+    "non_positive_integer",
+    [
+        0,
+        None,
+        True,
+        "9",
+    ],
+)
+def test_validate_config_rejects_non_positive_integer_expected_image_counts(
+    image_count: str,
+    non_positive_integer: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"][image_count] = non_positive_integer
+
+    with pytest.raises(ValueError, match="integer"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "count",
+    [
+        1,
+        27000,  # Under total
+        28000,  # Over total
+    ],
+)
+def test_validate_config_rejects_inconsistent_expected_image_counts(
+    count: int,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["expected_total_images"] = count
+
+    with pytest.raises(ValueError, match="equal to per-class count"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [
+        ".png",
+        ".jpg",
+        ".jpeg",
+    ],
+)
+def test_validate_config_rejects_duplicate_supported_extensions(
+    extension: str,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["supported_extensions"].append(extension)
+
+    with pytest.raises(ValueError, match="duplicate"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [
+        ".png",
+        ".jpg",
+        ".jpeg",
+    ],
+)
+def test_validate_config_rejects_incomplete_supported_extensions(
+    extension: str,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["supported_extensions"].remove(extension)
+
+    with pytest.raises(ValueError, match="incomplete"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "unhashable_type",
+    [
+        [1, 2, 3],
+        {"a": "b"},
+    ],
+)
+def test_validate_config_rejects_non_string_supported_extensions(
+    unhashable_type: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["supported_extensions"].remove(".jpg")
+    valid_config["data"]["supported_extensions"].append(unhashable_type)
+
+    with pytest.raises(ValueError, match="string"):
+        validate_config(valid_config)
+
+
+# +++++ INTEGRITY +++++
+@pytest.mark.parametrize(
+    "non_boolean",
+    ["True", None, 1, [], (), {}],
+)
+@pytest.mark.parametrize(
+    "integrity_check",
+    [
+        "verify_decoding",
+        "record_dimensions",
+        "record_color_mode",
+        "detect_exact_duplicates"
+    ],
+)
+def test_validate_config_rejects_non_boolean_integrity_checks(
+    non_boolean: object,
+    integrity_check: str,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["integrity_checks"][integrity_check] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "integrity_check",
+    [
+        "verify_decoding",
+        "record_dimensions",
+        "record_color_mode",
+        "detect_exact_duplicates"
+    ]
+)
+def test_validate_config_requires_integrity_checks_enabled(
+    integrity_check: str,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["integrity_checks"][integrity_check] = False
+
+    with pytest.raises(ValueError, match="true"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["md5", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_sha256_checksum_algorithm(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["integrity_checks"]["checksum_algorithm"] = invalid_value
+
+    with pytest.raises(ValueError, match="sha256|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["skip", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_corrupt_file_handling_to_exclude_and_report(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["integrity_checks"]["corrupt_file_action"] = invalid_value
+
+    with pytest.raises(ValueError, match="exclude_and_report|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["skip", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_unexpected_class_handling_to_fail(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["integrity_checks"]["unexpected_class_action"] = invalid_value
+
+    with pytest.raises(ValueError, match="fail|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["random_holdout", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_grouped_stratified_holdout_strategy(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["split"]["strategy"] = invalid_value
+
+    with pytest.raises(ValueError, match="grouped_stratified_holdout|string"):
+        validate_config(valid_config)
+
+
+# +++++ SPLIT +++++
+def test_validate_split_fractions_rejects_incorrect_total() -> None:
+    with pytest.raises(ValueError, match="total"):
+        validate_split_fractions(
+            0.5,
+            0.1,
+            0.2,
+        )
+
+
+def test_validate_split_fractions_accepts_total_of_one() -> None:
+    validate_split_fractions(
+        0.8,
+        0.1,
+        0.1,
+    )
+
+
+def test_validate_split_fractions_rejects_negative_fraction() -> None:
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        validate_split_fractions(
+            -0.1,
+            0.5,
+            0.6,
+        )
+
+
+def test_validate_split_fractions_rejects_none_fraction() -> None:
+    with pytest.raises(ValueError, match="number"):
+        validate_split_fractions(
+            None,
+            0.7,
+            0.3,
+        )
+
+
+@pytest.mark.parametrize(
+    "non_boolean",
+    ["True", None, 1, [], (), {}],
+)
+def test_validate_config_rejects_non_boolean_shuffle_setting(
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["split"]["shuffle"] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+def test_validate_config_allows_shuffle_disabled(valid_config: dict) -> None:
+    valid_config["data"]["split"]["shuffle"] = False
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_integer_value",
+    [
+        None,
+        True,
+        "42",
+    ],
+)
+def test_validate_config_rejects_non_integer_split_seed(
+    non_integer_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["split"]["random_seed"] = non_integer_value
+
+    with pytest.raises(ValueError, match="integer"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_split_seed_to_match_project_seed(
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["split"]["random_seed"] = (
+        valid_config["project"]["random_seed"] + 5
+    )
+
+    with pytest.raises(ValueError, match="match"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_group_key_to_match_checksum_algorithm(
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["split"]["group_key"] = "md5"
+
+    with pytest.raises(ValueError, match="match"):
+        validate_config(valid_config)
+
+
+# ====================================
+# IMAGE
+# ====================================
+@pytest.mark.parametrize(
+    "image_setting",
+    [
+        "width",
+        "height",
+        "minimum_source_width",
+        "minimum_source_height",
+        "maximum_source_pixels",
+    ],
+)
+@pytest.mark.parametrize(
+    "non_positive_integer_value",
+    [
+        0,
+        None,
+        True,
+        "64",
+    ],
+)
+def test_validate_config_rejects_non_positive_integer_image_settings(
+    image_setting: str,
+    non_positive_integer_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"][image_setting] = non_positive_integer_value
+
+    with pytest.raises(ValueError, match="integer"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "exif_transpose",
+        "preserve_aspect_ratio",
+        "reject_empty_files",
+    ],
+)
+@pytest.mark.parametrize(
+    "non_boolean",
+    ["True", None, 1, [], (), {}],
+)
+def test_validate_config_rejects_non_boolean_image_preprocessing_settings(
+    setting_name: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"][setting_name] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["BGR", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_rgb_output_color_mode(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"]["output_color_mode"] = invalid_value
+
+    with pytest.raises(ValueError, match="RGB|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["linear", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_bilinear_resize_interpolation(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"]["resize_interpolation"] = invalid_value
+
+    with pytest.raises(ValueError, match="bilinear|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "input_set",
+    [                                           # max > width * height
+        ("maximum_source_pixels", 99),          # 99 < 100
+        ("minimum_source_height", 25000000),    # 25,000,000 < 250,000,000
+    ],
+)
+def test_validate_config_requires_max_pixel_count_at_least_minimum_image_area(
+    input_set: tuple,
+    valid_config: dict
+) -> None:
+    setting_name, value = input_set
+    valid_config["image_preprocessing"][setting_name] = value
+
+    with pytest.raises(ValueError, match="greater"):
+        validate_config(valid_config)
+
+
+def test_validate_config_accepts_max_pixel_count_equal_to_minimum_area(
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"]["maximum_source_pixels"] = 100
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "dimension",
+    ["height", "width"],
+)
+@pytest.mark.parametrize(
+    "integer_input",
+    [32, 128],
+)
+def test_validate_config_requires_64_by_64_image_dimensions(
+    dimension: str,
+    integer_input: int,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"][dimension] = integer_input
+
+    with pytest.raises(ValueError, match="equal to"):
+        validate_config(valid_config)
+
+
+# ====================================
+# FEATURES - HOG, LBP, HSV, CACHE
+# ====================================
+@pytest.mark.parametrize(
+    ("invalid_value", "error_match"),
+    [
+        (None, "integer"),
+        (True, "integer"),
+        ("1", "integer"),
+        (999, "Feature schema"),
+    ],
+)
+def test_validate_config_rejects_invalid_feature_schema_version(
+    invalid_value: object,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["schema_version"] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_expected_feature_order(valid_config: dict) -> None:
+    valid_config["features"]["order"] = [
+        "hog",
+        "hsv_histogram",
+        "lbp_histogram",
+    ]
+
+    with pytest.raises(ValueError, match="feature order"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "feature_name",
+    [
+        "hog",
+        "lbp_histogram",
+        "hsv_histogram",
+    ],
+)
+def test_validate_config_requires_feature_extractors_enabled(
+    feature_name: str,
+    valid_config: dict,
+) -> None:
+    valid_config["features"][feature_name]["enabled"] = False
+
+    with pytest.raises(
+        ValueError,
+        match=rf"{feature_name} is not enabled",
+    ):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_boolean",
+    ["True", None, 1, [], (), {}],
+)
+def test_validate_config_rejects_non_boolean_finite_value_validation_setting(
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["validate_finite_values"] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_finite_value_validation_enabled(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["validate_finite_values"] = False
+
+    with pytest.raises(ValueError, match="true"):
+        validate_config(valid_config)
+
+
+# +++++ HOG +++++
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["default", "", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_grayscale_hog_color_input(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"]["color_input"] = invalid_value
+
+    with pytest.raises(ValueError, match="grayscale|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_orientation",
+    [
+        None,
+        True,
+        "9",
+        0,
+    ],
+)
+def test_validate_config_rejects_invalid_hog_orientations(
+    invalid_orientation: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"]["orientations"] = invalid_orientation
+
+    with pytest.raises(ValueError, match="orientation"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_integer_value",
+    [
+        None,
+        True,
+        "8",
+    ],
+)
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "pixels_per_cell",
+        "cells_per_block",
+    ],
+)
+def test_validate_config_requires_integer_hog_geometry_values(
+    non_integer_value: object,
+    setting_name: str,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"][setting_name] = [8, non_integer_value]
+
+    with pytest.raises(ValueError, match="integer"):
+        validate_config(valid_config)
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "pixels_per_cell",
+        "cells_per_block",
+    ],
+)
+def test_validate_config_requires_hog_geometry_pairs(
+    setting_name: str,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"][setting_name] = [8]
+
+    with pytest.raises(ValueError, match="pair"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "pixels_per_cell",
+        "cells_per_block",
+    ],
+)
+def test_validate_config_rejects_non_positive_hog_geometry_values(
+    setting_name: str,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"][setting_name] = [8, 0]
+
+    with pytest.raises(ValueError, match="positive"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "transform_sqrt",
+        "feature_vector",
+    ],
+)
+@pytest.mark.parametrize(
+    "non_boolean",
+    ["True", None, 1, [], (), {}],
+)
+def test_validate_config_rejects_non_boolean_hog_settings(
+    setting_name: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"][setting_name] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+def test_validate_config_allows_hog_transform_sqrt_disabled(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"]["transform_sqrt"] = False
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "pixels_per_cell",
+        "cells_per_block",
+    ],
+)
+@pytest.mark.parametrize(
+    "non_list",
+    ["list", None, True, 1, (), {}],
+)
+def test_validate_config_rejects_non_list_hog_settings(
+    setting_name: str,
+    non_list: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"][setting_name] = non_list
+
+    with pytest.raises(ValueError, match="list"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_hog_feature_vector_enabled(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"]["feature_vector"] = False
+
+    with pytest.raises(ValueError, match="true"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["default", "", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_l2_hys_hog_block_norm(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"]["block_norm"] = invalid_value
+
+    with pytest.raises(ValueError, match="L2-Hys|string"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_oversized_hog_cells_per_block(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"]["cells_per_block"] = [10, 10]
+
+    with pytest.raises(ValueError, match="geometry"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_oversized_hog_pixels_per_cell(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hog"]["pixels_per_cell"] = [33, 33]
+
+    with pytest.raises(ValueError, match="geometry"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_horizontally_oversized_hog_geometry(
+    valid_config: dict,
+) -> None:
+    # Produces a 16-by-66 block; exceeds width
+    valid_config["features"]["hog"]["pixels_per_cell"] = [8, 33]
+    valid_config["features"]["hog"]["cells_per_block"] = [2, 2]
+
+    with pytest.raises(ValueError, match="horizontal"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_vertically_oversized_hog_geometry(
+    valid_config: dict,
+) -> None:
+    # Produces a 72-by-16 block; exceeds height
+    valid_config["features"]["hog"]["pixels_per_cell"] = [8, 8]
+    valid_config["features"]["hog"]["cells_per_block"] = [9, 2]
+
+    with pytest.raises(ValueError, match="vertical"):
+        validate_config(valid_config)
+
+
+# +++++ LBP +++++
+@pytest.mark.parametrize(
+    "non_positive_integer_value",
+    [
+        0,
+        None,
+        True,
+        "24",
+    ],
+)
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "histogram_bins",
+        "points",
+    ],
+)
+def test_validate_config_rejects_non_positive_lbp_integer_settings(
+    setting_name: str,
+    non_positive_integer_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"][setting_name] = non_positive_integer_value
+
+    with pytest.raises(ValueError, match="integer"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_numeric_value",
+    [
+        None,
+        True,
+        "3",
+    ]
+)
+def test_validate_config_rejects_non_numeric_lbp_radius(
+    non_numeric_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["radius"] = non_numeric_value
+
+    with pytest.raises(ValueError, match="number"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_positive_values", [0, -0.5])
+def test_validate_config_requires_positive_lbp_radius(
+    non_positive_values: int | float,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["radius"] = non_positive_values
+
+    with pytest.raises(ValueError, match="positive"):
+        validate_config(valid_config)
+
+
+def test_validate_config_accepts_float_lbp_radius(valid_config: dict) -> None:
+    valid_config["features"]["lbp_histogram"]["radius"] = 1.5
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_finite_radius",
+    [float('nan'), float('inf'), float('-inf')]
+)
+def test_validate_config_rejects_non_finite_lbp_radius(
+    non_finite_radius: float,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["radius"] = non_finite_radius
+
+    with pytest.raises(ValueError, match="finite"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_lbp_bins_to_equal_points_plus_two(
+    valid_config: dict,
+) -> None:
+    points = valid_config["features"]["lbp_histogram"]["points"]
+    valid_config["features"]["lbp_histogram"]["histogram_bins"] = points + 1
+
+    with pytest.raises(ValueError, match="points"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["default", "", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_uniform_lbp_method(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["method"] = invalid_value
+
+    with pytest.raises(ValueError, match="uniform|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["default", "", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_grayscale_lbp_color_input(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["color_input"] = invalid_value
+
+    with pytest.raises(ValueError, match="grayscale|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["default", "", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_l1_lbp_normalization(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["normalization"] = invalid_value
+
+    with pytest.raises(ValueError, match="l1|string"):
+        validate_config(valid_config)
+
+
+# +++++ HSV +++++
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["default", "", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_per_channel_hsv_mode(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["mode"] = invalid_value
+
+    with pytest.raises(ValueError, match="per_channel|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["default", "", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_l1_hsv_normalization(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["normalization"] = invalid_value
+
+    with pytest.raises(ValueError, match="l1|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_input",
+    [
+        [16, 16],
+        [],
+        {},
+        None,
+        True,
+        "[16, 16, 16]"
+    ],
+)
+def test_validate_config_requires_three_hsv_bins_per_channel_values(
+    invalid_input: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["bins_per_channel"] = invalid_input
+
+    with pytest.raises(ValueError, match="bins per channel"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_positive_integer",
+    [
+        "16",
+        None,
+        True,
+        0,
+    ],
+)
+def test_validate_config_requires_positive_integer_hsv_bins_per_channel(
+    non_positive_integer: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["bins_per_channel"] = [
+        16,
+        16,
+        non_positive_integer,
+    ]
+
+    with pytest.raises(ValueError, match="bin"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_configuration",
+    [
+        # Three sublists but not all sublists are pairs
+        [
+            [0, 180],
+            [0, 256],
+            [0],
+        ],
+
+        # Two pairs
+        [
+            [0, 180],
+            [0, 256],
+        ],
+
+        # Three pairs of non-integers
+        [
+            ['a', 'b'],
+            [True, False],
+            ["lower", "upper"],
+        ],
+        None,
+        True,
+        "channel_ranges",
+    ],
+)
+def test_validate_config_requires_three_numeric_hsv_channel_range_pairs(
+    invalid_configuration: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["channel_ranges"] = invalid_configuration
+
+    with pytest.raises(ValueError, match="channel range"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_reversed_hsv_channel_range_bounds(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["channel_ranges"] = [
+        [0, 180],
+        [0, 256],
+        [256, 0],
+    ]
+
+    with pytest.raises(ValueError, match="bound"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_finite_bound",
+    [float('nan'), float('inf'), float('-inf')]
+)
+def test_validate_config_rejects_non_finite_hsv_bounds(
+    non_finite_bound: float,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["channel_ranges"] = [
+        [0, 180],
+        [0, 256],
+        [non_finite_bound, 256],
+    ]
+
+    with pytest.raises(ValueError, match="finite"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_expected_hsv_channel_ranges(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["hsv_histogram"]["channel_ranges"] = [
+        [0, 1],
+        [0, 1],
+        [0, 1],
+    ]
+
+    with pytest.raises(ValueError, match="configuration"):
+        validate_config(valid_config)
+
+
+# +++++ CACHE +++++
+@pytest.mark.parametrize(
+    "non_dictionary_value",
+    [None, True, 1, "Dictionary", ["feature", "cache"]],
+)
+def test_validate_config_rejects_non_dictionary_feature_cache_settings(
+    non_dictionary_value: object,
+    valid_config: dict
+) -> None:
+    valid_config["features"]["cache"] = non_dictionary_value
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "cache_key",
+    [
+        "enabled",
+        "format",
+        "compressed",
+        "invalidate_on_config_change",
+        "invalidate_on_manifest_change",
+    ],
+)
+def test_validate_config_rejects_missing_feature_cache_keys(
+    cache_key: str,
+    valid_config: dict
+) -> None:
+    valid_config["features"]["cache"].pop(cache_key)
+
+    with pytest.raises(ValueError, match="key"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "enabled",
+        "compressed",
+    ],
+)
+@pytest.mark.parametrize(
+    "non_boolean_value",
+    ["True", None, 1, [], (), {}],
+)
+def test_validate_config_rejects_non_boolean_feature_cache_settings(
+    setting_name: str,
+    non_boolean_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["cache"][setting_name] = non_boolean_value
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "enabled",
+        "compressed",
+    ],
+)
+def test_validate_config_allows_disabled_boolean_feature_cache_settings(
+    setting_name: str,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["cache"][setting_name] = False
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["nc", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_npz_cache_file_format(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["cache"]["format"] = invalid_value
+
+    with pytest.raises(ValueError, match="npz|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalidation_switch",
+    [
+        "invalidate_on_config_change",
+        "invalidate_on_manifest_change",
+    ],
+)
+@pytest.mark.parametrize(
+    "non_true_value",
+    [False, 1, None, "True"],
+)
+def test_validate_config_requires_invalidation_switches_enabled(
+    invalidation_switch: str,
+    non_true_value: object,
+    valid_config: dict
+) -> None:
+    valid_config["features"]["cache"][invalidation_switch] = non_true_value
+
+    with pytest.raises(ValueError, match="true"):
+        validate_config(valid_config)
+
+
+# ====================================
+# CROSS-VALIDATION
+# ====================================
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "cross-validation", [], ()])
+def test_validate_config_requires_cross_validation_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_strategy",
+    ["KFold", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_stratified_k_fold(
+    invalid_strategy: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["strategy"] = invalid_strategy
+
+    with pytest.raises(ValueError, match="StratifiedKFold|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_folds", [None, True, "5", 1, 0, -1])
+def test_validate_config_requires_at_least_two_integer_folds(
+    invalid_folds: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["folds"] = invalid_folds
+
+    with pytest.raises(ValueError, match="folds"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_boolean", ["True", None, 1, [], (), {}])
+def test_validate_config_rejects_non_boolean_cross_validation_shuffle(
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["shuffle"] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+def test_validate_config_allows_cross_validation_shuffle_disabled(
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["shuffle"] = False
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_seed",
+    [None, True, "42", -1, 2**32],
+)
+def test_validate_config_rejects_invalid_cross_validation_seed(
+    invalid_seed: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["random_seed"] = invalid_seed
+
+    with pytest.raises(ValueError, match="seed"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_cross_validation_seed_to_match_project_seed(
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["random_seed"] = 7
+
+    with pytest.raises(ValueError, match="match project seed"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_metric", ["accuracy", "", None, True, 1, [], {}])
+def test_validate_config_requires_recall_as_primary_metric(
+    invalid_metric: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["primary_metric"] = invalid_metric
+
+    with pytest.raises(ValueError, match="recall|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["precision", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_f1_as_secondary_metric(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["secondary_metric"] = invalid_value
+
+    with pytest.raises(ValueError, match="f1|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_label", [None, True, "1", 0, -1])
+def test_validate_config_requires_positive_label_one(
+    invalid_label: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["positive_label"] = invalid_label
+
+    with pytest.raises(ValueError, match="positive label"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_list", [None, True, 1, "recall", (), {}])
+def test_validate_config_requires_reported_metrics_list(
+    non_list: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["reported_metrics"] = non_list
+
+    with pytest.raises(ValueError, match="list"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_missing_reported_metric(valid_config: dict) -> None:
+    valid_config["cross_validation"]["reported_metrics"].remove("specificity")
+
+    with pytest.raises(ValueError, match="exactly match"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_extra_reported_metric(valid_config: dict) -> None:
+    valid_config["cross_validation"]["reported_metrics"].append("log_loss")
+
+    with pytest.raises(ValueError, match="exactly match"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_duplicate_reported_metric(valid_config: dict) -> None:
+    valid_config["cross_validation"]["reported_metrics"].append("recall")
+
+    with pytest.raises(ValueError, match="duplicate"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_metric", [None, True, 1, [], {}])
+def test_validate_config_requires_reported_metric_strings(
+    invalid_metric: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["reported_metrics"][0] = invalid_metric
+
+    with pytest.raises(ValueError, match="string"):
+        validate_config(valid_config)
+
+
+# ====================================
+# TRAINING
+# ====================================
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "training", [], ()])
+def test_validate_config_requires_training_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_search_method",
+    ["GridSearchCV", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_randomized_search_cv(
+    invalid_search_method: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["search_method"] = invalid_search_method
+
+    with pytest.raises(ValueError, match="RandomizedSearchCV|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_refit_metric", ["f1", "", None, True, 1, [], {}])
+def test_validate_config_requires_refit_metric_to_match_primary_metric(
+    invalid_refit_metric: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["refit_metric"] = invalid_refit_metric
+
+    with pytest.raises(ValueError, match="refit metric"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_boolean", ["False", None, 0, 1, [], (), {}])
+@pytest.mark.parametrize(
+    ("section", "setting_name"),
+    [
+        ("training", "return_train_score"),
+        ("quick_mode", "enabled"),
+        ("pca", "whiten"),
+    ],
+)
+def test_validate_config_rejects_non_boolean_training_settings(
+    section: str,
+    setting_name: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    if section == "training":
+        valid_config["training"][setting_name] = non_boolean
+    else:
+        valid_config["training"][section][setting_name] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("section", "setting_name"),
+    [
+        ("training", "return_train_score"),
+        ("quick_mode", "enabled"),
+        ("pca", "whiten"),
+    ],
+)
+def test_validate_config_allows_either_training_boolean_value(
+    section: str,
+    setting_name: str,
+    valid_config: dict,
+) -> None:
+    if section == "training":
+        current = valid_config["training"][setting_name]
+        valid_config["training"][setting_name] = not current
+    else:
+        current = valid_config["training"][section][setting_name]
+        valid_config["training"][section][setting_name] = not current
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_n_jobs", [None, True, 0, "-1", -2])
+def test_validate_config_rejects_invalid_n_jobs(
+    invalid_n_jobs: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["n_jobs"] = invalid_n_jobs
+
+    with pytest.raises(ValueError, match="n_jobs"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("valid_n_jobs", [-1, 1, 2])
+def test_validate_config_accepts_supported_n_jobs(
+    valid_n_jobs: int,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["n_jobs"] = valid_n_jobs
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_error_score", ["nan", "", None, True, 1, [], {}])
+def test_validate_config_requires_raise_error_score(
+    invalid_error_score: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["error_score"] = invalid_error_score
+
+    with pytest.raises(ValueError, match="raise|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "quick", [], ()])
+def test_validate_config_requires_quick_mode_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["quick_mode"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_maximum", [None, True, "2000", 0, -1])
+def test_validate_config_requires_positive_quick_mode_maximum_samples(
+    invalid_maximum: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["quick_mode"]["maximum_samples"] = invalid_maximum
+
+    with pytest.raises(ValueError, match="maximum samples"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "pca", [], ()])
+def test_validate_config_requires_pca_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["pca"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_seed", [None, True, "42", -1, 2**32])
+def test_validate_config_rejects_invalid_pca_random_state(
+    invalid_seed: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["pca"]["random_state"] = invalid_seed
+
+    with pytest.raises(ValueError, match="random state"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_pca_random_state_to_match_project_seed(
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["pca"]["random_state"] = 7
+
+    with pytest.raises(ValueError, match="match project seed"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_solver", ["auto", "", None, True, 1, [], {}])
+def test_validate_config_requires_full_pca_svd_solver(
+    invalid_solver: object,
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["pca"]["svd_solver"] = invalid_solver
+
+    with pytest.raises(ValueError, match="full|string"):
+        validate_config(valid_config)
+
+
+# ====================================
+# MODELS
+# ====================================
+MODEL_KEYS = (
+    "logistic_regression",
+    "decision_tree",
+    "knn",
+    "gaussian_naive_bayes",
+    "random_forest",
+)
+
+
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "models", [], ()])
+def test_validate_config_requires_models_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_unknown_model_keys(valid_config: dict) -> None:
+    valid_config["models"]["svm"] = {}
+
+    with pytest.raises(ValueError, match="model allowlist"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_missing_model_keys(valid_config: dict) -> None:
+    valid_config["models"].pop("random_forest")
+
+    with pytest.raises(ValueError, match="model allowlist"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize(
+    "non_dictionary",
+    [None, True, 1, "model", [], ()],
+)
+def test_validate_config_requires_model_entries_to_be_dictionaries(
+    model_key: str,
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("invalid_value", [False, "True", None, 1, [], (), {}])
+def test_validate_config_requires_models_enabled(
+    model_key: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["enabled"] = invalid_value
+
+    with pytest.raises(ValueError, match="enabled|boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["", "   ", "\t\n", None, True, 1, [], (), {}],
+)
+def test_validate_config_requires_valid_model_display_names(
+    model_key: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["display_name"] = invalid_value
+
+    with pytest.raises(ValueError, match="string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("non_boolean", ["True", None, 1, [], (), {}])
+def test_validate_config_requires_boolean_model_scaling_settings(
+    model_key: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["scale_features"] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("invalid_value", [0, -1, None, True, "20", [], (), {}])
+def test_validate_config_requires_positive_integer_model_search_iterations(
+    model_key: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["search_iterations"] = invalid_value
+
+    with pytest.raises(ValueError, match="search iterations"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("setting_name", ["fixed_parameters", "search_space"])
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "parameters", [], ()])
+def test_validate_config_requires_model_parameter_dictionaries(
+    model_key: str,
+    setting_name: str,
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key][setting_name] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("non_list", [None, True, 1, "variance", (), {}])
+def test_validate_config_requires_pca_variance_options_list(
+    model_key: str,
+    non_list: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["pca_variance_options"] = non_list
+
+    with pytest.raises(ValueError, match="list"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+def test_validate_config_rejects_empty_pca_variance_options(
+    model_key: str,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["pca_variance_options"] = []
+
+    with pytest.raises(ValueError, match="empty"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("invalid_value", [True, "0.95", [], (), {}])
+def test_validate_config_rejects_invalid_pca_variance_option_types(
+    model_key: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["pca_variance_options"] = [
+        None,
+        invalid_value,
+    ]
+
+    with pytest.raises(ValueError, match="None or numbers"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize(
+    "non_finite_value",
+    [float("nan"), float("inf"), float("-inf")],
+)
+def test_validate_config_rejects_non_finite_pca_variance_options(
+    model_key: str,
+    non_finite_value: float,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["pca_variance_options"] = [
+        None,
+        non_finite_value,
+    ]
+
+    with pytest.raises(ValueError, match="finite"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("out_of_range_value", [-0.1, 0, 1, 1.1])
+def test_validate_config_rejects_out_of_range_pca_variance_options(
+    model_key: str,
+    out_of_range_value: int | float,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["pca_variance_options"] = [
+        None,
+        out_of_range_value,
+    ]
+
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize(
+    "valid_options",
+    [[None], [0.5], [None, 0.95]],
+)
+def test_validate_config_accepts_supported_pca_variance_options(
+    model_key: str,
+    valid_options: list[float | None],
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["pca_variance_options"] = valid_options
+
+    validate_config(valid_config)
+
+
+# ====================================
+# EVALUATION
+# ====================================
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "evaluation", [], ()])
+def test_validate_config_requires_evaluation_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_value", [None, True, "0.5", [], (), {}])
+def test_validate_config_requires_numeric_decision_threshold(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"]["default_decision_threshold"] = invalid_value
+
+    with pytest.raises(ValueError, match="number"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_finite_value",
+    [float("nan"), float("inf"), float("-inf")],
+)
+def test_validate_config_requires_finite_decision_threshold(
+    non_finite_value: float,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"]["default_decision_threshold"] = non_finite_value
+
+    with pytest.raises(ValueError, match="finite"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("out_of_range_value", [-0.1, 1.1])
+def test_validate_config_rejects_out_of_range_decision_threshold(
+    out_of_range_value: float,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"]["default_decision_threshold"] = out_of_range_value
+
+    with pytest.raises(ValueError, match=r"\[0, 1\]"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("valid_threshold", [0.25, 0.5, 1.0])
+def test_validate_config_accepts_supported_decision_thresholds(
+    valid_threshold: float,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"]["default_decision_threshold"] = valid_threshold
+
+    validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_value", [0, -1, 2, None, True, "1", [], {}])
+def test_validate_config_requires_one_final_test_evaluation_run(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"]["final_test_evaluation_runs"] = invalid_value
+
+    with pytest.raises(ValueError, match="Final test evaluation runs"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    ["latency_warmup_runs", "latency_measurement_runs"],
+)
+@pytest.mark.parametrize("invalid_value", [0, -1, None, True, "3", [], {}])
+def test_validate_config_requires_positive_integer_timing_counts(
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="integer|positive"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "optimize_threshold_on_validation",
+        "save_predictions",
+        "save_confusion_matrix",
+        "save_roc_curve",
+        "save_model_comparison",
+    ],
+)
+@pytest.mark.parametrize("non_boolean", ["True", None, 0, 1, [], (), {}])
+def test_validate_config_requires_boolean_evaluation_switches(
+    setting_name: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"][setting_name] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+# ====================================
+# ARTIFACTS
+# ====================================
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "artifacts", [], ()])
+def test_validate_config_requires_artifacts_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("invalid_value", "error_match"),
+    [
+        (None, "integer"),
+        (True, "integer"),
+        ("1", "integer"),
+        (999, "Artifacts schema"),
+    ],
+)
+def test_validate_config_rejects_invalid_artifact_schema_version(
+    invalid_value: object,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["schema_version"] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    ["pipeline_filename", "metadata_filename"],
+)
+@pytest.mark.parametrize(
+    "invalid_value",
+    [None, True, 1, []],
+)
+def test_validate_config_requires_artifact_filename_strings(
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "unsafe_filename"),
+    [
+        ("pipeline_filename", "../pipeline.joblib"),
+        ("pipeline_filename", "models/pipeline.joblib"),
+        ("pipeline_filename", r"models\pipeline.joblib"),
+        ("pipeline_filename", r"C:\models\pipeline.joblib"),
+        ("pipeline_filename", "CON.joblib"),
+        ("pipeline_filename", "pipeline.joblib."),
+        ("metadata_filename", "../metadata.json"),
+        ("metadata_filename", "models/metadata.json"),
+        ("metadata_filename", r"models\metadata.json"),
+        ("metadata_filename", r"C:\models\metadata.json"),
+        ("metadata_filename", "CON.json"),
+        ("metadata_filename", "metadata.json."),
+    ],
+)
+def test_validate_config_rejects_unsafe_artifact_filenames(
+    setting_name: str,
+    unsafe_filename: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"][setting_name] = unsafe_filename
+
+    with pytest.raises(ValueError, match="safe basename"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_filename", "expected_suffix"),
+    [
+        ("pipeline_filename", ".joblib", ".joblib"),
+        ("pipeline_filename", "pipeline.json", ".joblib"),
+        ("metadata_filename", ".json", ".json"),
+        ("metadata_filename", "metadata.joblib", ".json"),
+    ],
+)
+def test_validate_config_requires_artifact_filename_suffixes(
+    setting_name: str,
+    invalid_filename: str,
+    expected_suffix: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"][setting_name] = invalid_filename
+
+    with pytest.raises(ValueError, match=expected_suffix):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_value", [None, True, "3", -1, 11, [], {}])
+def test_validate_config_rejects_invalid_joblib_compression(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["joblib_compression"] = invalid_value
+
+    with pytest.raises(ValueError, match="compression"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    [
+        "record_package_versions",
+        "record_feature_fingerprint",
+        "record_split_fingerprint",
+        "trusted_local_artifacts_only",
+    ],
+)
+@pytest.mark.parametrize("non_boolean", ["True", None, 0, 1, [], (), {}])
+def test_validate_config_requires_boolean_artifact_switches(
+    setting_name: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"][setting_name] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_trusted_local_artifacts_only(
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["trusted_local_artifacts_only"] = False
+
+    with pytest.raises(ValueError, match="must be true"):
+        validate_config(valid_config)
+
+
+# ====================================
+# DASHBOARD
+# ====================================
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "dashboard", [], ()])
+def test_validate_config_requires_dashboard_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_list", [None, True, 1, "models", (), {}])
+def test_validate_config_requires_dashboard_model_order_list(
+    non_list: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["model_display_order"] = non_list
+
+    with pytest.raises(ValueError, match="list"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_order",
+    [
+        list(reversed(MODEL_KEYS)),
+        list(MODEL_KEYS[:-1]),
+        [*MODEL_KEYS, "svm"],
+        [*MODEL_KEYS, MODEL_KEYS[-1]],
+    ],
+)
+def test_validate_config_requires_exact_dashboard_model_order(
+    invalid_order: list[str],
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["model_display_order"] = invalid_order
+
+    with pytest.raises(ValueError, match="model allowlist"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_list", [None, True, 1, "png", (), {}])
+def test_validate_config_requires_dashboard_extensions_list(
+    non_list: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["allowed_upload_extensions"] = non_list
+
+    with pytest.raises(ValueError, match="list"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_extension", [None, True, 1, [], {}])
+def test_validate_config_requires_dashboard_extension_strings(
+    invalid_extension: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["allowed_upload_extensions"][0] = invalid_extension
+
+    with pytest.raises(ValueError, match="string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_extensions",
+    [
+        ["png", "jpg"],
+        ["png", "jpg", "jpeg", "gif"],
+        ["png", "jpg", "jpg"],
+        [".png", ".jpg", ".jpeg"],
+    ],
+)
+def test_validate_config_requires_dashboard_extensions_to_match_dataset(
+    invalid_extensions: list[str],
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["allowed_upload_extensions"] = invalid_extensions
+
+    with pytest.raises(ValueError, match="extensions"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("invalid_value", [0, -1, None, True, "10", [], {}])
+def test_validate_config_requires_positive_upload_size_limit(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["maximum_upload_size_mb"] = invalid_value
+
+    with pytest.raises(ValueError, match="upload size"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "setting_name",
+    ["show_probabilities", "show_model_metrics", "show_inference_latency"],
+)
+@pytest.mark.parametrize("non_boolean", ["True", None, 0, 1, [], (), {}])
+def test_validate_config_requires_boolean_dashboard_display_switches(
+    setting_name: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"][setting_name] = non_boolean
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_disclaimer",
+    [
+        "",
+        "   ",
+        None,
+        True,
+        1,
+        [],
+        {},
+        "For educational use only.",
+        "This is a medical diagnosis.",
+    ],
+)
+def test_validate_config_requires_non_diagnostic_dashboard_disclaimer(
+    invalid_disclaimer: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["disclaimer"] = invalid_disclaimer
+
+    with pytest.raises(ValueError, match="string|not a medical diagnosis"):
+        validate_config(valid_config)
+
+
+# ====================================
+# STRUCTURAL AND ERROR ROBUSTNESS
+# ====================================
+TOP_LEVEL_CONFIG_KEYS = (
+    "config_version",
+    "project",
+    "paths",
+    "data",
+    "image_preprocessing",
+    "features",
+    "cross_validation",
+    "training",
+    "models",
+    "evaluation",
+    "artifacts",
+    "dashboard",
+)
+
+
+def _config_object_at_path(config: dict, path: tuple[str, ...]) -> dict:
+    current = config
+    for key in path:
+        current = current[key]
+    return current
+
+
+@pytest.mark.parametrize("required_key", TOP_LEVEL_CONFIG_KEYS)
+def test_validate_config_requires_every_top_level_key(
+    required_key: str,
+    valid_config: dict,
+) -> None:
+    del valid_config[required_key]
+
+    with pytest.raises(ValueError, match=required_key):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("object_path", "required_key"),
+    [
+        (("project",), "environment"),
+        (("paths",), "manifest_path"),
+        (("data",), "supported_extensions"),
+        (("data", "integrity_checks"), "checksum_algorithm"),
+        (("data", "split"), "strategy"),
+        (("image_preprocessing",), "width"),
+        (("features",), "order"),
+        (("features", "hog"), "orientations"),
+        (("features", "lbp_histogram"), "points"),
+        (("features", "hsv_histogram"), "mode"),
+        (("features", "cache"), "format"),
+        (("cross_validation",), "folds"),
+        (("training",), "search_method"),
+        (("training", "quick_mode"), "enabled"),
+        (("training", "pca"), "svd_solver"),
+        (("models", "logistic_regression"), "display_name"),
+        (("evaluation",), "default_decision_threshold"),
+        (("artifacts",), "pipeline_filename"),
+        (("dashboard",), "disclaimer"),
+    ],
+)
+def test_validate_config_requires_representative_nested_keys(
+    object_path: tuple[str, ...],
+    required_key: str,
+    valid_config: dict,
+) -> None:
+    config_object = _config_object_at_path(valid_config, object_path)
+    del config_object[required_key]
+
+    with pytest.raises(ValueError, match=required_key):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "non_object_json",
+    [None, True, 1, "configuration", [], ["configuration"]],
+)
+def test_validate_config_rejects_non_object_top_level_json(
+    non_object_json: object,
+) -> None:
+    with pytest.raises(ValueError, match="JSON object"):
+        validate_config(non_object_json)
+
+
+@pytest.mark.parametrize(
+    "object_path",
+    [
+        ("project",),
+        ("paths",),
+        ("data",),
+        ("data", "split"),
+        ("data", "integrity_checks"),
+        ("image_preprocessing",),
+        ("features",),
+        ("features", "hog"),
+        ("features", "lbp_histogram"),
+        ("features", "hsv_histogram"),
+        ("features", "cache"),
+        ("cross_validation",),
+        ("training",),
+        ("training", "quick_mode"),
+        ("training", "pca"),
+        ("models",),
+        ("models", "logistic_regression"),
+        ("evaluation",),
+        ("artifacts",),
+        ("dashboard",),
+    ],
+)
+@pytest.mark.parametrize(
+    "non_dictionary",
+    [None, True, 1, "configuration", [], ()],
+)
+def test_validate_config_converts_malformed_nested_objects_to_value_errors(
+    object_path: tuple[str, ...],
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    parent = _config_object_at_path(valid_config, object_path[:-1])
+    parent[object_path[-1]] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "list_path",
+    [
+        ("data", "supported_extensions"),
+        ("features", "order"),
+    ],
+)
+@pytest.mark.parametrize("non_list", [None, True, 1, "values", {}, ()])
+def test_validate_config_checks_list_types_before_using_values(
+    list_path: tuple[str, ...],
+    non_list: object,
+    valid_config: dict,
+) -> None:
+    parent = _config_object_at_path(valid_config, list_path[:-1])
+    parent[list_path[-1]] = non_list
+
+    with pytest.raises(ValueError, match="list"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "object_path",
+    [
+        (),
+        ("project",),
+        ("paths",),
+        ("data",),
+        ("data", "integrity_checks"),
+        ("data", "split"),
+        ("image_preprocessing",),
+        ("features",),
+        ("features", "hog"),
+        ("features", "lbp_histogram"),
+        ("features", "hsv_histogram"),
+        ("features", "cache"),
+        ("cross_validation",),
+        ("training",),
+        ("training", "quick_mode"),
+        ("training", "pca"),
+        ("models", "logistic_regression"),
+        ("evaluation",),
+        ("artifacts",),
+        ("dashboard",),
+    ],
+)
+def test_validate_config_rejects_unknown_non_model_keys(
+    object_path: tuple[str, ...],
+    valid_config: dict,
+) -> None:
+    config_object = _config_object_at_path(valid_config, object_path)
+    config_object["unexpected_setting"] = "unexpected value"
+
+    with pytest.raises(ValueError, match="unknown key"):
+        validate_config(valid_config)

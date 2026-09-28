@@ -61,7 +61,7 @@ Malaria Detection System/
 |-- app/
 |   `-- streamlit_app.py              # local inference dashboard
 |-- configs/
-|   `-- training.json                 # seed, split, features, model search spaces
+|   `-- pipeline.json                 # data, features, models, evaluation, and UI settings
 |-- data/
 |   |-- raw/
 |   |   |-- cell_images/
@@ -118,6 +118,7 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 
 - Load and validate the JSON configuration.
 - Define the canonical random seed, class mapping, paths, image size, feature parameters, split ratios, and schema version.
+- Require 64 by 64 RGB as the canonical output for the current configuration schema. Supporting another output size requires an intentional schema change, a new feature fingerprint, cache invalidation, and model retraining.
 - Reject unknown model keys and invalid feature settings.
 
 ### `data.py`
@@ -228,7 +229,7 @@ A mismatch invalidates the cache and requires re-extraction.
 | Gaussian Naive Bayes | StandardScaler; optional PCA | variance smoothing |
 | Random Forest | optional PCA only if validated | tree count, depth, leaf size, feature sampling, class weight |
 
-All searches must be bounded so they are feasible on a local capstone machine. The search configuration and seed are stored in `configs/training.json`.
+All searches must be bounded so they are feasible on a local capstone machine. The project-wide data, feature, search, artifact, and dashboard settings are stored in `configs/pipeline.json`.
 
 ### 6.5 Selection and reporting
 

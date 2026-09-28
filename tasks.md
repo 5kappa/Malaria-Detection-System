@@ -11,16 +11,16 @@
 - [x] Create the initial project directories and foundational documentation.
 - [x] Create and activate a Python 3.11 virtual environment.
 - [x] Install `requirements-dev.txt` and record a successful environment check.
-- [ ] Initialize Git if this folder is not already a repository and make the foundation commit.
+- [x] Initialize Git if this folder is not already a repository and make the foundation commit.
 
 ## Phase 1 — Configuration and contracts
 
-- [ ] Create `configs/training.json` with paths, seed, split ratios, class map, image settings, feature parameters, and bounded search spaces.
-- [ ] Implement configuration loading and validation in `src/malaria_detection/config.py`.
-- [ ] Define stable model keys and the five-model allowlist.
-- [ ] Define manifest, feature-cache, artifact, and metadata schema versions.
+- [x] Create `configs/pipeline.json` with paths, seed, split ratios, class map, image settings, feature parameters, and bounded search spaces.
+- [x] Implement configuration loading and validation in `src/malaria_detection/config.py`.
+- [x] Define stable model keys and the five-model allowlist.
+- [x] Define manifest, feature-cache, artifact, and metadata schema versions.
 - [ ] Add an environment-report command that records Python and package versions.
-- [ ] Add tests that reject invalid split ratios, class mappings, feature settings, and unknown model keys.
+- [x] Add tests that reject invalid split ratios, class mappings, feature settings, and unknown model keys.
 
 ## Phase 2 — Dataset audit and manifest
 

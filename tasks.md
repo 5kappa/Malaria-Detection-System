@@ -24,7 +24,7 @@
 
 ## Phase 2 — Dataset audit and manifest
 
-- [ ] Implement recursive discovery limited to the two expected class folders and supported image extensions.
+- [x] Implement recursive discovery limited to the two expected class folders and supported image extensions.
 - [ ] Encode `Uninfected = 0` and `Parasitized = 1` in one shared constant.
 - [ ] Validate image readability, dimensions, channels, and file extension.
 - [ ] Compute SHA-256 checksums and identify exact duplicate groups.

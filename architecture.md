@@ -82,12 +82,14 @@ Malaria Detection System/
 |-- notebooks/                        # exploration only; no production logic
 |-- reports/
 |   |-- figures/
+|   |-- environment.json
 |   |-- model_comparison.csv
 |   `-- final_test_metrics.json
 |-- src/
 |   `-- malaria_detection/
 |       |-- __init__.py
 |       |-- config.py
+|       |-- environment_report.py
 |       |-- data.py
 |       |-- features.py
 |       |-- registry.py
@@ -96,6 +98,8 @@ Malaria Detection System/
 |       |-- artifacts.py
 |       `-- inference.py
 |-- tests/
+|   |-- test_config.py
+|   |-- test_environment_report.py
 |   |-- test_data.py
 |   |-- test_features.py
 |   |-- test_registry.py
@@ -120,6 +124,12 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 - Define the canonical random seed, class mapping, paths, image size, feature parameters, split ratios, and schema version.
 - Require 64 by 64 RGB as the canonical output for the current configuration schema. Supporting another output size requires an intentional schema change, a new feature fingerprint, cache invalidation, and model retraining.
 - Reject unknown model keys and invalid feature settings.
+
+### `environment_report.py`
+
+- Record the observed Python runtime and installed versions of direct project dependencies.
+- Write a human-readable JSON report to a caller-selected existing directory.
+- Expose a `python -m malaria_detection.environment_report --output ...` command.
 
 ### `data.py`
 

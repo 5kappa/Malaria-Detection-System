@@ -27,3 +27,25 @@ def test_discover_images_recursively_finds_only_supported_class_images(
         (uninfected_dir / "cell_a.png", 0),
         (uninfected_nested_dir / "cell_b.JPG", 0),
     ]
+
+
+def test_discover_images_excludes_symlinks_that_escape_class_directories(
+    tmp_path: Path,
+) -> None:
+    dataset_root = tmp_path / "dataset"
+    uninfected_dir = dataset_root / "Uninfected"
+    external_dir = tmp_path / "external"
+
+    uninfected_dir.mkdir(parents=True)
+    external_dir.mkdir()
+
+    external_image = external_dir / "outside.png"
+    external_image.write_bytes(b"fixture")
+
+    (uninfected_dir / "escaped.png").symlink_to(external_image)
+    (dataset_root / "Parasitized").symlink_to(
+        external_dir,
+        target_is_directory=True,
+    )
+
+    assert discover_images(dataset_root) == []

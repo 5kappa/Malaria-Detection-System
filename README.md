@@ -4,7 +4,7 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The foundational requirements, product specification, architecture, task plan, and directory structure are in place. Training and dashboard implementation are the next phases.
+Phase 1 is complete: configuration contracts and environment reporting are implemented and tested. Dataset audit and manifest generation are the next phase.
 
 ## Dataset
 
@@ -42,6 +42,17 @@ python -m pip install -r requirements-dev.txt
 ```
 
 Before creating the environment, select a Python 3.11 interpreter in Visual Studio Code and confirm that `python --version` reports Python 3.11.x.
+
+## Environment report
+
+Record the Python runtime and package versions actually installed in the active environment:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+python -m malaria_detection.environment_report --output reports/environment.json
+```
+
+The `--output` argument is required, and its parent directory must already exist.
 
 The future dashboard launch command will be:
 

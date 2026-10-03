@@ -19,7 +19,7 @@
 - [x] Implement configuration loading and validation in `src/malaria_detection/config.py`.
 - [x] Define stable model keys and the five-model allowlist.
 - [x] Define manifest, feature-cache, artifact, and metadata schema versions.
-- [ ] Add an environment-report command that records Python and package versions.
+- [x] Add an environment-report command that records Python and package versions.
 - [x] Add tests that reject invalid split ratios, class mappings, feature settings, and unknown model keys.
 
 ## Phase 2 — Dataset audit and manifest

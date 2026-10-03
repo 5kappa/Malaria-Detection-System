@@ -1,3 +1,4 @@
+import pytest
 from pathlib import Path
 from malaria_detection.data import discover_images
 
@@ -42,10 +43,13 @@ def test_discover_images_excludes_symlinks_that_escape_class_directories(
     external_image = external_dir / "outside.png"
     external_image.write_bytes(b"fixture")
 
-    (uninfected_dir / "escaped.png").symlink_to(external_image)
-    (dataset_root / "Parasitized").symlink_to(
-        external_dir,
-        target_is_directory=True,
-    )
+    try:
+        (uninfected_dir / "escaped.png").symlink_to(external_image)
+        (dataset_root / "Parasitized").symlink_to(
+            external_dir,
+            target_is_directory=True,
+        )
+    except OSError as error:
+        pytest.skip(f"Symlink creation is unavailable: {error}")
 
     assert discover_images(dataset_root) == []

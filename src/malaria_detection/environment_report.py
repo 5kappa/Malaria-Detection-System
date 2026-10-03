@@ -19,6 +19,7 @@ TRACKED_PACKAGES: tuple[str, ...] = (
     "matplotlib",
     "seaborn",
     "tqdm",
+    "pytest",
 )
 
 

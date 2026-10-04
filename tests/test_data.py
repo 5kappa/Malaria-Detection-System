@@ -1,6 +1,12 @@
-import pytest
 from pathlib import Path
-from malaria_detection.data import discover_images
+
+import pytest
+from PIL import Image
+
+from malaria_detection.data import (
+    discover_images,
+    validate_image,
+)
 
 
 def test_discover_images_recursively_finds_only_supported_class_images(
@@ -53,3 +59,54 @@ def test_discover_images_excludes_symlinks_that_escape_class_directories(
         pytest.skip(f"Symlink creation is unavailable: {error}")
 
     assert discover_images(dataset_root) == []
+
+
+def test_validate_image_handles_decodable_and_corrupt_files(
+    tmp_path: Path,
+) -> None:
+    valid_path = tmp_path / "valid.png"
+    corrupt_path = tmp_path / "corrupt.png"
+
+    Image.new("RGB", (7, 5)).save(valid_path)
+
+    Image.new("RGB", (64, 64)).save(corrupt_path)
+    image_bytes = corrupt_path.read_bytes()
+    corrupt_path.write_bytes(image_bytes[: len(image_bytes) // 2])
+
+    valid_result = validate_image(valid_path)
+    corrupt_result = validate_image(corrupt_path)
+
+    assert valid_result.is_readable is True
+    assert valid_result.width == 7
+    assert valid_result.height == 5
+    assert valid_result.color_mode == "RGB"
+
+    assert corrupt_result.is_readable is False
+    assert corrupt_result.width is None
+    assert corrupt_result.height is None
+    assert corrupt_result.color_mode is None
+
+
+def test_validate_image_propagates_permission_error_during_decode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class PermissionDeniedImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def load(self) -> None:
+            raise PermissionError("simulated permission failure")
+
+    monkeypatch.setattr(
+        "malaria_detection.data.Image.open",
+        lambda _path: PermissionDeniedImage(),
+    )
+
+    with pytest.raises(
+        PermissionError,
+        match="simulated permission failure",
+    ):
+        validate_image(Path("restricted.png"))

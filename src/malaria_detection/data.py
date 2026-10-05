@@ -1,8 +1,20 @@
+from dataclasses import dataclass
 from pathlib import Path
+
+from PIL import Image, UnidentifiedImageError
+
 from .config import (
     EXPECTED_CLASS_MAPPING,
     SUPPORTED_IMAGE_EXTENSIONS,
 )
+
+
+@dataclass
+class ImageValidationResult:
+    is_readable: bool
+    width: int | None
+    height: int | None
+    color_mode: str | None
 
 
 def discover_images(dataset_root: Path) -> list[tuple[Path, int]]:
@@ -36,3 +48,33 @@ def discover_images(dataset_root: Path) -> list[tuple[Path, int]]:
         discovered_images,
         key=lambda discovered: discovered[0].as_posix(),
     )
+
+
+def validate_image(image_path: Path) -> ImageValidationResult:
+    unreadable_result = ImageValidationResult(
+        is_readable=False,
+        width=None,
+        height=None,
+        color_mode=None,
+    )
+
+    try:
+        with Image.open(image_path) as image:
+            image.load()
+            width, height = image.size
+
+            return ImageValidationResult(
+                is_readable=True,
+                width=width,
+                height=height,
+                color_mode=image.mode,
+            )
+    except PermissionError:
+        raise
+    except UnidentifiedImageError:
+        return unreadable_result
+    except OSError as error:
+        if error.errno is not None:
+            raise
+
+        return unreadable_result

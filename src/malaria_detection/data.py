@@ -60,13 +60,7 @@ def validate_image(image_path: Path) -> ImageValidationResult:
 
     try:
         with Image.open(image_path) as image:
-            try:
-                image.load()
-            except PermissionError:
-                raise
-            except OSError:
-                return unreadable_result
-
+            image.load()
             width, height = image.size
 
             return ImageValidationResult(
@@ -75,5 +69,12 @@ def validate_image(image_path: Path) -> ImageValidationResult:
                 height=height,
                 color_mode=image.mode,
             )
+    except PermissionError:
+        raise
     except UnidentifiedImageError:
+        return unreadable_result
+    except OSError as error:
+        if error.errno is not None:
+            raise
+
         return unreadable_result

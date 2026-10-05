@@ -1,3 +1,4 @@
+import errno
 from pathlib import Path
 
 import pytest
@@ -110,3 +111,42 @@ def test_validate_image_propagates_permission_error_during_decode(
         match="simulated permission failure",
     ):
         validate_image(Path("restricted.png"))
+
+
+def test_validate_image_marks_header_truncated_jpeg_unreadable(
+    tmp_path: Path,
+) -> None:
+    corrupt_path = tmp_path / "Parasitized" / "corrupt.jpeg"
+    corrupt_path.parent.mkdir(parents=True)
+
+    Image.new("RGB", (64, 64)).save(corrupt_path, "JPEG")
+    img_bytes = corrupt_path.read_bytes()
+    corrupt_path.write_bytes(img_bytes[:10])
+
+    result = validate_image(corrupt_path)
+
+    assert result.is_readable is False
+
+
+def test_validate_image_propagates_io_error_during_decode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class IoFailureImage:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def load(self) -> None:
+            raise OSError(errno.EIO, "simulated I/O failure")
+
+    monkeypatch.setattr(
+        "malaria_detection.data.Image.open",
+        lambda _path: IoFailureImage(),
+    )
+
+    with pytest.raises(OSError) as error_info:
+        validate_image(Path("unavailable.jpeg"))
+
+    assert error_info.value.errno == errno.EIO

@@ -248,7 +248,9 @@ REQUIRED_HSV_KEYS = frozenset(
 
 
 # CROSS-VALIDATION / TRAINING
-ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedKFold"})
+ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedGroupKFold"})
+ALLOWED_CROSS_VALIDATION_GROUP_KEYS = frozenset({"canonical_patient_id"})
+EXPECTED_CROSS_VALIDATION_FOLDS = 5
 ALLOWED_PRIMARY_METRICS = frozenset({"recall"})
 ALLOWED_SECONDARY_METRICS = frozenset({"f1"})
 EXPECTED_REPORTED_METRICS = frozenset(
@@ -270,6 +272,7 @@ MAXIMUM_RANDOM_SEED = (2**32) - 1
 REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
     {
         "strategy",
+        "group_key",
         "folds",
         "shuffle",
         "random_seed",
@@ -1037,6 +1040,7 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
     )
 
     strategy = cross_validation_config["strategy"]
+    group_key = cross_validation_config["group_key"]
     folds = cross_validation_config["folds"]
     shuffle = cross_validation_config["shuffle"]
     random_seed = cross_validation_config["random_seed"]
@@ -1050,12 +1054,21 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
         ALLOWED_CROSS_VALIDATION_STRATEGIES,
         "Cross-validation strategy",
     )
+    _validate_string_and_set_membership(
+        group_key,
+        ALLOWED_CROSS_VALIDATION_GROUP_KEYS,
+        "Cross-validation group key",
+    )
 
     _validate_integer(folds, "Cross-validation folds")
-    if folds < 2:
-        raise ValueError("Cross-validation folds must be at least 2")
+    if folds != EXPECTED_CROSS_VALIDATION_FOLDS:
+        raise ValueError(
+            f"Cross-validation folds must be {EXPECTED_CROSS_VALIDATION_FOLDS}"
+        )
 
     _validate_boolean(shuffle, "Cross-validation shuffle")
+    if shuffle is not True:
+        raise ValueError("Cross-validation shuffle must be true")
     _validate_random_seed(random_seed, "Cross-validation random seed")
 
     _validate_string_and_set_membership(

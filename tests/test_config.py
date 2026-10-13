@@ -1413,20 +1413,37 @@ def test_validate_config_requires_cross_validation_dictionary(
 
 @pytest.mark.parametrize(
     "invalid_strategy",
-    ["KFold", "", None, True, 1, [], {}],
+    ["StratifiedKFold", "KFold", "", None, True, 1, [], {}],
 )
-def test_validate_config_requires_stratified_k_fold(
+def test_validate_config_requires_stratified_group_k_fold(
     invalid_strategy: object,
     valid_config: dict,
 ) -> None:
     valid_config["cross_validation"]["strategy"] = invalid_strategy
 
-    with pytest.raises(ValueError, match="StratifiedKFold|string"):
+    with pytest.raises(ValueError, match="StratifiedGroupKFold|string"):
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize("invalid_folds", [None, True, "5", 1, 0, -1])
-def test_validate_config_requires_at_least_two_integer_folds(
+@pytest.mark.parametrize(
+    "invalid_group_key",
+    ["patient_id", "sha256", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_canonical_patient_group_key(
+    invalid_group_key: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["group_key"] = invalid_group_key
+
+    with pytest.raises(ValueError, match="canonical_patient_id|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_folds",
+    [None, True, "5", 1, 2, 4, 6],
+)
+def test_validate_config_requires_exactly_five_integer_folds(
     invalid_folds: object,
     valid_config: dict,
 ) -> None:
@@ -1447,12 +1464,13 @@ def test_validate_config_rejects_non_boolean_cross_validation_shuffle(
         validate_config(valid_config)
 
 
-def test_validate_config_allows_cross_validation_shuffle_disabled(
+def test_validate_config_requires_cross_validation_shuffle_enabled(
     valid_config: dict,
 ) -> None:
     valid_config["cross_validation"]["shuffle"] = False
 
-    validate_config(valid_config)
+    with pytest.raises(ValueError, match="shuffle must be true"):
+        validate_config(valid_config)
 
 
 @pytest.mark.parametrize(

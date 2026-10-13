@@ -127,7 +127,8 @@
     }
   },
   "cross_validation": {
-    "strategy": "StratifiedKFold",
+    "strategy": "StratifiedGroupKFold",
+    "group_key": "canonical_patient_id",
     "folds": 5,
     "shuffle": true,
     "random_seed": 42,

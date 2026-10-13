@@ -1,0 +1,59 @@
+# File Map
+
+Read this file only when locating a component or creating, deleting, or moving
+files. Update it after structural changes.
+
+## Agent and project memory
+
+- `AGENTS.md`: repository entry point, core rules, and conditional-context
+  routing.
+- `docs/agent-instructions/learning-workflow.md`: teaching and experiment
+  procedure.
+- `docs/agent-instructions/ml-safety.md`: experimental-validity, artifact,
+  privacy, and medical-language rules.
+- `docs/agent-instructions/file-map.md`: this structural map.
+- `docs/project-overview.md`: stable, concise project identity and authority
+  map.
+- `docs/project-handoff.md`: current state and immediate next slice.
+- `docs/quality/manual-qa.md`: shared milestone verification guidance.
+- `learning/plan.md`: optional private learning outcomes and current focus.
+- `learning/knowledge-graph.md`: optional private demonstrated-learning record.
+
+## Shared specifications and planning
+
+- `prd.md`: product requirements and acceptance criteria.
+- `architecture.md`: component boundaries and end-to-end data flow.
+- `docs/specifications/modeling-direction.md`: adviser-approved model lineup,
+  selection protocols, staged feature study, and deferred decisions.
+- `docs/specifications/post-consultation-roadmap.md`: single shared phase
+  roadmap, progress, gates, and next migration slice.
+- `docs/specifications/post-consultation-conflicts.md`: legacy assumptions that
+  must not be reintroduced during migration.
+- `tasks.md`: granular implementation checklist.
+- `legacy/pre-consultation/README.md`: historical baseline access through
+  shared commit `72f4d56`.
+
+## Runtime structure
+
+- `configs/pipeline.json`: executable configuration contracts.
+- `src/malaria_detection/config.py`: configuration loading and validation.
+- `src/malaria_detection/data.py`: recursive image discovery and Pillow-based
+  readability, dimension, and color-mode validation.
+- `src/malaria_detection/environment_report.py`: Python/package version report
+  and command-line entry point.
+- `app/`: planned Streamlit presentation layer.
+- `tests/test_config.py`: configuration-contract tests.
+- `tests/test_data.py`: synthetic discovery and image-validation tests.
+- `tests/test_environment_report.py`: environment-report tests.
+- `notebooks/`: exploration only; production logic belongs in `src/`.
+
+## Local and generated paths
+
+- `data/raw/`: immutable local source data; excluded from Git.
+- `data/interim/`: generated manifest and partition assignment.
+- `data/processed/`: generated feature cache and metadata.
+- `models/`: trusted locally generated model artifacts and metadata.
+- `reports/environment.json`: tracked reference environment report.
+- `reports/environment.*.json`: ignored workstation-specific reports.
+- `reports/figures/`: generated evaluation figures.
+

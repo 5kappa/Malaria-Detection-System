@@ -4,7 +4,7 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation migration is in progress. Model identity, leakage-safe outer splits, five-fold leakage-component-grouped classical cross-validation, and their configuration tests have been migrated. Dataset audit and manifest generation are the next implementation phase.
+The post-consultation Phase 1 contract migration is in progress. Model identity, leakage-safe outer splits, five-fold leakage-component-grouped classical cross-validation, and their configuration tests have been migrated. The next slice separates the classical and CNN preprocessing configuration contracts. Do not resume Phase 2 manifest generation until the Phase 1 migration gate is complete.
 
 ## Dataset
 
@@ -50,10 +50,11 @@ Record the Python runtime and package versions actually installed in the active 
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-python -m malaria_detection.environment_report --output reports/environment.json
+$workstationName = $env:COMPUTERNAME.ToLowerInvariant()
+python -m malaria_detection.environment_report --output "reports/environment.$workstationName.json"
 ```
 
-The `--output` argument is required, and its parent directory must already exist.
+The `--output` argument is required, and its parent directory must already exist. Workstation-qualified reports are ignored by Git through `reports/environment.*.json`; the tracked `reports/environment.json` reference report is not overwritten.
 
 The future dashboard launch command will be:
 
@@ -63,12 +64,15 @@ streamlit run app/streamlit_app.py
 
 ## Documentation
 
+- `docs/project-overview.md` gives the concise, stable project identity and authority map.
+- `docs/project-handoff.md` records the current state and immediate next slice.
 - `prd.md` defines product scope, user stories, requirements, and acceptance criteria.
 - `architecture.md` defines the data, training, artifact, inference, and UI design.
-- `tasks.md` is the implementation checklist and recommended execution order.
+- `tasks.md` is the granular implementation checklist.
 - `docs/specifications/modeling-direction.md` is the authority for the adviser-approved model lineup and experimental protocol.
-- `docs/specifications/post-consultation-roadmap.md` orders the migration and implementation work.
+- `docs/specifications/post-consultation-roadmap.md` is the single shared phase roadmap and records completion gates.
 - `docs/specifications/post-consultation-conflicts.md` records legacy assumptions that must not be reintroduced.
+- `docs/quality/manual-qa.md` defines shared manual verification checks.
 - `configs/pipeline.json` contains executable settings already represented in code; during migration it must be interpreted consistently with the tracked specifications above.
 
 ## Important notice

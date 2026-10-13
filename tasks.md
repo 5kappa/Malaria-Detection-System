@@ -13,7 +13,7 @@
 - [x] Install `requirements-dev.txt` and record a successful environment check.
 - [x] Initialize Git if this folder is not already a repository and make the foundation commit.
 
-## Phase 1 — Configuration and contracts
+## Phase 1 — Post-consultation configuration and contract migration
 
 - [x] Create `configs/pipeline.json` with paths, seed, split ratios, class map, image settings, feature parameters, and versioned contracts.
 - [x] Implement configuration loading and validation in `src/malaria_detection/config.py`.
@@ -21,8 +21,16 @@
 - [x] Define manifest, feature-cache, artifact, and metadata schema versions.
 - [x] Add an environment-report command that records Python and package versions.
 - [x] Add tests that reject invalid split ratios, class mappings, feature settings, and unknown model keys.
+- [x] Require canonical-patient plus exact-duplicate constraints for the outer 70/15/15 partitions.
+- [x] Require five-fold `StratifiedGroupKFold` using merged `leakage_group_id` for classical development.
+- [ ] Replace the single legacy preprocessing contract with separate classical and CNN contracts.
+- [ ] Encode the locked 1,838-value classical baseline, model-specific scaling, and model-specific search procedures.
+- [ ] Encode native score/boundary semantics, trusted classical/CNN artifact types, feature/transform fingerprints, and the one-model dashboard contract.
+- [ ] Run the full suite and confirm the Phase 1 migration gate in `docs/specifications/post-consultation-roadmap.md` is complete.
 
 ## Phase 2 — Dataset audit and manifest
+
+Do not resume Phase 2 implementation until every Phase 1 migration item above is complete.
 
 - [x] Implement recursive discovery limited to the two expected class folders and supported image extensions.
 - [x] Encode `Uninfected = 0` and `Parasitized = 1` in one shared constant.

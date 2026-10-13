@@ -34,6 +34,7 @@ models/*
 !models/.gitkeep
 reports/figures/*
 !reports/figures/.gitkeep
+reports/environment.*.json
 
 # Logs and temporary files
 *.log

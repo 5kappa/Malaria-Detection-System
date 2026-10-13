@@ -11,9 +11,10 @@ modeling direction. It is the source of truth for the model lineup, comparison
 design, and staged feature experiments while executable contracts are migrated
 and after that migration is complete.
 
-Where a migration conflict remains, it supersedes the older modeling decision
-in `prd.md`, `architecture.md`, `learning/project.md`, `configs/pipeline.json`,
-or related tests. Non-conflicting decisions about the dataset, split isolation,
+Where a migration conflict remains, it supersedes the older executable
+assumption in `configs/pipeline.json`, validation code, or related tests. The
+active requirements, architecture, overview, and checklist have been aligned
+with this record. Non-conflicting decisions about the dataset, split isolation,
 reproducibility, educational-only wording, and local operation remain in force.
 
 ## Problem statement
@@ -552,19 +553,12 @@ of truth until that implementation work occurs.
 
 ## Required repository migration
 
-Before model implementation begins, the new direction must be propagated
-consistently through:
+The active documentation and model identity/leakage contracts have been
+migrated. `docs/specifications/post-consultation-roadmap.md` owns the remaining
+progress and gate. Before model implementation begins, migrate the remaining
+legacy preprocessing, feature/search, artifact, inference-score, and dashboard
+assumptions consistently through configuration, validators, tests, metadata,
+and UI contracts.
 
-- `README.md`;
-- `prd.md`;
-- `architecture.md`;
-- `tasks.md` and `learning/plan.md`;
-- `learning/project.md`;
-- `configs/pipeline.json`;
-- the configuration allowlist and validation rules;
-- configuration and architecture tests;
-- artifact metadata and dashboard model ordering.
-
-Until that migration is completed, the legacy five-classifier configuration is
-known to conflict with this accepted direction and must not be treated as the
-current modeling authority.
+Until that gate is completed, remaining executable legacy assumptions must not
+be treated as current modeling authority.

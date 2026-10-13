@@ -581,12 +581,40 @@ def test_validate_config_requires_split_seed_to_match_project_seed(
         validate_config(valid_config)
 
 
-def test_validate_config_requires_group_key_to_match_checksum_algorithm(
+@pytest.mark.parametrize(
+    "invalid_group_key",
+    ["sha256", "patient_id", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_canonical_patient_holdout_group_key(
+    invalid_group_key: object,
     valid_config: dict,
 ) -> None:
-    valid_config["data"]["split"]["group_key"] = "md5"
+    valid_config["data"]["split"]["group_key"] = invalid_group_key
 
-    with pytest.raises(ValueError, match="match"):
+    with pytest.raises(ValueError, match="canonical_patient_id|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_duplicate_group_key",
+    ["canonical_patient_id", "md5", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_sha256_duplicate_group_key(
+    invalid_duplicate_group_key: object,
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["split"][
+        "duplicate_group_key"
+    ] = invalid_duplicate_group_key
+
+    with pytest.raises(ValueError, match="sha256|string"):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_duplicate_group_key(valid_config: dict) -> None:
+    del valid_config["data"]["split"]["duplicate_group_key"]
+
+    with pytest.raises(ValueError, match="duplicate_group_key"):
         validate_config(valid_config)
 
 

@@ -41,7 +41,8 @@
     },
     "split": {
       "strategy": "grouped_stratified_holdout",
-      "group_key": "sha256",
+      "group_key": "canonical_patient_id",
+      "duplicate_group_key": "sha256",
       "train_fraction": 0.7,
       "validation_fraction": 0.15,
       "test_fraction": 0.15,

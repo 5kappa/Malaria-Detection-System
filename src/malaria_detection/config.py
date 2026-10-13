@@ -102,6 +102,8 @@ SUPPORTED_CHECKSUM_ALGORITHMS = frozenset({"sha256"})
 EXPECTED_CORRUPT_FILE_ACTION = frozenset({"exclude_and_report"})
 EXPECTED_UNEXPECTED_CLASS_ACTION = frozenset({"fail"})
 ALLOWED_GROUP_STRATEGIES = frozenset({"grouped_stratified_holdout"})
+ALLOWED_HOLDOUT_GROUP_KEYS = frozenset({"canonical_patient_id"})
+ALLOWED_DUPLICATE_GROUP_KEYS = frozenset({"sha256"})
 SUPPORTED_MANIFEST_SCHEMA_VERSION = 1
 REQUIRED_DATA_KEYS = frozenset(
     {
@@ -128,6 +130,7 @@ REQUIRED_SPLIT_KEYS = frozenset(
     {
         "strategy",
         "group_key",
+        "duplicate_group_key",
         "train_fraction",
         "validation_fraction",
         "test_fraction",
@@ -671,6 +674,16 @@ def _validate_split_config(split_config: object) -> None:
         split_config["strategy"],
         ALLOWED_GROUP_STRATEGIES,
         "Split strategy",
+    )
+    _validate_string_and_set_membership(
+        split_config["group_key"],
+        ALLOWED_HOLDOUT_GROUP_KEYS,
+        "Split group key",
+    )
+    _validate_string_and_set_membership(
+        split_config["duplicate_group_key"],
+        ALLOWED_DUPLICATE_GROUP_KEYS,
+        "Split duplicate group key",
     )
 
     _validate_boolean(split_config["shuffle"], "Shuffle")
@@ -1391,10 +1404,10 @@ def _validate_cross_section_invariants(config: ConfigObject) -> None:
     )
 
     checksum = config["data"]["integrity_checks"]["checksum_algorithm"]
-    group_key = config["data"]["split"]["group_key"]
+    duplicate_group_key = config["data"]["split"]["duplicate_group_key"]
 
-    if checksum != group_key:
-        raise ValueError("Checksum algorithm must match group key")
+    if checksum != duplicate_group_key:
+        raise ValueError("Checksum algorithm must match duplicate group key")
 
     if config["project"]["random_seed"] != config["data"]["split"]["random_seed"]:
         raise ValueError("Split seed must match project seed")

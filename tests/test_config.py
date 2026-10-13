@@ -1455,15 +1455,15 @@ def test_validate_config_requires_stratified_group_k_fold(
 
 @pytest.mark.parametrize(
     "invalid_group_key",
-    ["patient_id", "sha256", "", None, True, 1, [], {}],
+    ["canonical_patient_id", "patient_id", "sha256", "", None, True, 1, [], {}],
 )
-def test_validate_config_requires_canonical_patient_group_key(
+def test_validate_config_requires_merged_leakage_group_key(
     invalid_group_key: object,
     valid_config: dict,
 ) -> None:
     valid_config["cross_validation"]["group_key"] = invalid_group_key
 
-    with pytest.raises(ValueError, match="canonical_patient_id|string"):
+    with pytest.raises(ValueError, match="leakage_group_id|string"):
         validate_config(valid_config)
 
 

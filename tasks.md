@@ -29,9 +29,10 @@
 - [x] Validate image readability, dimensions, channels, and file extension.
 - [ ] Derive and validate canonical patient IDs without treating patient identity as a model feature.
 - [ ] Compute SHA-256 checksums and identify exact duplicate groups separately from patient groups.
+- [ ] Derive `leakage_group_id` from connected same-patient and exact-duplicate relationships.
 - [ ] Summarize class balance, image dimensions, corrupt files, and duplicates.
 - [ ] Generate `data/interim/dataset_manifest.csv` using paths relative to the project root.
-- [ ] Implement approximately stratified 70/15/15 split assignment grouped by canonical patient ID with a fixed seed.
+- [ ] Implement approximately stratified 70/15/15 split assignment grouped by `leakage_group_id` with a fixed seed.
 - [ ] Save split assignments and a split fingerprint in the manifest.
 - [ ] Assert that partitions are disjoint and neither patients nor duplicate-group components cross partitions.
 - [ ] Add unit tests using a small synthetic image fixture set.
@@ -75,7 +76,7 @@
 ## Phase 6 — Training and model selection
 
 - [ ] Load the fixed manifest and cached features rather than resplitting in memory.
-- [ ] Generate one shuffled five-fold `StratifiedGroupKFold` assignment on the training partition using canonical patient ID and seed 42.
+- [ ] Generate one shuffled five-fold `StratifiedGroupKFold` assignment on the training partition using `leakage_group_id` and seed 42.
 - [ ] Reuse those folds for exhaustive GNB search, seeded randomized Random Forest search, and exhaustive SVM search.
 - [ ] Run the training-only CNN hardware feasibility check for EfficientNetB0 and ResNet50.
 - [ ] If both backbones are feasible, apply the locked three-seed validation selection protocol; otherwise document the feasible approved choice.

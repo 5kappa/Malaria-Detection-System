@@ -62,11 +62,13 @@ Purpose: create the trusted data foundation used by every later experiment.
 3. Canonicalize patient identifiers using the prefix before case-insensitive
    `thin`, including the two `C47P8` acquisition keys as one patient.
 4. Compute SHA-256 checksums and identify exact-duplicate groups.
-5. Merge patient and duplicate constraints so neither can cross partitions.
+5. Derive `leakage_group_id` from connected same-patient and exact-duplicate
+   relationships so no component can cross partitions or CV folds.
 6. Produce a manifest covering all 27,558 images and reporting corrupt,
    missing, extra, and duplicate files.
-7. Generate the fixed patient-grouped 70/15/15 train/validation/test assignment,
-   preserving infected-patient and healthy-control representation.
+7. Generate the fixed leakage-component-grouped 70/15/15
+   train/validation/test assignment, preserving infected-patient and healthy-
+   control representation.
 8. Save split and manifest fingerprints and prove partition disjointness in
    tests.
 
@@ -238,7 +240,7 @@ training or feature extraction:
 
 1. replaced the executable five-model identity contract with the four approved
    model keys and rejection of the three removed keys;
-2. required five-fold patient-grouped classical cross-validation;
+2. required five-fold leakage-component-grouped classical cross-validation;
 3. required patient-grouped outer partitions while preserving a separate exact-
    duplicate grouping constraint; and
 4. moved the adviser-approved decisions into tracked specifications and aligned

@@ -252,7 +252,7 @@ REQUIRED_HSV_KEYS = frozenset(
 
 # CROSS-VALIDATION / TRAINING
 ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedGroupKFold"})
-ALLOWED_CROSS_VALIDATION_GROUP_KEYS = frozenset({"canonical_patient_id"})
+ALLOWED_CROSS_VALIDATION_GROUP_KEYS = frozenset({"leakage_group_id"})
 EXPECTED_CROSS_VALIDATION_FOLDS = 5
 ALLOWED_PRIMARY_METRICS = frozenset({"recall"})
 ALLOWED_SECONDARY_METRICS = frozenset({"f1"})

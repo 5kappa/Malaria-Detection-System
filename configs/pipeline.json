@@ -129,7 +129,7 @@
   },
   "cross_validation": {
     "strategy": "StratifiedGroupKFold",
-    "group_key": "canonical_patient_id",
+    "group_key": "leakage_group_id",
     "folds": 5,
     "shuffle": true,
     "random_seed": 42,

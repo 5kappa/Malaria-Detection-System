@@ -4,7 +4,7 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation migration is in progress. Model identity, patient-grouped outer splits, five-fold patient-grouped classical cross-validation, and their configuration tests have been migrated. Dataset audit and manifest generation are the next implementation phase.
+The post-consultation migration is in progress. Model identity, leakage-safe outer splits, five-fold leakage-component-grouped classical cross-validation, and their configuration tests have been migrated. Dataset audit and manifest generation are the next implementation phase.
 
 ## Dataset
 
@@ -28,7 +28,7 @@ The current local dataset contains 27,558 images: 13,779 in each class. Raw data
 
 The three classical models share a locked 1,838-value baseline: HOG (1,764), a foreground-only uniform-LBP histogram (26), and foreground-only HSV histograms (48), extracted from 64 by 64 RGB images. The CNN uses a separate 128 by 128 aspect-preserving, black-padded tensor path. EfficientNetB0 and ResNet50 are candidate backbones within the single CNN family; one will be selected under the recorded hardware and validation protocol.
 
-Parasitized recall is the primary model-selection metric, with F1 as the secondary metric. Patient identity groups both the fixed 70/15/15 partitions and the five classical cross-validation folds; exact duplicates are also constrained to one partition.
+Parasitized recall is the primary model-selection metric, with F1 as the secondary metric. The manifest merges same-patient and exact-duplicate relationships into one `leakage_group_id`; both the fixed 70/15/15 partitions and the five classical cross-validation folds keep each resulting component intact.
 
 ## Environment setup
 

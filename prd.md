@@ -69,6 +69,7 @@ LinearSVC and RBF-SVC are candidate configurations within the one SVM family. Ef
 - Use one fixed random seed stored in configuration.
 - Create approximately stratified 70% training, 15% validation, and 15% test partitions grouped by canonical patient identity.
 - Keep exact duplicate images in one partition even when patient metadata and checksums impose overlapping grouping constraints.
+- Derive a `leakage_group_id` from the connected components of same-patient and exact-duplicate relationships, and preserve that component in both holdout splitting and cross-validation.
 - Save the split assignment in a versioned manifest.
 - Use the validation partition and cross-validation on training data for model development.
 - Reserve the test partition for final evaluation after model and hyperparameter choices are frozen.
@@ -103,7 +104,7 @@ Feature parameters and output length must be centralized in configuration and re
 ### FR-6: Model training and tuning
 
 - Develop all four approved model families from the same patient-grouped training partition.
-- Reuse the same five shuffled `StratifiedGroupKFold` folds, grouped by canonical patient ID with seed 42, for GNB, Random Forest, and SVM.
+- Reuse the same five shuffled `StratifiedGroupKFold` folds, grouped by merged `leakage_group_id` with seed 42, for GNB, Random Forest, and SVM.
 - Exhaustively evaluate the seven locked GNB `var_smoothing` candidates.
 - Use the seeded 30-candidate Random Forest randomized search over the locked space.
 - Exhaustively evaluate the locked 21-candidate LinearSVC/RBF-SVC grid with SVC probability estimation disabled.

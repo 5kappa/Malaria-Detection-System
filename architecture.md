@@ -133,7 +133,8 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 - Discover images only from the two expected class directories.
 - Decode images safely and collect dimensions/channel information.
 - Compute canonical patient identity, content checksum, and duplicate-group identity.
-- Build the dataset manifest and approximately stratified 70/15/15 split grouped by patient while also keeping exact-duplicate components together.
+- Derive `leakage_group_id` as the connected component of same-patient and exact-duplicate relationships.
+- Build the dataset manifest and approximately stratified 70/15/15 split without separating any leakage component.
 - Keep raw files read-only.
 
 ### `features.py`
@@ -166,7 +167,7 @@ These parameters are locked for the baseline comparison. Any optional feature ab
 ### `train.py`
 
 - Load the saved manifest and cached features.
-- Reuse the configured five patient-grouped, stratified folds for all classical searches.
+- Reuse the configured five leakage-component-grouped, stratified folds for all classical searches.
 - Dispatch the locked exhaustive GNB search, seeded randomized Random Forest search, exhaustive SVM search, or CNN feasibility/selection protocol by model key.
 - Refit the chosen configuration on train plus validation only after model choices are frozen.
 - Persist training duration, selected parameters, seed, split fingerprint, and package versions.
@@ -203,11 +204,11 @@ These parameters are locked for the baseline comparison. Any optional feature ab
 
 ### 6.1 Validation before splitting
 
-The pipeline builds an image manifest first. Canonical patient identity is the primary grouping key for partition assignment, preventing cells from the same patient from crossing training, validation, and test boundaries. Exact duplicate hashes form a separate constraint: overlapping patient and duplicate relations are merged into grouping components, or conflicting records are quarantined and reported before splitting.
+The pipeline builds an image manifest first. It retains canonical patient ID and SHA-256 as auditable source fields, then assigns one `leakage_group_id` to every connected component formed by either same-patient or exact-duplicate relationships. A duplicate spanning two patient IDs therefore merges those patient components instead of being allowed to cross a split or fold.
 
 ### 6.2 Fixed partitions
 
-- Training: approximately 70%, used for fitting and five-fold patient-grouped stratified cross-validation.
+- Training: approximately 70%, used for fitting and five-fold leakage-component-grouped stratified cross-validation.
 - Validation: approximately 15%, used only where the locked protocol calls for validation comparison (including CNN backbone selection); native baseline decision rules are not optimized on it.
 - Test: 15%, opened only after the experiment protocol is frozen.
 
@@ -236,7 +237,7 @@ A mismatch invalidates the cache and requires re-extraction.
 | SVM | Fold-local StandardScaler; no PCA | exhaustive 21-candidate LinearSVC/RBF-SVC grid; probability estimation disabled |
 | CNN | Official pretrained-weight normalization | training-only hardware feasibility, then locked EfficientNetB0/ResNet50 validation protocol if both are feasible |
 
-All classical searches reuse the same five patient-grouped folds and seed 42. The CNN candidates use the fixed patient partitions and seeds 42, 43, and 44 for comparison, then seed 42 for the final artifact. Full authority for these protocols is `docs/specifications/modeling-direction.md`; executable settings belong in `configs/pipeline.json` as they are migrated.
+All classical searches reuse the same five leakage-component-grouped folds and seed 42. The CNN candidates use the fixed leakage-safe partitions and seeds 42, 43, and 44 for comparison, then seed 42 for the final artifact. Full authority for these protocols is `docs/specifications/modeling-direction.md`; executable settings belong in `configs/pipeline.json` as they are migrated.
 
 ### 6.5 Selection and reporting
 

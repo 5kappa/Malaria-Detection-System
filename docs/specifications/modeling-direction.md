@@ -41,10 +41,10 @@ of the approved main-model lineup.
 Linear SVM and RBF-SVM are candidate configurations within the single SVM model
 family. They will be compared by an exhaustive grid search using only the 70%
 training partition. Cross-validation uses five-fold `StratifiedGroupKFold`
-with shuffling, random seed `42`, and canonical patient ID as the grouping
-variable. The same folds must be reused for both branches, and every candidate
-must be evaluated through a pipeline whose `StandardScaler` is fitted inside
-the current fold.
+with shuffling, random seed `42`, and the merged `leakage_group_id` as the
+grouping variable. The same folds must be reused for both branches, and every
+candidate must be evaluated through a pipeline whose `StandardScaler` is fitted
+inside the current fold.
 
 The locked search space is:
 
@@ -84,10 +84,10 @@ or advancement decisions.
 GNB, Random Forest, and the selected SVM configuration first receive the same
 locked 1,838-value HOG/LBP/HSV baseline. Each family uses its predeclared,
 model-appropriate training pipeline and bounded hyperparameter procedure, but
-all three use the same patient-grouped training folds, positive class, metrics,
-and split. Model-specific scaling remains part of the pipeline: GNB and SVM
-standardize inside each fold, while Random Forest remains unscaled. PCA is not
-part of any baseline candidate.
+all three use the same leakage-component-grouped training folds, positive
+class, metrics, and split. Model-specific scaling remains part of the pipeline:
+GNB and SVM standardize inside each fold, while Random Forest remains unscaled.
+PCA is not part of any baseline candidate.
 
 The non-SVM baseline searches preserve the bounded, non-conflicting portions
 of the existing configuration:
@@ -182,10 +182,11 @@ do not generalize to all classical machine learning or all deep learning.
   uncanonicalized files therefore contain 151 and 201 mapping rows even though
   they represent 150 infected and 200 total patients.
 - Positive class: `Parasitized`, encoded as `1`.
-- Split: fixed patient/case-grouped 70% training, 15% validation, and 15% test.
-  Every cell and microscope field associated with one patient/case must remain
-  in exactly one partition. Training cross-validation must use the same
-  patient/case grouping rule.
+- Split: fixed leakage-component-grouped 70% training, 15% validation, and 15%
+  test. The manifest must derive `leakage_group_id` as the connected component
+  formed by same-canonical-patient or same-SHA-256 relationships. Every cell
+  and microscope field in one component must remain in exactly one partition,
+  and training cross-validation must use this same component identifier.
 - Patient/case identity source: prefer the official patient-to-cell mapping
   when it can be matched to the local dataset version. If it cannot, use a
   validated filename-derived case identifier. The currently observed filename
@@ -193,8 +194,8 @@ do not generalize to all classical machine learning or all deep learning.
   the stem before `_cell_<number>` as the candidate microscope-field ID.
 - Exact-duplicate protection remains mandatory. SHA-256-identical images must
   stay together even if metadata or filename-derived identifiers disagree;
-  such conflicts must be merged into one grouping component or quarantined and
-  reported before splitting.
+  such conflicts merge their patient components transitively and are reported
+  before splitting.
 - Split assignment should preserve infected-patient versus healthy-control
   representation and approximate the cell-label proportions in every
   partition. Exact cell balance is secondary to source isolation.

@@ -102,6 +102,8 @@ SUPPORTED_CHECKSUM_ALGORITHMS = frozenset({"sha256"})
 EXPECTED_CORRUPT_FILE_ACTION = frozenset({"exclude_and_report"})
 EXPECTED_UNEXPECTED_CLASS_ACTION = frozenset({"fail"})
 ALLOWED_GROUP_STRATEGIES = frozenset({"grouped_stratified_holdout"})
+ALLOWED_HOLDOUT_GROUP_KEYS = frozenset({"canonical_patient_id"})
+ALLOWED_DUPLICATE_GROUP_KEYS = frozenset({"sha256"})
 SUPPORTED_MANIFEST_SCHEMA_VERSION = 1
 REQUIRED_DATA_KEYS = frozenset(
     {
@@ -128,6 +130,7 @@ REQUIRED_SPLIT_KEYS = frozenset(
     {
         "strategy",
         "group_key",
+        "duplicate_group_key",
         "train_fraction",
         "validation_fraction",
         "test_fraction",
@@ -248,7 +251,9 @@ REQUIRED_HSV_KEYS = frozenset(
 
 
 # CROSS-VALIDATION / TRAINING
-ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedKFold"})
+ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedGroupKFold"})
+ALLOWED_CROSS_VALIDATION_GROUP_KEYS = frozenset({"leakage_group_id"})
+EXPECTED_CROSS_VALIDATION_FOLDS = 5
 ALLOWED_PRIMARY_METRICS = frozenset({"recall"})
 ALLOWED_SECONDARY_METRICS = frozenset({"f1"})
 EXPECTED_REPORTED_METRICS = frozenset(
@@ -270,6 +275,7 @@ MAXIMUM_RANDOM_SEED = (2**32) - 1
 REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
     {
         "strategy",
+        "group_key",
         "folds",
         "shuffle",
         "random_seed",
@@ -298,22 +304,16 @@ REQUIRED_TRAINING_PCA_KEYS = frozenset(
 
 # MODELS
 EXPECTED_MODEL_DISPLAY_ORDER = (
-    "logistic_regression",
-    "decision_tree",
-    "knn",
     "gaussian_naive_bayes",
     "random_forest",
+    "svm",
+    "cnn",
 )
 ALLOWED_MODEL_KEYS = frozenset(EXPECTED_MODEL_DISPLAY_ORDER)
 REQUIRED_MODEL_CONFIG_KEYS = frozenset(
     {
         "display_name",
         "enabled",
-        "scale_features",
-        "pca_variance_options",
-        "search_iterations",
-        "fixed_parameters",
-        "search_space",
     }
 )
 
@@ -674,6 +674,16 @@ def _validate_split_config(split_config: object) -> None:
         split_config["strategy"],
         ALLOWED_GROUP_STRATEGIES,
         "Split strategy",
+    )
+    _validate_string_and_set_membership(
+        split_config["group_key"],
+        ALLOWED_HOLDOUT_GROUP_KEYS,
+        "Split group key",
+    )
+    _validate_string_and_set_membership(
+        split_config["duplicate_group_key"],
+        ALLOWED_DUPLICATE_GROUP_KEYS,
+        "Split duplicate group key",
     )
 
     _validate_boolean(split_config["shuffle"], "Shuffle")
@@ -1043,6 +1053,7 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
     )
 
     strategy = cross_validation_config["strategy"]
+    group_key = cross_validation_config["group_key"]
     folds = cross_validation_config["folds"]
     shuffle = cross_validation_config["shuffle"]
     random_seed = cross_validation_config["random_seed"]
@@ -1056,12 +1067,21 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
         ALLOWED_CROSS_VALIDATION_STRATEGIES,
         "Cross-validation strategy",
     )
+    _validate_string_and_set_membership(
+        group_key,
+        ALLOWED_CROSS_VALIDATION_GROUP_KEYS,
+        "Cross-validation group key",
+    )
 
     _validate_integer(folds, "Cross-validation folds")
-    if folds < 2:
-        raise ValueError("Cross-validation folds must be at least 2")
+    if folds != EXPECTED_CROSS_VALIDATION_FOLDS:
+        raise ValueError(
+            f"Cross-validation folds must be {EXPECTED_CROSS_VALIDATION_FOLDS}"
+        )
 
     _validate_boolean(shuffle, "Cross-validation shuffle")
+    if shuffle is not True:
+        raise ValueError("Cross-validation shuffle must be true")
     _validate_random_seed(random_seed, "Cross-validation random seed")
 
     _validate_string_and_set_membership(
@@ -1168,33 +1188,8 @@ def _validate_training_config(
 
 
 # MODELS
-def _validate_pca_variance_options(
-    pca_variance_options: object,
-    model_key: str,
-) -> None:
-    """Validate optional numeric PCA retention values for one model."""
-    name = f"{model_key} PCA variance options"
-    validated_options = _validate_list(pca_variance_options, name)
-
-    if not validated_options:
-        raise ValueError(f"{name} must not be empty")
-
-    for option in validated_options:
-        if option is None:
-            continue
-
-        if type(option) not in (int, float):
-            raise ValueError(f"{name} values must be None or numbers")
-
-        if not isfinite(option):
-            raise ValueError(f"{name} values must be finite")
-
-        if option <= 0 or option >= 1:
-            raise ValueError(f"{name} numeric values must be between 0 and 1")
-
-
 def _validate_model_config_shell(model_key: str, model_config: object) -> None:
-    """Validate the shared configuration shell for one model."""
+    """Validate the shared identity fields for one approved model family."""
     name = f"Model {model_key}"
     model_config = _validate_configuration_object(
         model_config,
@@ -1204,25 +1199,12 @@ def _validate_model_config_shell(model_key: str, model_config: object) -> None:
 
     display_name = model_config["display_name"]
     enabled = model_config["enabled"]
-    scale_features = model_config["scale_features"]
-    search_iterations = model_config["search_iterations"]
-    fixed_parameters = model_config["fixed_parameters"]
-    search_space = model_config["search_space"]
 
     _validate_string(display_name, f"{name} display name")
 
     _validate_boolean(enabled, f"{name} enabled")
     if enabled is not True:
         raise ValueError(f"{name} must be enabled")
-
-    _validate_boolean(scale_features, f"{name} scale features")
-    _validate_positive_integer(search_iterations, f"{name} search iterations")
-    _validate_dictionary(fixed_parameters, f"{name} fixed parameters")
-    _validate_dictionary(search_space, f"{name} search space")
-    _validate_pca_variance_options(
-        model_config["pca_variance_options"],
-        model_key,
-    )
 
 
 def _validate_models_config(models_config: object) -> None:
@@ -1422,10 +1404,10 @@ def _validate_cross_section_invariants(config: ConfigObject) -> None:
     )
 
     checksum = config["data"]["integrity_checks"]["checksum_algorithm"]
-    group_key = config["data"]["split"]["group_key"]
+    duplicate_group_key = config["data"]["split"]["duplicate_group_key"]
 
-    if checksum != group_key:
-        raise ValueError("Checksum algorithm must match group key")
+    if checksum != duplicate_group_key:
+        raise ValueError("Checksum algorithm must match duplicate group key")
 
     if config["project"]["random_seed"] != config["data"]["split"]["random_seed"]:
         raise ValueError("Split seed must match project seed")

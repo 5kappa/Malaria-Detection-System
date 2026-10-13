@@ -5,7 +5,7 @@
 - [x] Confirm Python 3.11 as the target runtime.
 - [x] Confirm the dataset path at `data/raw/cell_images/`.
 - [x] Verify the local class counts: 13,779 Parasitized and 13,779 Uninfected.
-- [x] Freeze the classifier allowlist to Logistic Regression, Decision Tree, k-NN, Gaussian Naive Bayes, and Random Forest.
+- [x] Freeze the four-family allowlist to Gaussian Naive Bayes, Random Forest, Support Vector Machine, and Convolutional Neural Network.
 - [x] Choose the initial handcrafted feature set: HOG, uniform-LBP histogram, and HSV histograms.
 - [x] Choose Parasitized recall as the primary comparison metric and F1 as the secondary metric.
 - [x] Create the initial project directories and foundational documentation.
@@ -15,9 +15,9 @@
 
 ## Phase 1 — Configuration and contracts
 
-- [x] Create `configs/pipeline.json` with paths, seed, split ratios, class map, image settings, feature parameters, and bounded search spaces.
+- [x] Create `configs/pipeline.json` with paths, seed, split ratios, class map, image settings, feature parameters, and versioned contracts.
 - [x] Implement configuration loading and validation in `src/malaria_detection/config.py`.
-- [x] Define stable model keys and the five-model allowlist.
+- [x] Define stable model keys and the four-model allowlist.
 - [x] Define manifest, feature-cache, artifact, and metadata schema versions.
 - [x] Add an environment-report command that records Python and package versions.
 - [x] Add tests that reject invalid split ratios, class mappings, feature settings, and unknown model keys.
@@ -27,19 +27,22 @@
 - [x] Implement recursive discovery limited to the two expected class folders and supported image extensions.
 - [x] Encode `Uninfected = 0` and `Parasitized = 1` in one shared constant.
 - [x] Validate image readability, dimensions, channels, and file extension.
-- [ ] Compute SHA-256 checksums and identify exact duplicate groups.
+- [ ] Derive and validate canonical patient IDs without treating patient identity as a model feature.
+- [ ] Compute SHA-256 checksums and identify exact duplicate groups separately from patient groups.
+- [ ] Derive `leakage_group_id` from connected same-patient and exact-duplicate relationships.
 - [ ] Summarize class balance, image dimensions, corrupt files, and duplicates.
 - [ ] Generate `data/interim/dataset_manifest.csv` using paths relative to the project root.
-- [ ] Implement grouped, stratified 70/15/15 split assignment with a fixed seed.
+- [ ] Implement approximately stratified 70/15/15 split assignment grouped by `leakage_group_id` with a fixed seed.
 - [ ] Save split assignments and a split fingerprint in the manifest.
-- [ ] Assert that partitions are disjoint and duplicate groups never cross partitions.
+- [ ] Assert that partitions are disjoint and neither patients nor duplicate-group components cross partitions.
 - [ ] Add unit tests using a small synthetic image fixture set.
 
 ## Phase 3 — Shared image preprocessing
 
 - [ ] Implement safe byte/PIL/OpenCV decoding with EXIF-orientation correction.
 - [ ] Normalize all decoded inputs to RGB.
-- [ ] Resize to 64 by 64 using the configured interpolation method.
+- [ ] Implement the classical 64 by 64 resize path.
+- [ ] Implement the CNN 128 by 128 aspect-preserving square black-padding and bilinear-resize path.
 - [ ] Validate empty, corrupt, unsupported, and oversized inputs.
 - [ ] Ensure batch preprocessing and uploaded-image preprocessing call the same function.
 - [ ] Add deterministic preprocessing tests for RGB, grayscale, and RGBA inputs.
@@ -47,10 +50,10 @@
 ## Phase 4 — Feature extraction and cache
 
 - [ ] Implement grayscale HOG with centralized parameters.
-- [ ] Implement uniform LBP and convert codes to a normalized histogram.
-- [ ] Implement normalized per-channel HSV histograms.
-- [ ] Concatenate features in a fixed documented order.
-- [ ] Validate finite values and a constant feature-vector length.
+- [ ] Implement foreground-only uniform LBP as one 26-bin L1-normalized histogram.
+- [ ] Implement foreground-only per-channel HSV histograms as 48 L1-normalized values.
+- [ ] Concatenate HOG (1,764), LBP (26), then HSV (48) in a fixed documented order.
+- [ ] Validate finite values and the locked 1,838-value feature-vector length.
 - [ ] Generate a feature-configuration fingerprint.
 - [ ] Implement batch extraction with progress reporting.
 - [ ] Cache features and labels under `data/processed/` with manifest IDs.
@@ -60,38 +63,41 @@
 
 ## Phase 5 — Model registry and pipelines
 
-- [ ] Implement the closed registry for all five approved classifiers.
-- [ ] Build the Logistic Regression pipeline with StandardScaler and optional PCA.
-- [ ] Build the Decision Tree pipeline with bounded tree parameters.
-- [ ] Build the k-NN pipeline with StandardScaler and optional PCA.
-- [ ] Build the Gaussian Naive Bayes pipeline with StandardScaler and optional PCA.
+- [ ] Implement the closed registry for all four approved model families and their trusted artifact adapters.
+- [ ] Build the Gaussian Naive Bayes pipeline with fold-local StandardScaler and no PCA.
 - [ ] Build the Random Forest pipeline with bounded forest parameters and parallel CPU use.
-- [ ] Define practical hyperparameter spaces suitable for the local machine.
-- [ ] Put PCA inside each evaluated pipeline so it is fitted only within training folds.
-- [ ] Add tests proving the registry has exactly five entries and unknown keys fail.
+- [ ] Build the SVM pipeline with fold-local StandardScaler, LinearSVC/RBF-SVC branches, and probability estimation disabled.
+- [ ] Build the transfer-learning CNN path with an allowlisted EfficientNetB0 or ResNet50 backbone and the locked binary head.
+- [ ] Encode the locked seven-candidate GNB, 30-candidate Random Forest, and 21-candidate SVM search spaces.
+- [ ] Keep PCA out of every baseline pipeline.
+- [ ] Add tests proving the registry has exactly four entries and unknown keys fail.
 - [ ] Add a quick mode that trains on a small stratified subset for development checks.
 
 ## Phase 6 — Training and model selection
 
 - [ ] Load the fixed manifest and cached features rather than resplitting in memory.
-- [ ] Use stratified cross-validation on the training partition.
-- [ ] Tune each model with the same scoring definitions and resource limits.
+- [ ] Generate one shuffled five-fold `StratifiedGroupKFold` assignment on the training partition using `leakage_group_id` and seed 42.
+- [ ] Reuse those folds for exhaustive GNB search, seeded randomized Random Forest search, and exhaustive SVM search.
+- [ ] Run the training-only CNN hardware feasibility check for EfficientNetB0 and ResNet50.
+- [ ] If both backbones are feasible, apply the locked three-seed validation selection protocol; otherwise document the feasible approved choice.
 - [ ] Persist fold-level scores, mean, standard deviation, chosen parameters, and training duration.
-- [ ] Evaluate tuned candidates on the validation partition.
-- [ ] Rank by Parasitized recall, then F1, and review precision/false-positive trade-offs.
-- [ ] Decide whether PCA improves each model based only on cross-validation and validation evidence.
-- [ ] Freeze model configurations and decision thresholds before opening the test partition.
-- [ ] Refit each frozen pipeline on the intended train-plus-validation data.
+- [ ] Use validation only where the locked protocol calls for it, including CNN backbone selection; report frozen classical validation results without changing classical advancement.
+- [ ] Apply each predeclared recall-first/F1/variability ordering and review precision/false-positive trade-offs.
+- [ ] Select one classical baseline to advance using grouped-CV recall, the 0.005 recall window, F1, variability, latency, artifact size, then stable key.
+- [ ] Hold the scheduled scope gate before optional ablation or final test evaluation.
+- [ ] Freeze model configurations and native decision rules before opening the test partition.
+- [ ] Refit each frozen model on the intended train-plus-validation data under its recorded protocol.
 
 ## Phase 7 — Final evaluation and artifacts
 
-- [ ] Evaluate each frozen pipeline once on the held-out test partition.
+- [ ] Evaluate each frozen model once on the held-out test partition.
 - [ ] Calculate recall, precision, F1, accuracy, balanced accuracy, specificity, ROC-AUC, and confusion matrix.
 - [ ] Record false-negative and false-positive counts explicitly.
 - [ ] Measure single-image inference latency and artifact size for every model.
 - [ ] Export `reports/model_comparison.csv` and `reports/final_test_metrics.json`.
 - [ ] Generate confusion-matrix, ROC, metric-comparison, and latency figures.
-- [ ] Save each complete pipeline to its fixed `models/<model-key>/pipeline.joblib` path.
+- [ ] Save each classical pipeline to its fixed `models/<model-key>/pipeline.joblib` path.
+- [ ] Save the final CNN as `models/cnn/weights.pt` containing the complete weights-only state dictionary.
 - [ ] Save and validate adjacent artifact metadata.
 - [ ] Reload artifacts in a fresh process and reproduce saved predictions.
 - [ ] Document actual results without claiming clinical validity.
@@ -99,9 +105,9 @@
 ## Phase 8 — Inference service
 
 - [ ] Implement trusted artifact discovery and loading.
-- [ ] Validate schema version, class order, feature fingerprint, and expected feature count.
+- [ ] Validate schema version, class order, artifact type, and the applicable feature or transform fingerprint and shape.
 - [ ] Implement a framework-independent single-image prediction function.
-- [ ] Return class, class probabilities, threshold, elapsed time, and model metadata.
+- [ ] Return class, native model score, score type, threshold or boundary, elapsed time, and model metadata.
 - [ ] Provide readable errors for missing, incompatible, or corrupt artifacts.
 - [ ] Add integration tests covering every model artifact.
 - [ ] Confirm no uploaded serialized object can be loaded.
@@ -109,15 +115,15 @@
 ## Phase 9 — Streamlit dashboard
 
 - [ ] Create `app/streamlit_app.py` with page title and educational-use disclaimer.
-- [ ] Add a selector containing the five approved trained models.
+- [ ] Add one selector containing the four approved trained models.
 - [ ] Add PNG/JPG/JPEG upload, file-size enforcement, and image preview.
 - [ ] Run inference only after input validation succeeds.
-- [ ] Display predicted class and both class probabilities without overstating certainty.
+- [ ] Display predicted class and native uncalibrated model score without calling it confidence or diagnostic probability.
 - [ ] Highlight a Parasitized result with appropriate educational wording.
-- [ ] Show selected-model validation/test metrics, threshold, and inference latency.
+- [ ] Show selected-model validation/test recall and F1, score semantics, threshold or boundary, configuration identity, and inference latency under `Model details`.
 - [ ] Cache artifact loading while avoiding stale artifacts.
 - [ ] Handle missing models and invalid uploads without crashing.
-- [ ] Add a dashboard smoke test and manually verify all five model choices.
+- [ ] Add a dashboard smoke test and manually verify all four model choices and both artifact formats.
 
 ## Phase 10 — Documentation and capstone evidence
 
@@ -135,7 +141,7 @@
 - [ ] Run the complete automated test suite.
 - [ ] Run a clean installation test in a new Python 3.11 environment.
 - [ ] Rebuild the manifest and verify all 27,558 images are accounted for.
-- [ ] Verify the five-model allowlist in training, artifacts, tests, and UI.
+- [ ] Verify the four-model allowlist in training, artifacts, tests, and UI.
 - [ ] Verify the final dashboard works offline from a fresh process.
 - [ ] Verify generated data and model binaries are excluded from Git.
 - [ ] Verify a valid image predicts in under the measured two-second target or document the limitation.

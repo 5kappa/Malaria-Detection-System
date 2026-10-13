@@ -2,7 +2,7 @@
 
 ## 1. Architecture goals
 
-The architecture separates offline experiment work from online inference while forcing both paths to reuse the same image and feature transformations. It supports exactly five classifiers: Logistic Regression, Decision Tree Classifier, k-Nearest Neighbors, Gaussian Naive Bayes, and Random Forest.
+The architecture separates offline experiment work from online inference while forcing each model family to reuse its own training-time transformations during inference. It supports exactly four model families: Gaussian Naive Bayes, Random Forest, Support Vector Machine, and Convolutional Neural Network.
 
 Key design properties are reproducibility, prevention of data leakage, fast local inference, auditable artifacts, and a small Streamlit surface that cannot instantiate arbitrary estimators.
 
@@ -10,8 +10,8 @@ Key design properties are reproducibility, prevention of data leakage, fast loca
 
 There are two execution paths:
 
-1. **Offline training path:** validate images, assign fixed data splits, extract/cache features, tune five model pipelines, evaluate them, and persist artifacts plus reports.
-2. **Online inference path:** load one selected trusted artifact, validate an uploaded image, apply the exact stored feature configuration, and show the prediction and model context.
+1. **Offline training path:** validate images, assign fixed patient-grouped data splits, develop the three classical pipelines and one transfer-learned CNN under their locked protocols, evaluate them, and persist artifacts plus reports.
+2. **Online inference path:** load one selected trusted artifact, validate an uploaded image, apply the exact stored feature or tensor-transform configuration, and show the prediction and model context.
 
 The dashboard never trains models. Training scripts never depend on Streamlit.
 
@@ -23,35 +23,33 @@ data/raw/cell_images/{Parasitized,Uninfected}
                 |
                 v
        Dataset validation + manifest
-  (label, dimensions, checksum, duplicate group)
+  (label, patient ID, dimensions, checksum, duplicate group)
                 |
                 v
      Fixed grouped stratified split manifest
           70% train / 15% val / 15% test
                 |
                 v
-       Shared image preprocessing (64 x 64 RGB)
+             Model-family branch
+          /                         \
+         v                           v
+ Classical: 64 x 64 RGB       CNN: padded 128 x 128 RGB
+ HOG + LBP + HSV (1,838)      pretrained-weight normalization
+         |                           |
+         v                           v
+ GNB / RF / selected SVM      selected EfficientNetB0 or ResNet50
+         \                           /
+          v                         v
+ grouped development -> frozen protocol -> one-time test evaluation
                 |
                 v
-   HOG + uniform-LBP histogram + HSV histograms
+ joblib or weights-only artifact + metadata + metrics + figures
                 |
                 v
-  Cached feature matrices + configuration fingerprint
+ Streamlit model selector -> image upload -> model-family transform
                 |
                 v
-      Five allowlisted scikit-learn pipelines
-                |
-                v
- CV/tuning -> validation selection -> one-time test evaluation
-                |
-                v
- joblib artifacts + metadata + metrics + figures
-                |
-                v
- Streamlit model selector -> image upload -> shared feature code
-                |
-                v
-       class + probabilities + latency + disclaimer
+  class + native model score + latency + disclaimer
 ```
 
 ## 4. Project layout
@@ -74,11 +72,10 @@ Malaria Detection System/
 |       |-- features.npz              # cached feature matrices
 |       `-- feature_metadata.json     # schema/configuration fingerprint
 |-- models/
-|   |-- logistic_regression/
-|   |-- decision_tree/
-|   |-- knn/
-|   |-- gaussian_naive_bayes/
-|   `-- random_forest/                # pipeline.joblib + metadata.json each
+|   |-- gaussian_naive_bayes/         # pipeline.joblib + metadata.json
+|   |-- random_forest/                # pipeline.joblib + metadata.json
+|   |-- svm/                          # pipeline.joblib + metadata.json
+|   `-- cnn/                          # weights.pt + metadata.json
 |-- notebooks/                        # exploration only; no production logic
 |-- reports/
 |   |-- figures/
@@ -121,8 +118,8 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 ### `config.py`
 
 - Load and validate the JSON configuration.
-- Define the canonical random seed, class mapping, paths, image size, feature parameters, split ratios, and schema version.
-- Require 64 by 64 RGB as the canonical output for the current configuration schema. Supporting another output size requires an intentional schema change, a new feature fingerprint, cache invalidation, and model retraining.
+- Define the canonical random seed, class mapping, paths, model-family preprocessing, feature parameters, split ratios, and schema version.
+- Require 64 by 64 RGB for the classical feature path and 128 by 128 aspect-preserving black-padded RGB for the CNN path. Changing either contract requires an intentional schema change, fingerprint invalidation, and model retraining.
 - Reject unknown model keys and invalid feature settings.
 
 ### `environment_report.py`
@@ -135,41 +132,43 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 
 - Discover images only from the two expected class directories.
 - Decode images safely and collect dimensions/channel information.
-- Compute a content checksum and duplicate-group identifier.
-- Build the dataset manifest and grouped stratified split.
+- Compute canonical patient identity, content checksum, and duplicate-group identity.
+- Derive `leakage_group_id` as the connected component of same-patient and exact-duplicate relationships.
+- Build the dataset manifest and approximately stratified 70/15/15 split without separating any leakage component.
 - Keep raw files read-only.
 
 ### `features.py`
 
-- Convert an RGB image to the canonical 64 by 64 representation.
+- Convert an RGB image to the canonical 64 by 64 classical representation.
 - Extract HOG from grayscale intensity structure.
 - Convert uniform LBP codes into a normalized histogram rather than retaining one value per pixel.
 - Extract normalized HSV histograms to capture staining/color distribution.
-- Concatenate features in a fixed order and validate the final vector length.
+- Concatenate HOG, LBP, then HSV in a fixed order and validate the 1,838-value vector length.
 - Calculate a fingerprint from every parameter that affects the vector.
 
-Recommended initial feature settings:
+Locked baseline feature settings:
 
 | Feature | Initial setting | Purpose |
 |---|---|---|
-| HOG | 9 orientations, 8x8 pixels per cell, 2x2 cells per block, L2-Hys normalization | Cell-edge and parasite-shape texture |
-| LBP | uniform method, radius 3, 24 sampling points, normalized histogram | Local texture pattern |
-| HSV histogram | 16 bins per channel, normalized and concatenated | Stain and color distribution |
+| HOG | 9 orientations, 8x8 pixels per cell, 2x2 cells per block, L2-Hys normalization, square-root transform, 1,764 values | Cell-edge and parasite-shape texture |
+| LBP | uniform method, radius 3, 24 sampling points, one 26-bin foreground-only L1-normalized histogram | Local texture pattern |
+| HSV histogram | 16 bins per channel, foreground-only L1 normalization, 48 values total | Stain and color distribution |
 
-These are starting parameters, not claims of optimality. They must be finalized through validation experiments without using the test partition.
+These parameters are locked for the baseline comparison. Any optional feature ablation follows the separately predeclared protocol without using the test partition.
 
 ### `registry.py`
 
-- Expose a closed mapping from five stable model keys to estimator factories and bounded search spaces.
-- Apply standardization to Logistic Regression, k-NN, and Gaussian Naive Bayes.
-- Leave Decision Tree and Random Forest unscaled unless an evaluated pipeline step requires otherwise.
-- Offer PCA only as a configured `passthrough` versus fitted-pipeline option. PCA must never be fitted before cross-validation or on the full dataset prior to the final split.
+- Expose a closed mapping from four stable model keys to trusted training, artifact, and inference adapters.
+- Apply fold-local standardization to Gaussian Naive Bayes and SVM; leave Random Forest unscaled.
+- Keep PCA out of every baseline classical pipeline.
+- Route the CNN through its allowlisted PyTorch/Torchvision backbone, tensor transforms, and weights-only artifact loader.
 - Fail fast if a requested key is not in the allowlist.
 
 ### `train.py`
 
 - Load the saved manifest and cached features.
-- Use the training partition for stratified cross-validation and parameter search.
+- Reuse the configured five leakage-component-grouped, stratified folds for all classical searches.
+- Dispatch the locked exhaustive GNB search, seeded randomized Random Forest search, exhaustive SVM search, or CNN feasibility/selection protocol by model key.
 - Refit the chosen configuration on train plus validation only after model choices are frozen.
 - Persist training duration, selected parameters, seed, split fingerprint, and package versions.
 
@@ -178,42 +177,42 @@ These are starting parameters, not claims of optimality. They must be finalized 
 - Compute metrics with `Parasitized`/`1` as the positive class.
 - Keep cross-validation, validation, and test results explicitly separated.
 - Generate per-model confusion matrices, ROC curves, and the comparison table.
-- Rank validation results by recall, with F1 as the secondary criterion.
-- Evaluate the held-out test set once for the frozen five pipelines.
+- Apply each predeclared recall-first selection rule without using the test partition.
+- Evaluate the held-out test set once for the four frozen model-family pipelines after the optional-ablation scope gate.
 
 ### `artifacts.py`
 
 - Save and load only local project artifacts.
-- Validate artifact schema version, estimator key, class order, and feature fingerprint.
-- Store each artifact under a fixed model directory with an adjacent JSON metadata file.
+- Validate artifact schema version, model key, artifact type, class order, and feature or transform fingerprint.
+- Store each artifact under a fixed model directory with adjacent versioned JSON metadata; classical models use `pipeline.joblib` and the CNN uses a weights-only `weights.pt` state dictionary.
 - Never deserialize a user-uploaded object.
 
 ### `inference.py`
 
 - Accept decoded image bytes or a PIL image.
 - Call the same preprocessing and feature extraction functions used for batch data.
-- Load the selected pipeline, produce `predict` and `predict_proba` output, and record elapsed time.
+- Dispatch through the selected model's allowlisted adapter and return its predicted label, native model score, score type, threshold or boundary, metadata, and elapsed time.
 - Return a typed result object without importing Streamlit.
 
 ### `app/streamlit_app.py`
 
 - Cache trusted artifact loading with Streamlit resource caching.
-- Render the five-model selector, uploader, preview, result, probabilities, metrics, latency, errors, and disclaimer.
+- Render the four-model selector, uploader, preview, result, native score, model details, latency, errors, and disclaimer.
 - Contain presentation logic only; delegate prediction to `inference.py`.
 
 ## 6. Training design
 
 ### 6.1 Validation before splitting
 
-The pipeline builds an image manifest first. Exact duplicate hashes are grouped before partition assignment. This avoids the same image content appearing in both training and evaluation sets. If patient/source identifiers become available, they should replace checksum groups as the preferred grouping key.
+The pipeline builds an image manifest first. It retains canonical patient ID and SHA-256 as auditable source fields, then assigns one `leakage_group_id` to every connected component formed by either same-patient or exact-duplicate relationships. A duplicate spanning two patient IDs therefore merges those patient components instead of being allowed to cross a split or fold.
 
 ### 6.2 Fixed partitions
 
-- Training: 70%, used for fitting and stratified cross-validation.
-- Validation: 15%, used to compare final candidate configurations and select decision thresholds.
+- Training: approximately 70%, used for fitting and five-fold leakage-component-grouped stratified cross-validation.
+- Validation: approximately 15%, used only where the locked protocol calls for validation comparison (including CNN backbone selection); native baseline decision rules are not optimized on it.
 - Test: 15%, opened only after the experiment protocol is frozen.
 
-The manifest, not an in-memory random split, is the source of truth for every model.
+The manifest, not an in-memory random split, is the source of truth for every model. Exact cell-level ratios are secondary to patient isolation and duplicate containment.
 
 ### 6.3 Feature cache
 
@@ -229,17 +228,16 @@ The processed cache contains feature rows keyed by manifest record ID. Its metad
 
 A mismatch invalidates the cache and requires re-extraction.
 
-### 6.4 Model pipelines
+### 6.4 Model pipelines and selection protocols
 
-| Model | Learned preprocessing | Initial tuning focus |
+| Model | Learned preprocessing | Locked development protocol |
 |---|---|---|
-| Logistic Regression | StandardScaler; optional PCA | regularization strength, class weight |
-| Decision Tree | optional PCA only if validated | depth, leaf size, split criterion, class weight |
-| k-NN | StandardScaler; optional PCA | neighbor count, distance weighting, distance metric |
-| Gaussian Naive Bayes | StandardScaler; optional PCA | variance smoothing |
-| Random Forest | optional PCA only if validated | tree count, depth, leaf size, feature sampling, class weight |
+| Gaussian Naive Bayes | Fold-local StandardScaler; no PCA | exhaustive seven-value `var_smoothing` search |
+| Random Forest | None; no PCA | seeded 30-candidate randomized search over the locked forest space |
+| SVM | Fold-local StandardScaler; no PCA | exhaustive 21-candidate LinearSVC/RBF-SVC grid; probability estimation disabled |
+| CNN | Official pretrained-weight normalization | training-only hardware feasibility, then locked EfficientNetB0/ResNet50 validation protocol if both are feasible |
 
-All searches must be bounded so they are feasible on a local capstone machine. The project-wide data, feature, search, artifact, and dashboard settings are stored in `configs/pipeline.json`.
+All classical searches reuse the same five leakage-component-grouped folds and seed 42. The CNN candidates use the fixed leakage-safe partitions and seeds 42, 43, and 44 for comparison, then seed 42 for the final artifact. Full authority for these protocols is `docs/specifications/modeling-direction.md`; executable settings belong in `configs/pipeline.json` as they are migrated.
 
 ### 6.5 Selection and reporting
 
@@ -254,25 +252,32 @@ Model comparison is not reduced to a single accuracy value. For each model, repo
 - prediction latency, and
 - artifact size.
 
-The dashboard may expose each model even when it is not the best-ranked model. Metadata must clearly distinguish validation metrics from the final test metrics.
+The dashboard exposes each of the four model families. Metadata must clearly distinguish training cross-validation, validation, and final test metrics.
 
 ## 7. Inference sequence
 
-1. Streamlit starts and reads metadata for the five known model keys.
+1. Streamlit starts and reads metadata for the four known model keys.
 2. The user chooses a model and uploads an image.
 3. The UI checks extension and byte-size limits, then PIL verifies and decodes the image.
-4. `inference.py` normalizes orientation and color mode and resizes to 64 by 64.
-5. `features.py` produces a vector using the selected artifact's stored feature configuration.
-6. The loader verifies the feature fingerprint and expected dimension.
-7. The saved scikit-learn pipeline transforms the vector and calls `predict_proba` and `predict`.
-8. The UI shows the class, probabilities, elapsed time, selected model metrics, and disclaimer.
+4. `inference.py` normalizes orientation and color mode, then dispatches to the selected model-family preprocessing path.
+5. A classical selection receives its stored 64 by 64 feature configuration; the CNN receives its stored 128 by 128 padding, resize, and normalization transforms.
+6. The loader verifies the artifact type and its feature or transform fingerprint.
+7. The allowlisted adapter invokes the trusted local joblib pipeline or reconstructed CNN state dictionary and derives the native class decision and score.
+8. The UI shows the class, uncalibrated native score, elapsed time, selected-model metrics, and disclaimer.
 
 ## 8. Artifact contract
 
-Each model directory contains:
+Each classical model directory contains:
 
 ```text
 pipeline.joblib
+metadata.json
+```
+
+The CNN model directory contains:
+
+```text
+weights.pt
 metadata.json
 ```
 
@@ -281,14 +286,16 @@ Minimum metadata fields:
 ```json
 {
   "schema_version": 1,
-  "model_key": "logistic_regression",
-  "display_name": "Logistic Regression",
+  "artifact_type": "sklearn_pipeline",
+  "model_key": "svm",
+  "display_name": "Support Vector Machine",
   "classes": ["Uninfected", "Parasitized"],
   "positive_class": "Parasitized",
   "feature_fingerprint": "sha256:...",
-  "expected_feature_count": 0,
+  "expected_feature_count": 1838,
   "split_fingerprint": "sha256:...",
-  "decision_threshold": 0.5,
+  "score_type": "decision_margin",
+  "decision_boundary": 0.0,
   "hyperparameters": {},
   "validation_metrics": {},
   "test_metrics": {},
@@ -297,14 +304,14 @@ Minimum metadata fields:
 }
 ```
 
-The final feature count is populated by the extractor and must never be guessed in code or documentation.
+CNN metadata replaces the classical feature fields with the approved backbone/head identity, official weight identifier, deterministic transform fingerprint, and tensor shape. Metadata can select only predefined loader behavior; it may never name an arbitrary Python import or executable object.
 
 ## 9. Safety and failure handling
 
 - Display `For educational and research use only — not a medical diagnosis` on every result screen.
 - Use a conservative upload-size limit and decode images in memory.
 - Reject unsupported modes after converting safe standard modes to RGB.
-- Avoid displaying certainty language solely from an uncalibrated probability.
+- Describe outputs as uncalibrated model scores, never confidence or diagnostic probability, and do not compare native score magnitudes across model families.
 - If metadata is missing or incompatible, disable that model and explain how to retrain it.
 - Log technical details locally while showing concise, non-sensitive errors to the user.
 - Do not send images, predictions, or metrics to external services.
@@ -313,9 +320,9 @@ The final feature count is populated by the extractor and must never be guessed 
 
 - **Unit tests:** label mapping, image validation, deterministic feature dimension, histogram normalization, registry allowlist, metadata validation, and metric calculations.
 - **Integration tests:** tiny fixture dataset through manifest, split, feature extraction, training, save/load, and inference.
-- **Regression tests:** a fixed fixture image produces the same feature fingerprint and materially identical probabilities with the pinned environment.
-- **UI smoke tests:** app starts, all five model choices render, valid upload predicts, and invalid upload shows an error.
-- **Data assertions:** no row overlap between splits, all duplicate groups stay together, and positive-class encoding remains `Parasitized = 1`.
+- **Regression tests:** fixed fixture images reproduce the classical feature fingerprint and CNN transform fingerprint with the pinned environment.
+- **UI smoke tests:** app starts, all four model choices render, valid upload predicts, and invalid upload shows an error.
+- **Data assertions:** no patient or row overlaps between splits, all duplicate groups stay together, and positive-class encoding remains `Parasitized = 1`.
 
 ## 11. Reproducibility and operations
 

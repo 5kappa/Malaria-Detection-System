@@ -39,3 +39,7 @@ reports/figures/*
 *.log
 tmp/
 temp/
+
+# Private learning workflow and local source archive
+/learning/
+/archive.zip

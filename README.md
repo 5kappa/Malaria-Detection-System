@@ -4,7 +4,7 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation migration is in progress. Model identity, leakage-safe outer splits, five-fold leakage-component-grouped classical cross-validation, and their configuration tests have been migrated. Dataset audit and manifest generation are the next implementation phase.
+The post-consultation Phase 1 contract migration is in progress. Model identity, leakage-safe outer splits, five-fold leakage-component-grouped classical cross-validation, and their configuration tests have been migrated. The next slice separates the classical and CNN preprocessing configuration contracts. Do not resume Phase 2 manifest generation until the Phase 1 migration gate is complete.
 
 ## Dataset
 
@@ -50,10 +50,11 @@ Record the Python runtime and package versions actually installed in the active 
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-python -m malaria_detection.environment_report --output reports/environment.json
+$workstationName = $env:COMPUTERNAME.ToLowerInvariant()
+python -m malaria_detection.environment_report --output "reports/environment.$workstationName.json"
 ```
 
-The `--output` argument is required, and its parent directory must already exist.
+The `--output` argument is required, and its parent directory must already exist. Workstation-qualified reports are ignored by Git through `reports/environment.*.json`; the tracked `reports/environment.json` reference report is not overwritten.
 
 The future dashboard launch command will be:
 

@@ -71,6 +71,14 @@ Malaria Detection System/
 |   `-- processed/
 |       |-- features.npz              # cached feature matrices
 |       `-- feature_metadata.json     # schema/configuration fingerprint
+|-- docs/
+|   |-- agent-instructions/           # shared agent workflow and file map
+|   |-- quality/                      # manual verification guidance
+|   |-- specifications/               # modeling decisions, roadmap, conflicts
+|   |-- project-handoff.md            # current state and immediate next slice
+|   `-- project-overview.md           # stable project identity and authorities
+|-- legacy/
+|   `-- pre-consultation/README.md    # historical baseline access
 |-- models/
 |   |-- gaussian_naive_bayes/         # pipeline.joblib + metadata.json
 |   |-- random_forest/                # pipeline.joblib + metadata.json
@@ -103,6 +111,7 @@ Malaria Detection System/
 |   |-- test_artifacts.py
 |   `-- test_inference.py
 |-- .gitignore
+|-- AGENTS.md
 |-- README.md
 |-- requirements.txt
 |-- requirements-dev.txt

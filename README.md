@@ -63,12 +63,15 @@ streamlit run app/streamlit_app.py
 
 ## Documentation
 
+- `docs/project-overview.md` gives the concise, stable project identity and authority map.
+- `docs/project-handoff.md` records the current state and immediate next slice.
 - `prd.md` defines product scope, user stories, requirements, and acceptance criteria.
 - `architecture.md` defines the data, training, artifact, inference, and UI design.
-- `tasks.md` is the implementation checklist and recommended execution order.
+- `tasks.md` is the granular implementation checklist.
 - `docs/specifications/modeling-direction.md` is the authority for the adviser-approved model lineup and experimental protocol.
-- `docs/specifications/post-consultation-roadmap.md` orders the migration and implementation work.
+- `docs/specifications/post-consultation-roadmap.md` is the single shared phase roadmap and records completion gates.
 - `docs/specifications/post-consultation-conflicts.md` records legacy assumptions that must not be reintroduced.
+- `docs/quality/manual-qa.md` defines shared manual verification checks.
 - `configs/pipeline.json` contains executable settings already represented in code; during migration it must be interpreted consistently with the tracked specifications above.
 
 ## Important notice

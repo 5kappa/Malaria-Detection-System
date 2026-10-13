@@ -1,6 +1,6 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Migration in progress  
+Status: Phase 1 contract migration in progress
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -23,7 +23,9 @@ obsolete project.
 - Make one reviewable behavioral change at a time, beginning with a focused
   test or contract check.
 - Keep the raw dataset read-only.
-- Use canonical patient identity for holdout and cross-validation grouping.
+- Derive `leakage_group_id` from connected canonical-patient and exact-duplicate
+  relationships, then preserve each component across holdout partitions and
+  cross-validation folds.
 - Keep the held-out test partition sealed until every model, feature, threshold,
   and optional-ablation decision is frozen.
 - Treat the baseline as the required capstone and ablation/bootstrap as optional
@@ -35,23 +37,31 @@ obsolete project.
 
 Purpose: establish one consistent specification before adding new behavior.
 
-1. Update `README.md`, `prd.md`, `architecture.md`, `tasks.md`,
-   `learning/project.md`, and `learning/plan.md` from the five-classifier design
-   to the finalized four-family plan.
-2. Replace the executable model allowlist with GNB, Random Forest, SVM, and CNN.
-3. Encode separate classical and CNN preprocessing contracts.
-4. Encode the common 1,838-value classical baseline, model-specific scaling,
-   grouped-CV searches, native decision boundaries, and score semantics.
-5. Add configuration contracts for trusted classical and CNN artifact types,
-   the one-model dashboard selector, and feature fingerprints.
-6. Update configuration tests before or alongside each contract change; remove
-   obsolete tests only when their replacement behavior is covered.
-7. Run the existing suite after every small slice to prove that preserved
-   behavior remains intact.
+- [x] Align `README.md`, `prd.md`, `architecture.md`, and `tasks.md` with the
+  finalized four-family plan and move shared decisions into tracked
+  `docs/specifications/` files.
+- [x] Replace the executable model allowlist with GNB, Random Forest, SVM, and
+  CNN, while rejecting the three removed model keys.
+- [x] Require patient-plus-duplicate leakage constraints for outer partitions
+  and merged `leakage_group_id` grouping for classical cross-validation.
+- [ ] Encode separate classical and CNN preprocessing contracts.
+- [ ] Encode the common 1,838-value classical baseline, model-specific scaling,
+  model-specific grouped-CV searches, native decision boundaries, and score
+  semantics.
+- [ ] Add configuration contracts for trusted classical and CNN artifact types,
+  the one-model dashboard selector, and feature/transform fingerprints.
+- [x] Add focused configuration tests for every completed migration slice.
+
+Run the full existing suite after every small slice to prove that preserved
+behavior remains intact.
 
 Gate: documentation, configuration, validators, and tests agree on the new
 model keys and contracts. No legacy model is still accepted by executable
 configuration.
+
+Current gate status: **not yet met**. Model identity and leakage-grouping
+contracts are migrated, but preprocessing, features/searches, artifacts, and
+dashboard contracts still require focused migration slices.
 
 ## Phase 2 — Establish dataset identity and leakage-safe partitions
 
@@ -238,10 +248,38 @@ story and reproduce the recorded results.
 The first small slices established the migration pattern without beginning
 training or feature extraction:
 
-1. replaced the executable five-model identity contract with the four approved
+1. preserved the last pre-consultation repository state at shared commit
+   `72f4d56` and documented commit-based inspection without relying on an
+   unpublished local tag;
+2. replaced the executable five-model identity contract with the four approved
    model keys and rejection of the three removed keys;
-2. required five-fold leakage-component-grouped classical cross-validation;
-3. required patient-grouped outer partitions while preserving a separate exact-
-   duplicate grouping constraint; and
-4. moved the adviser-approved decisions into tracked specifications and aligned
-   `README.md`, `prd.md`, `architecture.md`, and `tasks.md` with them.
+3. required canonical-patient grouping plus a separate SHA-256 duplicate
+   constraint for the outer 70/15/15 partitions;
+4. required five-fold `StratifiedGroupKFold` for classical development, then
+   strengthened its group key to the merged `leakage_group_id` so an exact
+   duplicate cannot cross folds even when patient IDs disagree; and
+5. moved the adviser-approved decisions into tracked specifications and aligned
+   `README.md`, `prd.md`, `architecture.md`, and `tasks.md` with them; and
+6. consolidated shared project memory into a tracked overview, handoff, agent
+   instructions, file map, and manual-QA guide, leaving only personal learning
+   evidence under ignored `learning/`.
+
+The latest verified implementation slice is commit `fcc3f9f`. Its full suite
+result was 1,201 passed and 1 skipped on 2026-10-13. The project-memory
+consolidation above is documentation-only.
+
+## Current next slice
+
+Phase 1 remains active. The next reviewable slice is to replace the legacy
+single image-preprocessing contract with explicit classical and CNN contracts
+in configuration, validation, and focused tests:
+
+1. preserve the classical 64 by 64 RGB path;
+2. describe the CNN 128 by 128 aspect-preserving square black-padding and
+   bilinear-resize path, with normalization tied to the selected official
+   Torchvision weight identifier; and
+3. reject missing, cross-wired, or unsupported model-family preprocessing
+   settings.
+
+Do not implement image transforms, install CNN dependencies, extract features,
+or begin training in this contract-only slice.

@@ -1,10 +1,10 @@
 # Malaria Detection System
 
-A local Streamlit capstone application for classifying segmented blood-cell images as Parasitized or Uninfected using handcrafted image features and five classical machine-learning classifiers.
+A local Streamlit capstone application for classifying segmented blood-cell images as Parasitized or Uninfected. The adviser-approved comparison covers three classical models using handcrafted features and one transfer-learned CNN.
 
 ## Project status
 
-Phase 1 is complete: configuration contracts and environment reporting are implemented and tested. Dataset audit and manifest generation are the next phase.
+The post-consultation migration is in progress. Model identity, patient-grouped outer splits, five-fold patient-grouped classical cross-validation, and their configuration tests have been migrated. Dataset audit and manifest generation are the next implementation phase.
 
 ## Dataset
 
@@ -17,17 +17,18 @@ data/raw/cell_images/Uninfected/
 
 The current local dataset contains 27,558 images: 13,779 in each class. Raw data is intentionally excluded from Git.
 
-## Approved classifiers
+## Approved model families
 
-- Logistic Regression
-- Decision Tree Classifier
-- k-Nearest Neighbors
 - Gaussian Naive Bayes
 - Random Forest
+- Support Vector Machine
+- Convolutional Neural Network
 
-## Planned feature pipeline
+## Planned model pipelines
 
-Images will be normalized to RGB and resized to 64 by 64. The initial feature vector combines grayscale HOG, a uniform-LBP histogram, and HSV color histograms. Parasitized recall is the primary model-comparison metric, with F1 as the secondary metric.
+The three classical models share a locked 1,838-value baseline: HOG (1,764), a foreground-only uniform-LBP histogram (26), and foreground-only HSV histograms (48), extracted from 64 by 64 RGB images. The CNN uses a separate 128 by 128 aspect-preserving, black-padded tensor path. EfficientNetB0 and ResNet50 are candidate backbones within the single CNN family; one will be selected under the recorded hardware and validation protocol.
+
+Parasitized recall is the primary model-selection metric, with F1 as the secondary metric. Patient identity groups both the fixed 70/15/15 partitions and the five classical cross-validation folds; exact duplicates are also constrained to one partition.
 
 ## Environment setup
 
@@ -65,7 +66,10 @@ streamlit run app/streamlit_app.py
 - `prd.md` defines product scope, user stories, requirements, and acceptance criteria.
 - `architecture.md` defines the data, training, artifact, inference, and UI design.
 - `tasks.md` is the implementation checklist and recommended execution order.
-- `configs/pipeline.json` is the single source of truth for data, preprocessing, features, model searches, evaluation, artifacts, and dashboard limits.
+- `docs/specifications/modeling-direction.md` is the authority for the adviser-approved model lineup and experimental protocol.
+- `docs/specifications/post-consultation-roadmap.md` orders the migration and implementation work.
+- `docs/specifications/post-consultation-conflicts.md` records legacy assumptions that must not be reintroduced.
+- `configs/pipeline.json` contains executable settings already represented in code; during migration it must be interpreted consistently with the tracked specifications above.
 
 ## Important notice
 

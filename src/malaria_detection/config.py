@@ -298,22 +298,16 @@ REQUIRED_TRAINING_PCA_KEYS = frozenset(
 
 # MODELS
 EXPECTED_MODEL_DISPLAY_ORDER = (
-    "logistic_regression",
-    "decision_tree",
-    "knn",
     "gaussian_naive_bayes",
     "random_forest",
+    "svm",
+    "cnn",
 )
 ALLOWED_MODEL_KEYS = frozenset(EXPECTED_MODEL_DISPLAY_ORDER)
 REQUIRED_MODEL_CONFIG_KEYS = frozenset(
     {
         "display_name",
         "enabled",
-        "scale_features",
-        "pca_variance_options",
-        "search_iterations",
-        "fixed_parameters",
-        "search_space",
     }
 )
 
@@ -1168,33 +1162,8 @@ def _validate_training_config(
 
 
 # MODELS
-def _validate_pca_variance_options(
-    pca_variance_options: object,
-    model_key: str,
-) -> None:
-    """Validate optional numeric PCA retention values for one model."""
-    name = f"{model_key} PCA variance options"
-    validated_options = _validate_list(pca_variance_options, name)
-
-    if not validated_options:
-        raise ValueError(f"{name} must not be empty")
-
-    for option in validated_options:
-        if option is None:
-            continue
-
-        if type(option) not in (int, float):
-            raise ValueError(f"{name} values must be None or numbers")
-
-        if not isfinite(option):
-            raise ValueError(f"{name} values must be finite")
-
-        if option <= 0 or option >= 1:
-            raise ValueError(f"{name} numeric values must be between 0 and 1")
-
-
 def _validate_model_config_shell(model_key: str, model_config: object) -> None:
-    """Validate the shared configuration shell for one model."""
+    """Validate the shared identity fields for one approved model family."""
     name = f"Model {model_key}"
     model_config = _validate_configuration_object(
         model_config,
@@ -1204,25 +1173,12 @@ def _validate_model_config_shell(model_key: str, model_config: object) -> None:
 
     display_name = model_config["display_name"]
     enabled = model_config["enabled"]
-    scale_features = model_config["scale_features"]
-    search_iterations = model_config["search_iterations"]
-    fixed_parameters = model_config["fixed_parameters"]
-    search_space = model_config["search_space"]
 
     _validate_string(display_name, f"{name} display name")
 
     _validate_boolean(enabled, f"{name} enabled")
     if enabled is not True:
         raise ValueError(f"{name} must be enabled")
-
-    _validate_boolean(scale_features, f"{name} scale features")
-    _validate_positive_integer(search_iterations, f"{name} search iterations")
-    _validate_dictionary(fixed_parameters, f"{name} fixed parameters")
-    _validate_dictionary(search_space, f"{name} search space")
-    _validate_pca_variance_options(
-        model_config["pca_variance_options"],
-        model_key,
-    )
 
 
 def _validate_models_config(models_config: object) -> None:

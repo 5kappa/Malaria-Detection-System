@@ -1743,11 +1743,15 @@ def test_validate_config_requires_full_pca_svd_solver(
 # MODELS
 # ====================================
 MODEL_KEYS = (
+    "gaussian_naive_bayes",
+    "random_forest",
+    "svm",
+    "cnn",
+)
+REMOVED_MODEL_KEYS = (
     "logistic_regression",
     "decision_tree",
     "knn",
-    "gaussian_naive_bayes",
-    "random_forest",
 )
 
 
@@ -1763,7 +1767,21 @@ def test_validate_config_requires_models_dictionary(
 
 
 def test_validate_config_rejects_unknown_model_keys(valid_config: dict) -> None:
-    valid_config["models"]["svm"] = {}
+    valid_config["models"]["unexpected_model"] = {}
+
+    with pytest.raises(ValueError, match="model allowlist"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("removed_model_key", REMOVED_MODEL_KEYS)
+def test_validate_config_rejects_removed_model_keys(
+    removed_model_key: str,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][removed_model_key] = {
+        "display_name": "Removed model",
+        "enabled": True,
+    }
 
     with pytest.raises(ValueError, match="model allowlist"):
         validate_config(valid_config)
@@ -1822,134 +1840,25 @@ def test_validate_config_requires_valid_model_display_names(
 
 
 @pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("non_boolean", ["True", None, 1, [], (), {}])
-def test_validate_config_requires_boolean_model_scaling_settings(
-    model_key: str,
-    non_boolean: object,
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key]["scale_features"] = non_boolean
-
-    with pytest.raises(ValueError, match="boolean"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("invalid_value", [0, -1, None, True, "20", [], (), {}])
-def test_validate_config_requires_positive_integer_model_search_iterations(
-    model_key: str,
-    invalid_value: object,
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key]["search_iterations"] = invalid_value
-
-    with pytest.raises(ValueError, match="search iterations"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("setting_name", ["fixed_parameters", "search_space"])
-@pytest.mark.parametrize("non_dictionary", [None, True, 1, "parameters", [], ()])
-def test_validate_config_requires_model_parameter_dictionaries(
-    model_key: str,
-    setting_name: str,
-    non_dictionary: object,
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key][setting_name] = non_dictionary
-
-    with pytest.raises(ValueError, match="dictionary"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("non_list", [None, True, 1, "variance", (), {}])
-def test_validate_config_requires_pca_variance_options_list(
-    model_key: str,
-    non_list: object,
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key]["pca_variance_options"] = non_list
-
-    with pytest.raises(ValueError, match="list"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
-def test_validate_config_rejects_empty_pca_variance_options(
-    model_key: str,
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key]["pca_variance_options"] = []
-
-    with pytest.raises(ValueError, match="empty"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("invalid_value", [True, "0.95", [], (), {}])
-def test_validate_config_rejects_invalid_pca_variance_option_types(
-    model_key: str,
-    invalid_value: object,
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key]["pca_variance_options"] = [
-        None,
-        invalid_value,
-    ]
-
-    with pytest.raises(ValueError, match="None or numbers"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
 @pytest.mark.parametrize(
-    "non_finite_value",
-    [float("nan"), float("inf"), float("-inf")],
+    "legacy_setting",
+    [
+        "scale_features",
+        "pca_variance_options",
+        "search_iterations",
+        "fixed_parameters",
+        "search_space",
+    ],
 )
-def test_validate_config_rejects_non_finite_pca_variance_options(
+def test_validate_config_rejects_legacy_shared_model_settings(
     model_key: str,
-    non_finite_value: float,
+    legacy_setting: str,
     valid_config: dict,
 ) -> None:
-    valid_config["models"][model_key]["pca_variance_options"] = [
-        None,
-        non_finite_value,
-    ]
+    valid_config["models"][model_key][legacy_setting] = "legacy value"
 
-    with pytest.raises(ValueError, match="finite"):
+    with pytest.raises(ValueError, match="unknown key"):
         validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("out_of_range_value", [-0.1, 0, 1, 1.1])
-def test_validate_config_rejects_out_of_range_pca_variance_options(
-    model_key: str,
-    out_of_range_value: int | float,
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key]["pca_variance_options"] = [
-        None,
-        out_of_range_value,
-    ]
-
-    with pytest.raises(ValueError, match="between 0 and 1"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize(
-    "valid_options",
-    [[None], [0.5], [None, 0.95]],
-)
-def test_validate_config_accepts_supported_pca_variance_options(
-    model_key: str,
-    valid_options: list[float | None],
-    valid_config: dict,
-) -> None:
-    valid_config["models"][model_key]["pca_variance_options"] = valid_options
-
-    validate_config(valid_config)
 
 
 # ====================================
@@ -2234,7 +2143,7 @@ def test_validate_config_requires_dashboard_model_order_list(
     [
         list(reversed(MODEL_KEYS)),
         list(MODEL_KEYS[:-1]),
-        [*MODEL_KEYS, "svm"],
+        [*MODEL_KEYS, "logistic_regression"],
         [*MODEL_KEYS, MODEL_KEYS[-1]],
     ],
 )
@@ -2395,7 +2304,7 @@ def test_validate_config_requires_every_top_level_key(
         (("training",), "search_method"),
         (("training", "quick_mode"), "enabled"),
         (("training", "pca"), "svd_solver"),
-        (("models", "logistic_regression"), "display_name"),
+        (("models", "gaussian_naive_bayes"), "display_name"),
         (("evaluation",), "default_decision_threshold"),
         (("artifacts",), "pipeline_filename"),
         (("dashboard",), "disclaimer"),
@@ -2443,7 +2352,7 @@ def test_validate_config_rejects_non_object_top_level_json(
         ("training", "quick_mode"),
         ("training", "pca"),
         ("models",),
-        ("models", "logistic_regression"),
+        ("models", "gaussian_naive_bayes"),
         ("evaluation",),
         ("artifacts",),
         ("dashboard",),
@@ -2504,7 +2413,7 @@ def test_validate_config_checks_list_types_before_using_values(
         ("training",),
         ("training", "quick_mode"),
         ("training", "pca"),
-        ("models", "logistic_regression"),
+        ("models", "gaussian_naive_bayes"),
         ("evaluation",),
         ("artifacts",),
         ("dashboard",),

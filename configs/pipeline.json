@@ -161,174 +161,21 @@
     }
   },
   "models": {
-    "logistic_regression": {
-      "display_name": "Logistic Regression",
-      "enabled": true,
-      "scale_features": true,
-      "pca_variance_options": [
-        null,
-        0.95
-      ],
-      "search_iterations": 20,
-      "fixed_parameters": {
-        "max_iter": 2000,
-        "random_state": 42
-      },
-      "search_space": {
-        "classifier__C": [
-          0.01,
-          0.1,
-          1.0,
-          10.0
-        ],
-        "classifier__solver": [
-          "liblinear",
-          "lbfgs"
-        ],
-        "classifier__class_weight": [
-          null,
-          "balanced"
-        ]
-      }
-    },
-    "decision_tree": {
-      "display_name": "Decision Tree Classifier",
-      "enabled": true,
-      "scale_features": false,
-      "pca_variance_options": [
-        null
-      ],
-      "search_iterations": 30,
-      "fixed_parameters": {
-        "random_state": 42
-      },
-      "search_space": {
-        "classifier__criterion": [
-          "gini",
-          "entropy"
-        ],
-        "classifier__max_depth": [
-          null,
-          5,
-          10,
-          20
-        ],
-        "classifier__min_samples_split": [
-          2,
-          5,
-          10
-        ],
-        "classifier__min_samples_leaf": [
-          1,
-          2,
-          5
-        ],
-        "classifier__class_weight": [
-          null,
-          "balanced"
-        ]
-      }
-    },
-    "knn": {
-      "display_name": "k-Nearest Neighbors",
-      "enabled": true,
-      "scale_features": true,
-      "pca_variance_options": [
-        null,
-        0.95
-      ],
-      "search_iterations": 20,
-      "fixed_parameters": {
-        "n_jobs": -1
-      },
-      "search_space": {
-        "classifier__n_neighbors": [
-          3,
-          5,
-          7,
-          11,
-          15
-        ],
-        "classifier__weights": [
-          "uniform",
-          "distance"
-        ],
-        "classifier__metric": [
-          "minkowski"
-        ],
-        "classifier__p": [
-          1,
-          2
-        ]
-      }
-    },
     "gaussian_naive_bayes": {
       "display_name": "Gaussian Naive Bayes",
-      "enabled": true,
-      "scale_features": true,
-      "pca_variance_options": [
-        null,
-        0.95
-      ],
-      "search_iterations": 7,
-      "fixed_parameters": {},
-      "search_space": {
-        "classifier__var_smoothing": [
-          1e-12,
-          1e-11,
-          1e-10,
-          1e-9,
-          1e-8,
-          1e-7,
-          1e-6
-        ]
-      }
+      "enabled": true
     },
     "random_forest": {
       "display_name": "Random Forest",
-      "enabled": true,
-      "scale_features": false,
-      "pca_variance_options": [
-        null
-      ],
-      "search_iterations": 30,
-      "fixed_parameters": {
-        "random_state": 42,
-        "n_jobs": -1
-      },
-      "search_space": {
-        "classifier__n_estimators": [
-          200,
-          400,
-          600
-        ],
-        "classifier__max_depth": [
-          null,
-          10,
-          20,
-          30
-        ],
-        "classifier__min_samples_split": [
-          2,
-          5,
-          10
-        ],
-        "classifier__min_samples_leaf": [
-          1,
-          2,
-          5
-        ],
-        "classifier__max_features": [
-          "sqrt",
-          "log2",
-          null
-        ],
-        "classifier__class_weight": [
-          null,
-          "balanced",
-          "balanced_subsample"
-        ]
-      }
+      "enabled": true
+    },
+    "svm": {
+      "display_name": "Support Vector Machine",
+      "enabled": true
+    },
+    "cnn": {
+      "display_name": "Convolutional Neural Network",
+      "enabled": true
     }
   },
   "evaluation": {
@@ -354,11 +201,10 @@
   },
   "dashboard": {
     "model_display_order": [
-      "logistic_regression",
-      "decision_tree",
-      "knn",
       "gaussian_naive_bayes",
-      "random_forest"
+      "random_forest",
+      "svm",
+      "cnn"
     ],
     "allowed_upload_extensions": [
       "png",

@@ -937,6 +937,99 @@ def test_validate_config_requires_expected_feature_order(valid_config: dict) -> 
         validate_config(valid_config)
 
 
+def test_pipeline_config_declares_locked_classical_feature_dimensions(
+    valid_config: dict,
+) -> None:
+    features_config = valid_config["features"]
+
+    assert features_config["hog"]["output_values"] == 1764
+    assert features_config["lbp_histogram"]["output_values"] == 26
+    assert features_config["hsv_histogram"]["output_values"] == 48
+    assert features_config["total_values"] == 1838
+
+
+@pytest.mark.parametrize(
+    ("config_path", "invalid_value", "error_match"),
+    [
+        (("features", "hog", "output_values"), 1763, "HOG output values"),
+        (("features", "lbp_histogram", "output_values"), 25, "LBP output values"),
+        (("features", "hsv_histogram", "output_values"), 47, "HSV output values"),
+        (("features", "total_values"), 1837, "Total feature values"),
+    ],
+)
+def test_validate_config_requires_locked_classical_feature_dimensions(
+    config_path: tuple[str, ...],
+    invalid_value: int,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    config_object = valid_config
+    for key in config_path[:-1]:
+        config_object = config_object[key]
+    config_object[config_path[-1]] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("config_path", "invalid_value", "error_match"),
+    [
+        (("features", "hog", "orientations"), 8, "HOG orientations"),
+        (("features", "hog", "pixels_per_cell"), [16, 16], "HOG pixels per cell"),
+        (("features", "hog", "cells_per_block"), [1, 1], "HOG cells per block"),
+        (("features", "hog", "transform_sqrt"), False, "HOG transform sqrt"),
+        (("features", "lbp_histogram", "radius"), 2, "LBP histogram radius"),
+        (("features", "hsv_histogram", "bins_per_channel"), [8, 24, 16], "HSV bins"),
+    ],
+)
+def test_validate_config_requires_locked_classical_feature_settings(
+    config_path: tuple[str, ...],
+    invalid_value: object,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    config_object = valid_config
+    for key in config_path[:-1]:
+        config_object = config_object[key]
+    config_object[config_path[-1]] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+def test_validate_config_requires_locked_lbp_points_and_bins(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["points"] = 8
+    valid_config["features"]["lbp_histogram"]["histogram_bins"] = 10
+
+    with pytest.raises(ValueError, match="LBP histogram points"):
+        validate_config(valid_config)
+
+
+def test_pipeline_config_excludes_black_background_from_histograms(
+    valid_config: dict,
+) -> None:
+    assert valid_config["features"]["lbp_histogram"][
+        "exclude_black_background"
+    ] is True
+    assert valid_config["features"]["hsv_histogram"][
+        "exclude_black_background"
+    ] is True
+
+
+@pytest.mark.parametrize("feature_name", ["lbp_histogram", "hsv_histogram"])
+def test_validate_config_requires_black_background_exclusion(
+    feature_name: str,
+    valid_config: dict,
+) -> None:
+    valid_config["features"][feature_name]["exclude_black_background"] = False
+
+    with pytest.raises(ValueError, match="Exclude black background"):
+        validate_config(valid_config)
+
+
 @pytest.mark.parametrize(
     "feature_name",
     [
@@ -1096,12 +1189,13 @@ def test_validate_config_rejects_non_boolean_hog_settings(
         validate_config(valid_config)
 
 
-def test_validate_config_allows_hog_transform_sqrt_disabled(
+def test_validate_config_requires_hog_transform_sqrt_enabled(
     valid_config: dict,
 ) -> None:
     valid_config["features"]["hog"]["transform_sqrt"] = False
 
-    validate_config(valid_config)
+    with pytest.raises(ValueError, match="HOG transform sqrt"):
+        validate_config(valid_config)
 
 
 @pytest.mark.parametrize(
@@ -1246,8 +1340,10 @@ def test_validate_config_requires_positive_lbp_radius(
         validate_config(valid_config)
 
 
-def test_validate_config_accepts_float_lbp_radius(valid_config: dict) -> None:
-    valid_config["features"]["lbp_histogram"]["radius"] = 1.5
+def test_validate_config_accepts_equivalent_float_lbp_radius(
+    valid_config: dict,
+) -> None:
+    valid_config["features"]["lbp_histogram"]["radius"] = 3.0
 
     validate_config(valid_config)
 
@@ -1773,20 +1869,6 @@ def test_validate_config_requires_training_dictionary(
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize(
-    "invalid_search_method",
-    ["GridSearchCV", "", None, True, 1, [], {}],
-)
-def test_validate_config_requires_randomized_search_cv(
-    invalid_search_method: object,
-    valid_config: dict,
-) -> None:
-    valid_config["training"]["search_method"] = invalid_search_method
-
-    with pytest.raises(ValueError, match="RandomizedSearchCV|string"):
-        validate_config(valid_config)
-
-
 @pytest.mark.parametrize("invalid_refit_metric", ["f1", "", None, True, 1, [], {}])
 def test_validate_config_requires_refit_metric_to_match_primary_metric(
     invalid_refit_metric: object,
@@ -1804,7 +1886,6 @@ def test_validate_config_requires_refit_metric_to_match_primary_metric(
     [
         ("training", "return_train_score"),
         ("quick_mode", "enabled"),
-        ("pca", "whiten"),
     ],
 )
 def test_validate_config_rejects_non_boolean_training_settings(
@@ -1827,7 +1908,6 @@ def test_validate_config_rejects_non_boolean_training_settings(
     [
         ("training", "return_train_score"),
         ("quick_mode", "enabled"),
-        ("pca", "whiten"),
     ],
 )
 def test_validate_config_allows_either_training_boolean_value(
@@ -1899,48 +1979,6 @@ def test_validate_config_requires_positive_quick_mode_maximum_samples(
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize("non_dictionary", [None, True, 1, "pca", [], ()])
-def test_validate_config_requires_pca_dictionary(
-    non_dictionary: object,
-    valid_config: dict,
-) -> None:
-    valid_config["training"]["pca"] = non_dictionary
-
-    with pytest.raises(ValueError, match="dictionary"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("invalid_seed", [None, True, "42", -1, 2**32])
-def test_validate_config_rejects_invalid_pca_random_state(
-    invalid_seed: object,
-    valid_config: dict,
-) -> None:
-    valid_config["training"]["pca"]["random_state"] = invalid_seed
-
-    with pytest.raises(ValueError, match="random state"):
-        validate_config(valid_config)
-
-
-def test_validate_config_requires_pca_random_state_to_match_project_seed(
-    valid_config: dict,
-) -> None:
-    valid_config["training"]["pca"]["random_state"] = 7
-
-    with pytest.raises(ValueError, match="match project seed"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("invalid_solver", ["auto", "", None, True, 1, [], {}])
-def test_validate_config_requires_full_pca_svd_solver(
-    invalid_solver: object,
-    valid_config: dict,
-) -> None:
-    valid_config["training"]["pca"]["svd_solver"] = invalid_solver
-
-    with pytest.raises(ValueError, match="full|string"):
-        validate_config(valid_config)
-
-
 # ====================================
 # MODELS
 # ====================================
@@ -1950,11 +1988,279 @@ MODEL_KEYS = (
     "svm",
     "cnn",
 )
+CLASSICAL_PIPELINE_POLICIES = (
+    ("gaussian_naive_bayes", "standard", "fold"),
+    ("random_forest", "none", None),
+    ("svm", "standard", "fold"),
+)
+EXPECTED_CLASSICAL_SEARCHES = {
+    "gaussian_naive_bayes": {
+        "method": "exhaustive",
+        "candidate_count": 7,
+        "fold_source": "cross_validation",
+        "parameter_space": {
+            "var_smoothing": [1e-12, 1e-11, 1e-10, 1e-9, 1e-8, 1e-7, 1e-6]
+        },
+    },
+    "random_forest": {
+        "method": "randomized",
+        "candidate_count": 30,
+        "fold_source": "cross_validation",
+        "random_seed": 42,
+        "parameter_space": {
+            "n_estimators": [200, 400, 600],
+            "max_depth": [None, 10, 20, 30],
+            "min_samples_split": [2, 5, 10],
+            "min_samples_leaf": [1, 2, 5],
+            "max_features": ["sqrt", "log2", None],
+            "class_weight": [None, "balanced", "balanced_subsample"],
+        },
+    },
+    "svm": {
+        "method": "exhaustive",
+        "candidate_count": 21,
+        "fold_source": "cross_validation",
+        "parameter_space": {
+            "linear": {
+                "estimator": "LinearSVC",
+                "C": [0.001, 0.01, 0.1, 1, 10],
+                "fixed_parameters": {
+                    "loss": "squared_hinge",
+                    "penalty": "l2",
+                    "dual": "auto",
+                    "max_iter": 10000,
+                    "class_weight": None,
+                },
+            },
+            "rbf": {
+                "estimator": "SVC",
+                "C": [0.1, 1, 10, 100],
+                "gamma": ["scale", 0.0001, 0.001, 0.01],
+                "fixed_parameters": {
+                    "kernel": "rbf",
+                    "probability": False,
+                    "class_weight": None,
+                },
+            },
+        },
+    },
+}
+EXPECTED_MODEL_SCORE_CONTRACTS = {
+    "gaussian_naive_bayes": {
+        "type": "positive_class_probability",
+        "calibrated": False,
+        "decision_rule": "higher_class_score",
+        "decision_boundary": None,
+    },
+    "random_forest": {
+        "type": "positive_class_probability",
+        "calibrated": False,
+        "decision_rule": "higher_class_score",
+        "decision_boundary": None,
+    },
+    "svm": {
+        "type": "decision_margin",
+        "calibrated": False,
+        "decision_rule": "greater_than_or_equal",
+        "decision_boundary": 0.0,
+    },
+    "cnn": {
+        "type": "sigmoid_probability",
+        "calibrated": False,
+        "decision_rule": "greater_than_or_equal",
+        "decision_boundary": 0.5,
+    },
+}
 REMOVED_MODEL_KEYS = (
     "logistic_regression",
     "decision_tree",
     "knn",
 )
+
+
+@pytest.mark.parametrize(
+    ("model_key", "expected_scaling", "expected_scaler_fit_scope"),
+    CLASSICAL_PIPELINE_POLICIES,
+)
+def test_pipeline_config_declares_classical_baseline_pipeline_policies(
+    model_key: str,
+    expected_scaling: str,
+    expected_scaler_fit_scope: str | None,
+    valid_config: dict,
+) -> None:
+    pipeline_config = valid_config["models"][model_key]["baseline_pipeline"]
+
+    assert pipeline_config == {
+        "scaling": expected_scaling,
+        "scaler_fit_scope": expected_scaler_fit_scope,
+        "pca": False,
+    }
+
+
+@pytest.mark.parametrize(
+    ("model_key", "setting_name", "invalid_value", "error_match"),
+    [
+        ("gaussian_naive_bayes", "scaling", "none", "scaling"),
+        ("gaussian_naive_bayes", "scaler_fit_scope", "global", "fit scope"),
+        ("random_forest", "scaling", "standard", "scaling"),
+        ("random_forest", "scaler_fit_scope", "fold", "fit scope"),
+        ("svm", "scaling", "none", "scaling"),
+        ("svm", "scaler_fit_scope", "global", "fit scope"),
+        ("gaussian_naive_bayes", "pca", True, "PCA"),
+        ("random_forest", "pca", True, "PCA"),
+        ("svm", "pca", True, "PCA"),
+    ],
+)
+def test_validate_config_requires_classical_baseline_pipeline_policies(
+    model_key: str,
+    setting_name: str,
+    invalid_value: object,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["baseline_pipeline"][setting_name] = (
+        invalid_value
+    )
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+def test_pipeline_config_removes_global_search_and_pca_settings(
+    valid_config: dict,
+) -> None:
+    assert "search_method" not in valid_config["training"]
+    assert "pca" not in valid_config["training"]
+
+
+@pytest.mark.parametrize("model_key", EXPECTED_CLASSICAL_SEARCHES)
+def test_pipeline_config_declares_locked_classical_searches(
+    model_key: str,
+    valid_config: dict,
+) -> None:
+    assert (
+        valid_config["models"][model_key]["search"]
+        == EXPECTED_CLASSICAL_SEARCHES[model_key]
+    )
+
+
+@pytest.mark.parametrize(
+    ("model_key", "setting_name", "invalid_value", "error_match"),
+    [
+        ("gaussian_naive_bayes", "method", "randomized", "search method"),
+        ("gaussian_naive_bayes", "candidate_count", 6, "candidate count"),
+        ("random_forest", "method", "exhaustive", "search method"),
+        ("random_forest", "candidate_count", 29, "candidate count"),
+        ("random_forest", "random_seed", 7, "random seed"),
+        ("svm", "method", "randomized", "search method"),
+        ("svm", "candidate_count", 20, "candidate count"),
+    ],
+)
+def test_validate_config_requires_locked_classical_search_settings(
+    model_key: str,
+    setting_name: str,
+    invalid_value: object,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["search"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "model_key",
+    ["gaussian_naive_bayes", "random_forest", "svm"],
+)
+def test_validate_config_requires_shared_grouped_fold_source(
+    model_key: str,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["search"]["fold_source"] = "independent"
+
+    with pytest.raises(ValueError, match="fold source"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("model_key", "mutation", "error_match"),
+    [
+        ("gaussian_naive_bayes", ("var_smoothing", [1e-9]), "parameter space"),
+        ("random_forest", ("n_estimators", [100]), "parameter space"),
+        ("svm", ("linear", {}), "parameter space"),
+    ],
+)
+def test_validate_config_requires_locked_classical_search_spaces(
+    model_key: str,
+    mutation: tuple[str, object],
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    setting_name, invalid_value = mutation
+    valid_config["models"][model_key]["search"]["parameter_space"][
+        setting_name
+    ] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", EXPECTED_MODEL_SCORE_CONTRACTS)
+def test_pipeline_config_declares_native_model_score_contracts(
+    model_key: str,
+    valid_config: dict,
+) -> None:
+    assert (
+        valid_config["models"][model_key]["score"]
+        == EXPECTED_MODEL_SCORE_CONTRACTS[model_key]
+    )
+
+
+@pytest.mark.parametrize(
+    ("model_key", "setting_name", "invalid_value", "error_match"),
+    [
+        ("gaussian_naive_bayes", "type", "decision_margin", "score type"),
+        ("random_forest", "decision_boundary", 0.5, "decision boundary"),
+        ("svm", "decision_boundary", 0.5, "decision boundary"),
+        ("cnn", "decision_boundary", 0.0, "decision boundary"),
+    ],
+)
+def test_validate_config_requires_native_model_score_contracts(
+    model_key: str,
+    setting_name: str,
+    invalid_value: object,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["score"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", EXPECTED_MODEL_SCORE_CONTRACTS)
+def test_validate_config_requires_uncalibrated_baseline_scores(
+    model_key: str,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["score"]["calibrated"] = True
+
+    with pytest.raises(ValueError, match="calibrated"):
+        validate_config(valid_config)
+
+
+def test_pipeline_config_has_no_global_decision_threshold(
+    valid_config: dict,
+) -> None:
+    assert "default_decision_threshold" not in valid_config["evaluation"]
+
+
+def test_pipeline_config_uses_generic_model_score_wording(
+    valid_config: dict,
+) -> None:
+    assert valid_config["dashboard"]["show_model_scores"] is True
+    assert "show_probabilities" not in valid_config["dashboard"]
 
 
 @pytest.mark.parametrize("non_dictionary", [None, True, 1, "models", [], ()])
@@ -2075,52 +2381,6 @@ def test_validate_config_requires_evaluation_dictionary(
 
     with pytest.raises(ValueError, match="dictionary"):
         validate_config(valid_config)
-
-
-@pytest.mark.parametrize("invalid_value", [None, True, "0.5", [], (), {}])
-def test_validate_config_requires_numeric_decision_threshold(
-    invalid_value: object,
-    valid_config: dict,
-) -> None:
-    valid_config["evaluation"]["default_decision_threshold"] = invalid_value
-
-    with pytest.raises(ValueError, match="number"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize(
-    "non_finite_value",
-    [float("nan"), float("inf"), float("-inf")],
-)
-def test_validate_config_requires_finite_decision_threshold(
-    non_finite_value: float,
-    valid_config: dict,
-) -> None:
-    valid_config["evaluation"]["default_decision_threshold"] = non_finite_value
-
-    with pytest.raises(ValueError, match="finite"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("out_of_range_value", [-0.1, 1.1])
-def test_validate_config_rejects_out_of_range_decision_threshold(
-    out_of_range_value: float,
-    valid_config: dict,
-) -> None:
-    valid_config["evaluation"]["default_decision_threshold"] = out_of_range_value
-
-    with pytest.raises(ValueError, match=r"\[0, 1\]"):
-        validate_config(valid_config)
-
-
-@pytest.mark.parametrize("valid_threshold", [0.25, 0.5, 1.0])
-def test_validate_config_accepts_supported_decision_thresholds(
-    valid_threshold: float,
-    valid_config: dict,
-) -> None:
-    valid_config["evaluation"]["default_decision_threshold"] = valid_threshold
-
-    validate_config(valid_config)
 
 
 @pytest.mark.parametrize("invalid_value", [0, -1, 2, None, True, "1", [], {}])
@@ -2413,7 +2673,7 @@ def test_validate_config_requires_positive_upload_size_limit(
 
 @pytest.mark.parametrize(
     "setting_name",
-    ["show_probabilities", "show_model_metrics", "show_inference_latency"],
+    ["show_model_scores", "show_model_metrics", "show_inference_latency"],
 )
 @pytest.mark.parametrize("non_boolean", ["True", None, 0, 1, [], (), {}])
 def test_validate_config_requires_boolean_dashboard_display_switches(
@@ -2506,11 +2766,15 @@ def test_validate_config_requires_every_top_level_key(
         (("features", "hsv_histogram"), "mode"),
         (("features", "cache"), "format"),
         (("cross_validation",), "folds"),
-        (("training",), "search_method"),
         (("training", "quick_mode"), "enabled"),
-        (("training", "pca"), "svd_solver"),
+        (("models", "gaussian_naive_bayes"), "baseline_pipeline"),
+        (("models", "gaussian_naive_bayes", "baseline_pipeline"), "pca"),
+        (("models", "gaussian_naive_bayes"), "search"),
+        (("models", "gaussian_naive_bayes", "search"), "method"),
+        (("models", "gaussian_naive_bayes"), "score"),
+        (("models", "gaussian_naive_bayes", "score"), "type"),
         (("models", "gaussian_naive_bayes"), "display_name"),
-        (("evaluation",), "default_decision_threshold"),
+        (("evaluation",), "final_test_evaluation_runs"),
         (("artifacts",), "pipeline_filename"),
         (("dashboard",), "disclaimer"),
     ],
@@ -2559,9 +2823,11 @@ def test_validate_config_rejects_non_object_top_level_json(
         ("cross_validation",),
         ("training",),
         ("training", "quick_mode"),
-        ("training", "pca"),
         ("models",),
         ("models", "gaussian_naive_bayes"),
+        ("models", "gaussian_naive_bayes", "baseline_pipeline"),
+        ("models", "gaussian_naive_bayes", "search"),
+        ("models", "gaussian_naive_bayes", "score"),
         ("evaluation",),
         ("artifacts",),
         ("dashboard",),
@@ -2625,8 +2891,10 @@ def test_validate_config_checks_list_types_before_using_values(
         ("cross_validation",),
         ("training",),
         ("training", "quick_mode"),
-        ("training", "pca"),
         ("models", "gaussian_naive_bayes"),
+        ("models", "gaussian_naive_bayes", "baseline_pipeline"),
+        ("models", "gaussian_naive_bayes", "search"),
+        ("models", "gaussian_naive_bayes", "score"),
         ("evaluation",),
         ("artifacts",),
         ("dashboard",),

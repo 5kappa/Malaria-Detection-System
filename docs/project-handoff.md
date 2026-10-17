@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-16
+Last updated: 2026-10-17
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -8,33 +8,34 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase1-preprocessing-contracts`.
+- Active branch: `codex/phase1-classical-search-contracts`.
 - Verified implementation baseline before the current slice: `fcc3f9f`.
-- Latest measured full suite: 1,286 passed on 2026-10-16.
+- Latest measured full suite: 1,314 passed on 2026-10-17. Ruff was not
+  installed in the project environment, so lint was not run successfully.
 - The post-consultation Phase 1 contract migration is still in progress.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
   `leakage_group_id`, separate classical and CNN preprocessing contracts,
-  tracked shared specifications, and commit-based access to the
-  pre-consultation baseline at `72f4d56`.
-- Remaining Phase 1 contracts cover the classical feature/search protocols,
-  artifact types, inference score semantics, and the dashboard.
+  the 1,838-value classical feature contract, model-specific scaling and
+  grouped-fold searches, native score semantics, tracked shared specifications,
+  and commit-based access to the pre-consultation baseline at `72f4d56`.
+- Remaining Phase 1 contracts cover trusted artifact types, compatibility
+  fingerprints, and the one-model dashboard selector.
 
 ## Immediate next slice
 
-Encode the classical baseline and model-search contracts in configuration,
-validation, and focused tests:
+Encode trusted artifact, compatibility-fingerprint, and dashboard-selection
+contracts in configuration, validation, and focused tests:
 
-1. lock the 1,838-value HOG, LBP, then HSV feature order and dimensions;
-2. require fold-local scaling for GNB and SVM, no scaling for Random Forest,
-   and no PCA for any baseline candidate;
-3. encode the seven-candidate exhaustive GNB search, seeded 30-candidate Random
-   Forest search, and 21-candidate exhaustive SVM search on the same grouped
-   folds; and
-4. encode native model-score types and baseline decision boundaries.
+1. allowlist the classical joblib-pipeline and CNN state-dictionary artifact
+   types;
+2. require feature, preprocessing, and transformation fingerprints for
+   compatibility checks; and
+3. require the dashboard to select and load exactly one model at a time and to
+   describe its native score without treating every score as a probability.
 
-This is a contract-only slice. Do not implement feature extraction, model
-pipelines, search execution, artifact generation, or training.
+This is a contract-only slice. Do not implement artifact loading, single-image
+inference, dashboard UI behavior, artifact generation, or training.
 
 ## Workstation setup
 

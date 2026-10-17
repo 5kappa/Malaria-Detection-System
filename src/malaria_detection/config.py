@@ -141,31 +141,58 @@ REQUIRED_SPLIT_KEYS = frozenset(
 
 
 # IMAGE
-POSITIVE_IMAGE_INTEGER_KEYS = (
-    "width",
-    "height",
+POSITIVE_SHARED_IMAGE_INTEGER_KEYS = (
     "minimum_source_width",
     "minimum_source_height",
     "maximum_source_pixels",
 )
 
-BOOLEAN_IMAGE_KEYS = (
+BOOLEAN_SHARED_IMAGE_KEYS = (
     "exif_transpose",
-    "preserve_aspect_ratio",
     "reject_empty_files",
 )
 
-EXPECTED_IMAGE_HEIGHT = 64
-EXPECTED_IMAGE_WIDTH = 64
+POSITIVE_SPATIAL_IMAGE_INTEGER_KEYS = ("width", "height")
+EXPECTED_CLASSICAL_IMAGE_HEIGHT = 64
+EXPECTED_CLASSICAL_IMAGE_WIDTH = 64
+EXPECTED_CNN_IMAGE_HEIGHT = 128
+EXPECTED_CNN_IMAGE_WIDTH = 128
+EXPECTED_CNN_PADDING_COLOR = (0, 0, 0)
+ALLOWED_CNN_NORMALIZATION_SOURCES = frozenset(
+    {"torchvision_weight_normalization"}
+)
+EXPECTED_CNN_WEIGHT_IDENTIFIERS = {
+    "efficientnet_b0": "EfficientNet_B0_Weights.IMAGENET1K_V1",
+    "resnet50": "ResNet50_Weights.IMAGENET1K_V2",
+}
 ALLOWED_IMAGE_OUTPUT_COLOR_MODES = frozenset({"RGB"})
 ALLOWED_IMAGE_RESIZE_INTERPOLATION_METHODS = frozenset({"bilinear"})
-REQUIRED_IMAGE_KEYS = frozenset(
+ALLOWED_CNN_PADDING_MODES = frozenset({"center_square"})
+REQUIRED_IMAGE_KEYS = frozenset({"shared", "classical", "cnn"})
+REQUIRED_SHARED_IMAGE_KEYS = frozenset(
     {
-        *POSITIVE_IMAGE_INTEGER_KEYS,
-        *BOOLEAN_IMAGE_KEYS,
+        *POSITIVE_SHARED_IMAGE_INTEGER_KEYS,
+        *BOOLEAN_SHARED_IMAGE_KEYS,
         "output_color_mode",
-        "resize_interpolation",
     }
+)
+REQUIRED_CLASSICAL_IMAGE_KEYS = frozenset(
+    {
+        *POSITIVE_SPATIAL_IMAGE_INTEGER_KEYS,
+        "resize_interpolation",
+        "preserve_aspect_ratio",
+    }
+)
+REQUIRED_CNN_IMAGE_KEYS = frozenset(
+    {
+        *REQUIRED_CLASSICAL_IMAGE_KEYS,
+        "padding_mode",
+        "padding_color",
+        "normalization",
+    }
+)
+REQUIRED_CNN_NORMALIZATION_KEYS = frozenset(
+    {"source", "weight_identifier_by_backbone"}
 )
 
 
@@ -752,56 +779,159 @@ def _validate_data_config(data_config: object) -> None:
 
 
 # IMAGE
+def _validate_shared_image_config(shared_config: object) -> None:
+    """Validate decoding and source-image limits shared by both model families."""
+    shared_config = _validate_configuration_object(
+        shared_config,
+        REQUIRED_SHARED_IMAGE_KEYS,
+        "Shared image preprocessing configuration",
+    )
+
+    for setting_key in POSITIVE_SHARED_IMAGE_INTEGER_KEYS:
+        _validate_positive_integer(
+            shared_config[setting_key],
+            f"Shared image preprocessing {setting_key.replace('_', ' ')}",
+        )
+
+    for setting_key in BOOLEAN_SHARED_IMAGE_KEYS:
+        _validate_boolean(
+            shared_config[setting_key],
+            f"Shared image preprocessing {setting_key.replace('_', ' ')}",
+        )
+
+    _validate_string_and_set_membership(
+        shared_config["output_color_mode"],
+        ALLOWED_IMAGE_OUTPUT_COLOR_MODES,
+        "Shared image output color mode",
+    )
+
+    minimum_area = (
+        shared_config["minimum_source_width"]
+        * shared_config["minimum_source_height"]
+    )
+    if shared_config["maximum_source_pixels"] < minimum_area:
+        raise ValueError(
+            "Maximum source pixels must be greater than or equal to the minimum area"
+        )
+
+
+def _validate_spatial_image_config(
+    spatial_config: ConfigObject,
+    family_name: str,
+    expected_width: int,
+    expected_height: int,
+    expected_preserve_aspect_ratio: bool,
+) -> None:
+    """Validate the spatial contract shared in shape by both model families."""
+    for setting_key in POSITIVE_SPATIAL_IMAGE_INTEGER_KEYS:
+        _validate_positive_integer(
+            spatial_config[setting_key],
+            f"{family_name} image preprocessing {setting_key}",
+        )
+
+    _validate_boolean(
+        spatial_config["preserve_aspect_ratio"],
+        f"{family_name} preserve aspect ratio",
+    )
+    if spatial_config["preserve_aspect_ratio"] is not expected_preserve_aspect_ratio:
+        raise ValueError(
+            f"{family_name} preserve aspect ratio must be "
+            f"{str(expected_preserve_aspect_ratio).lower()}"
+        )
+
+    _validate_string_and_set_membership(
+        spatial_config["resize_interpolation"],
+        ALLOWED_IMAGE_RESIZE_INTERPOLATION_METHODS,
+        f"{family_name} resize interpolation method",
+    )
+
+    if spatial_config["width"] != expected_width:
+        raise ValueError(
+            f"{family_name} image width must be equal to {expected_width}"
+        )
+    if spatial_config["height"] != expected_height:
+        raise ValueError(
+            f"{family_name} image height must be equal to {expected_height}"
+        )
+
+
+def _validate_classical_image_config(classical_config: object) -> None:
+    """Validate the classical model-family image contract."""
+    classical_config = _validate_configuration_object(
+        classical_config,
+        REQUIRED_CLASSICAL_IMAGE_KEYS,
+        "Classical image preprocessing configuration",
+    )
+    _validate_spatial_image_config(
+        classical_config,
+        "Classical",
+        EXPECTED_CLASSICAL_IMAGE_WIDTH,
+        EXPECTED_CLASSICAL_IMAGE_HEIGHT,
+        False,
+    )
+
+
+def _validate_cnn_image_config(cnn_config: object) -> None:
+    """Validate the CNN model-family image and pretrained-weight contract."""
+    cnn_config = _validate_configuration_object(
+        cnn_config,
+        REQUIRED_CNN_IMAGE_KEYS,
+        "CNN image preprocessing configuration",
+    )
+    _validate_spatial_image_config(
+        cnn_config,
+        "CNN",
+        EXPECTED_CNN_IMAGE_WIDTH,
+        EXPECTED_CNN_IMAGE_HEIGHT,
+        True,
+    )
+
+    _validate_string_and_set_membership(
+        cnn_config["padding_mode"],
+        ALLOWED_CNN_PADDING_MODES,
+        "CNN padding mode",
+    )
+
+    padding_color = _validate_list(cnn_config["padding_color"], "CNN padding color")
+    if len(padding_color) != 3:
+        raise ValueError("CNN padding color must contain three RGB values")
+    for channel in padding_color:
+        _validate_integer(channel, "CNN padding color channel")
+    if tuple(padding_color) != EXPECTED_CNN_PADDING_COLOR:
+        raise ValueError("CNN padding color must be black RGB [0, 0, 0]")
+
+    normalization_config = _validate_configuration_object(
+        cnn_config["normalization"],
+        REQUIRED_CNN_NORMALIZATION_KEYS,
+        "CNN normalization configuration",
+    )
+    _validate_string_and_set_membership(
+        normalization_config["source"],
+        ALLOWED_CNN_NORMALIZATION_SOURCES,
+        "CNN normalization source",
+    )
+
+    weight_identifiers = _validate_dictionary(
+        normalization_config["weight_identifier_by_backbone"],
+        "CNN weight identifier by backbone",
+    )
+    if weight_identifiers != EXPECTED_CNN_WEIGHT_IDENTIFIERS:
+        raise ValueError(
+            "CNN weight identifiers must exactly match the approved official "
+            "Torchvision weights"
+        )
+
+
 def _validate_image_config(image_config: object) -> None:
-    """Validate deterministic image-preprocessing settings."""
+    """Validate shared, classical, and CNN image-preprocessing contracts."""
     image_config = _validate_configuration_object(
         image_config,
         REQUIRED_IMAGE_KEYS,
         "Image preprocessing configuration",
     )
-
-    output_color_mode = image_config["output_color_mode"]
-    resize_interpolation_method = image_config["resize_interpolation"]
-
-    for setting_key in POSITIVE_IMAGE_INTEGER_KEYS:
-        value = image_config[setting_key]
-        setting_name = f"Image preprocessing {setting_key.replace('_', ' ')}"
-
-        _validate_positive_integer(value, setting_name)
-
-    for setting_key in BOOLEAN_IMAGE_KEYS:
-        value = image_config[setting_key]
-        setting_name = f"Image preprocessing {setting_key.replace('_', ' ')}"
-
-        _validate_boolean(value, setting_name)
-
-    _validate_string_and_set_membership(
-        output_color_mode,
-        ALLOWED_IMAGE_OUTPUT_COLOR_MODES,
-        "Image output color mode",
-    )
-
-    _validate_string_and_set_membership(
-        resize_interpolation_method,
-        ALLOWED_IMAGE_RESIZE_INTERPOLATION_METHODS,
-        "Resize interpolation method",
-    )
-
-    minimum_area = (
-        image_config["minimum_source_width"]
-        * image_config["minimum_source_height"]
-    )
-
-    if image_config["maximum_source_pixels"] < minimum_area:
-        raise ValueError(
-            "Maximum source pixels must be greater than or equal to the minimum area"
-        )
-
-    if image_config["width"] != EXPECTED_IMAGE_WIDTH:
-        raise ValueError(f"Image width must be equal to {EXPECTED_IMAGE_WIDTH}")
-
-    if image_config["height"] != EXPECTED_IMAGE_HEIGHT:
-        raise ValueError(f"Image height must be equal to {EXPECTED_IMAGE_HEIGHT}")
+    _validate_shared_image_config(image_config["shared"])
+    _validate_classical_image_config(image_config["classical"])
+    _validate_cnn_image_config(image_config["cnn"])
 
 
 # FEATURES - HOG, LBP, HSV, CACHE
@@ -1399,8 +1529,8 @@ def _validate_cross_section_invariants(config: ConfigObject) -> None:
     _validate_hog_geometry(
         pixels_per_cell=config["features"]["hog"]["pixels_per_cell"],
         cells_per_block=config["features"]["hog"]["cells_per_block"],
-        image_height=config["image_preprocessing"]["height"],
-        image_width=config["image_preprocessing"]["width"],
+        image_height=config["image_preprocessing"]["classical"]["height"],
+        image_width=config["image_preprocessing"]["classical"]["width"],
     )
 
     checksum = config["data"]["integrity_checks"]["checksum_algorithm"]

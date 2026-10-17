@@ -51,16 +51,39 @@
     }
   },
   "image_preprocessing": {
-    "exif_transpose": true,
-    "output_color_mode": "RGB",
-    "width": 64,
-    "height": 64,
-    "resize_interpolation": "bilinear",
-    "preserve_aspect_ratio": false,
-    "reject_empty_files": true,
-    "minimum_source_width": 10,
-    "minimum_source_height": 10,
-    "maximum_source_pixels": 25000000
+    "shared": {
+      "exif_transpose": true,
+      "output_color_mode": "RGB",
+      "reject_empty_files": true,
+      "minimum_source_width": 10,
+      "minimum_source_height": 10,
+      "maximum_source_pixels": 25000000
+    },
+    "classical": {
+      "width": 64,
+      "height": 64,
+      "resize_interpolation": "bilinear",
+      "preserve_aspect_ratio": false
+    },
+    "cnn": {
+      "width": 128,
+      "height": 128,
+      "resize_interpolation": "bilinear",
+      "preserve_aspect_ratio": true,
+      "padding_mode": "center_square",
+      "padding_color": [
+        0,
+        0,
+        0
+      ],
+      "normalization": {
+        "source": "torchvision_weight_normalization",
+        "weight_identifier_by_backbone": {
+          "efficientnet_b0": "EfficientNet_B0_Weights.IMAGENET1K_V1",
+          "resnet50": "ResNet50_Weights.IMAGENET1K_V2"
+        }
+      }
+    }
   },
   "features": {
     "schema_version": 1,

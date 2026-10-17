@@ -1,3 +1,4 @@
+import json
 import uuid
 from pathlib import Path, PurePosixPath
 
@@ -621,11 +622,33 @@ def test_validate_config_requires_duplicate_group_key(valid_config: dict) -> Non
 # ====================================
 # IMAGE
 # ====================================
+def test_pipeline_configuration_separates_preprocessing_by_model_family() -> None:
+    config = json.loads(Path("configs/pipeline.json").read_text(encoding="utf-8"))
+
+    assert set(config["image_preprocessing"]) == {
+        "shared",
+        "classical",
+        "cnn",
+    }
+
+
+@pytest.mark.parametrize(
+    "required_contract",
+    ["shared", "classical", "cnn"],
+)
+def test_validate_config_requires_every_preprocessing_contract(
+    required_contract: str,
+    valid_config: dict,
+) -> None:
+    del valid_config["image_preprocessing"][required_contract]
+
+    with pytest.raises(ValueError, match=required_contract):
+        validate_config(valid_config)
+
+
 @pytest.mark.parametrize(
     "image_setting",
     [
-        "width",
-        "height",
         "minimum_source_width",
         "minimum_source_height",
         "maximum_source_pixels",
@@ -645,7 +668,24 @@ def test_validate_config_rejects_non_positive_integer_image_settings(
     non_positive_integer_value: object,
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"][image_setting] = non_positive_integer_value
+    valid_config["image_preprocessing"]["shared"][image_setting] = (
+        non_positive_integer_value
+    )
+
+    with pytest.raises(ValueError, match="integer"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("family", ["classical", "cnn"])
+@pytest.mark.parametrize("dimension", ["width", "height"])
+@pytest.mark.parametrize("invalid_value", [0, None, True, "64"])
+def test_validate_config_rejects_non_positive_spatial_image_settings(
+    family: str,
+    dimension: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"][family][dimension] = invalid_value
 
     with pytest.raises(ValueError, match="integer"):
         validate_config(valid_config)
@@ -655,7 +695,6 @@ def test_validate_config_rejects_non_positive_integer_image_settings(
     "setting_name",
     [
         "exif_transpose",
-        "preserve_aspect_ratio",
         "reject_empty_files",
     ],
 )
@@ -668,9 +707,41 @@ def test_validate_config_rejects_non_boolean_image_preprocessing_settings(
     non_boolean: object,
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"][setting_name] = non_boolean
+    valid_config["image_preprocessing"]["shared"][setting_name] = non_boolean
 
     with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("family", ["classical", "cnn"])
+@pytest.mark.parametrize("non_boolean", ["True", None, 1, [], (), {}])
+def test_validate_config_rejects_non_boolean_aspect_ratio_settings(
+    family: str,
+    non_boolean: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"][family]["preserve_aspect_ratio"] = (
+        non_boolean
+    )
+
+    with pytest.raises(ValueError, match="boolean"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("family", "invalid_value"),
+    [("classical", True), ("cnn", False)],
+)
+def test_validate_config_rejects_cross_wired_aspect_ratio_contracts(
+    family: str,
+    invalid_value: bool,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"][family]["preserve_aspect_ratio"] = (
+        invalid_value
+    )
+
+    with pytest.raises(ValueError, match="preserve aspect ratio"):
         validate_config(valid_config)
 
 
@@ -682,7 +753,9 @@ def test_validate_config_requires_rgb_output_color_mode(
     invalid_value: object,
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"]["output_color_mode"] = invalid_value
+    valid_config["image_preprocessing"]["shared"]["output_color_mode"] = (
+        invalid_value
+    )
 
     with pytest.raises(ValueError, match="RGB|string"):
         validate_config(valid_config)
@@ -692,11 +765,15 @@ def test_validate_config_requires_rgb_output_color_mode(
     "invalid_value",
     ["linear", "", None, True, 1, [], {}],
 )
+@pytest.mark.parametrize("family", ["classical", "cnn"])
 def test_validate_config_requires_bilinear_resize_interpolation(
+    family: str,
     invalid_value: object,
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"]["resize_interpolation"] = invalid_value
+    valid_config["image_preprocessing"][family]["resize_interpolation"] = (
+        invalid_value
+    )
 
     with pytest.raises(ValueError, match="bilinear|string"):
         validate_config(valid_config)
@@ -714,7 +791,7 @@ def test_validate_config_requires_max_pixel_count_at_least_minimum_image_area(
     valid_config: dict
 ) -> None:
     setting_name, value = input_set
-    valid_config["image_preprocessing"][setting_name] = value
+    valid_config["image_preprocessing"]["shared"][setting_name] = value
 
     with pytest.raises(ValueError, match="greater"):
         validate_config(valid_config)
@@ -723,27 +800,106 @@ def test_validate_config_requires_max_pixel_count_at_least_minimum_image_area(
 def test_validate_config_accepts_max_pixel_count_equal_to_minimum_area(
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"]["maximum_source_pixels"] = 100
+    valid_config["image_preprocessing"]["shared"]["maximum_source_pixels"] = 100
 
     validate_config(valid_config)
 
 
 @pytest.mark.parametrize(
-    "dimension",
-    ["height", "width"],
+    ("family", "invalid_size"),
+    [
+        ("classical", 32),
+        ("classical", 128),
+        ("cnn", 64),
+        ("cnn", 256),
+    ],
 )
-@pytest.mark.parametrize(
-    "integer_input",
-    [32, 128],
-)
-def test_validate_config_requires_64_by_64_image_dimensions(
+@pytest.mark.parametrize("dimension", ["height", "width"])
+def test_validate_config_requires_model_family_image_dimensions(
+    family: str,
     dimension: str,
-    integer_input: int,
+    invalid_size: int,
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"][dimension] = integer_input
+    valid_config["image_preprocessing"][family][dimension] = invalid_size
 
     with pytest.raises(ValueError, match="equal to"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["square", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_center_square_cnn_padding(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"]["cnn"]["padding_mode"] = invalid_value
+
+    with pytest.raises(ValueError, match="center_square|string"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    [None, [0, 0], [0, 0, 0.0], [255, 0, 0]],
+)
+def test_validate_config_requires_black_rgb_cnn_padding(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"]["cnn"]["padding_color"] = invalid_value
+
+    with pytest.raises(ValueError, match="list|three RGB|integer|black RGB"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    [
+        None,
+        {},
+        {"efficientnet_b0": "unapproved", "resnet50": "unapproved"},
+    ],
+)
+def test_validate_config_requires_approved_torchvision_weight_identifiers(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    normalization = valid_config["image_preprocessing"]["cnn"]["normalization"]
+    normalization["weight_identifier_by_backbone"] = invalid_value
+
+    with pytest.raises(ValueError, match="dictionary|official Torchvision"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["manual", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_weight_derived_cnn_normalization(
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    normalization = valid_config["image_preprocessing"]["cnn"]["normalization"]
+    normalization["source"] = invalid_value
+
+    with pytest.raises(
+        ValueError,
+        match="torchvision_weight_normalization|string",
+    ):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_cnn_only_setting_in_classical_contract(
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"]["classical"]["padding_mode"] = (
+        "center_square"
+    )
+
+    with pytest.raises(ValueError, match="unknown key.*padding_mode"):
         validate_config(valid_config)
 
 
@@ -2340,7 +2496,10 @@ def test_validate_config_requires_every_top_level_key(
         (("data",), "supported_extensions"),
         (("data", "integrity_checks"), "checksum_algorithm"),
         (("data", "split"), "strategy"),
-        (("image_preprocessing",), "width"),
+        (("image_preprocessing", "shared"), "output_color_mode"),
+        (("image_preprocessing", "classical"), "width"),
+        (("image_preprocessing", "cnn"), "normalization"),
+        (("image_preprocessing", "cnn", "normalization"), "source"),
         (("features",), "order"),
         (("features", "hog"), "orientations"),
         (("features", "lbp_histogram"), "points"),
@@ -2388,6 +2547,10 @@ def test_validate_config_rejects_non_object_top_level_json(
         ("data", "split"),
         ("data", "integrity_checks"),
         ("image_preprocessing",),
+        ("image_preprocessing", "shared"),
+        ("image_preprocessing", "classical"),
+        ("image_preprocessing", "cnn"),
+        ("image_preprocessing", "cnn", "normalization"),
         ("features",),
         ("features", "hog"),
         ("features", "lbp_histogram"),
@@ -2450,6 +2613,10 @@ def test_validate_config_checks_list_types_before_using_values(
         ("data", "integrity_checks"),
         ("data", "split"),
         ("image_preprocessing",),
+        ("image_preprocessing", "shared"),
+        ("image_preprocessing", "classical"),
+        ("image_preprocessing", "cnn"),
+        ("image_preprocessing", "cnn", "normalization"),
         ("features",),
         ("features", "hog"),
         ("features", "lbp_histogram"),

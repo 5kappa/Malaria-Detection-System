@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-13
+Last updated: 2026-10-16
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -8,33 +8,33 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/post-consultation-migration`.
-- Latest verified implementation commit: `fcc3f9f`.
-- Latest measured full suite: 1,201 passed and 1 skipped on 2026-10-13.
+- Active branch: `codex/phase1-preprocessing-contracts`.
+- Verified implementation baseline before the current slice: `fcc3f9f`.
+- Latest measured full suite: 1,286 passed on 2026-10-16.
 - The post-consultation Phase 1 contract migration is still in progress.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
-  `leakage_group_id`, tracked shared specifications, and commit-based access to
-  the pre-consultation baseline at `72f4d56`.
-- Remaining Phase 1 contracts cover model-family preprocessing, the classical
-  feature/search protocols, artifact types, inference score semantics, and the
-  dashboard.
+  `leakage_group_id`, separate classical and CNN preprocessing contracts,
+  tracked shared specifications, and commit-based access to the
+  pre-consultation baseline at `72f4d56`.
+- Remaining Phase 1 contracts cover the classical feature/search protocols,
+  artifact types, inference score semantics, and the dashboard.
 
 ## Immediate next slice
 
-First resolve any outstanding review finding on the current pull request. If
-the review is clean, replace the legacy single image-preprocessing contract with
-separate classical and CNN contracts in configuration, validation, and focused
-tests:
+Encode the classical baseline and model-search contracts in configuration,
+validation, and focused tests:
 
-1. preserve the classical 64 by 64 RGB contract;
-2. add the CNN 128 by 128 aspect-preserving square black-padding and bilinear-
-   resize contract, with normalization tied to the selected official
-   Torchvision weight identifier; and
-3. reject missing, cross-wired, or unsupported model-family settings.
+1. lock the 1,838-value HOG, LBP, then HSV feature order and dimensions;
+2. require fold-local scaling for GNB and SVM, no scaling for Random Forest,
+   and no PCA for any baseline candidate;
+3. encode the seven-candidate exhaustive GNB search, seeded 30-candidate Random
+   Forest search, and 21-candidate exhaustive SVM search on the same grouped
+   folds; and
+4. encode native model-score types and baseline decision boundaries.
 
-This is a contract-only slice. Do not implement image transforms, install CNN
-dependencies, extract features, generate the manifest, or begin training.
+This is a contract-only slice. Do not implement feature extraction, model
+pipelines, search execution, artifact generation, or training.
 
 ## Workstation setup
 

@@ -44,7 +44,7 @@ Purpose: establish one consistent specification before adding new behavior.
   CNN, while rejecting the three removed model keys.
 - [x] Require patient-plus-duplicate leakage constraints for outer partitions
   and merged `leakage_group_id` grouping for classical cross-validation.
-- [ ] Encode separate classical and CNN preprocessing contracts.
+- [x] Encode separate classical and CNN preprocessing contracts.
 - [ ] Encode the common 1,838-value classical baseline, model-specific scaling,
   model-specific grouped-CV searches, native decision boundaries, and score
   semantics.
@@ -59,8 +59,8 @@ Gate: documentation, configuration, validators, and tests agree on the new
 model keys and contracts. No legacy model is still accepted by executable
 configuration.
 
-Current gate status: **not yet met**. Model identity and leakage-grouping
-contracts are migrated, but preprocessing, features/searches, artifacts, and
+Current gate status: **not yet met**. Model identity, leakage-grouping, and
+preprocessing contracts are migrated, but features/searches, artifacts, and
 dashboard contracts still require focused migration slices.
 
 ## Phase 2 — Establish dataset identity and leakage-safe partitions
@@ -259,27 +259,35 @@ training or feature extraction:
    strengthened its group key to the merged `leakage_group_id` so an exact
    duplicate cannot cross folds even when patient IDs disagree; and
 5. moved the adviser-approved decisions into tracked specifications and aligned
-   `README.md`, `prd.md`, `architecture.md`, and `tasks.md` with them; and
+   `README.md`, `prd.md`, `architecture.md`, and `tasks.md` with them;
 6. consolidated shared project memory into a tracked overview, handoff, agent
    instructions, file map, and manual-QA guide, leaving only personal learning
-   evidence under ignored `learning/`.
+   evidence under ignored `learning/`; and
+7. replaced the single image-preprocessing contract with exact shared,
+   classical, and CNN sections: the classical branch is 64 by 64 RGB without
+   aspect preservation, while the CNN branch is 128 by 128 RGB with
+   aspect-preserving centered black square padding and normalization identified
+   by the approved Torchvision weight for each candidate backbone. Focused
+   validation rejects missing, extra, cross-wired, and unsupported settings.
 
-The latest verified implementation slice is commit `fcc3f9f`. Its full suite
-result was 1,201 passed and 1 skipped on 2026-10-13. The project-memory
-consolidation above is documentation-only.
+The verified implementation baseline before the preprocessing slice is commit
+`fcc3f9f`, whose full suite result was 1,201 passed and 1 skipped on
+2026-10-13. The preprocessing-contract slice on
+`codex/phase1-preprocessing-contracts` measured 1,286 passed on 2026-10-16.
 
 ## Current next slice
 
-Phase 1 remains active. The next reviewable slice is to replace the legacy
-single image-preprocessing contract with explicit classical and CNN contracts
-in configuration, validation, and focused tests:
+Phase 1 remains active. The next reviewable slice is to encode the classical
+baseline and model-search contracts in configuration, validation, and focused
+tests:
 
-1. preserve the classical 64 by 64 RGB path;
-2. describe the CNN 128 by 128 aspect-preserving square black-padding and
-   bilinear-resize path, with normalization tied to the selected official
-   Torchvision weight identifier; and
-3. reject missing, cross-wired, or unsupported model-family preprocessing
-   settings.
+1. lock the 1,838-value HOG, LBP, then HSV feature order and dimensions;
+2. require fold-local scaling for GNB and SVM, no scaling for Random Forest,
+   and no PCA for any baseline candidate;
+3. encode the seven-candidate exhaustive GNB search, seeded 30-candidate Random
+   Forest search, and 21-candidate exhaustive SVM search on the same grouped
+   folds; and
+4. encode each model family's native score type and baseline decision boundary.
 
-Do not implement image transforms, install CNN dependencies, extract features,
-or begin training in this contract-only slice.
+This remains a contract-only slice. Do not implement feature extraction, model
+pipelines, search execution, artifact generation, or training.

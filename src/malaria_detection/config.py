@@ -535,7 +535,7 @@ EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
         "image_preprocessing.shared",
         "image_preprocessing.classical",
     ],
-    "split_fingerprint_source": "data.split",
+    "split_fingerprint_source": "generated_manifest.split_fingerprint",
     "required_package_versions": [
         "python",
         "numpy",
@@ -551,7 +551,7 @@ EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
         "image_preprocessing.shared",
         "image_preprocessing.cnn",
     ],
-    "split_fingerprint_source": "data.split",
+    "split_fingerprint_source": "generated_manifest.split_fingerprint",
     "required_package_versions": [
         "python",
         "numpy",

@@ -2581,7 +2581,7 @@ EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
         "image_preprocessing.shared",
         "image_preprocessing.classical",
     ],
-    "split_fingerprint_source": "data.split",
+    "split_fingerprint_source": "generated_manifest.split_fingerprint",
     "required_package_versions": [
         "python",
         "numpy",
@@ -2597,7 +2597,7 @@ EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
         "image_preprocessing.shared",
         "image_preprocessing.cnn",
     ],
-    "split_fingerprint_source": "data.split",
+    "split_fingerprint_source": "generated_manifest.split_fingerprint",
     "required_package_versions": [
         "python",
         "numpy",
@@ -2883,7 +2883,7 @@ def test_validate_config_requires_artifact_compatibility_dictionary(
             "preprocessing_fingerprint_sources",
             ["image_preprocessing.shared", "image_preprocessing.cnn"],
         ),
-        ("split_fingerprint_source", "data.manifest"),
+        ("split_fingerprint_source", "data.split"),
         ("required_package_versions", ["python", "torch", "torchvision"]),
     ],
 )
@@ -2906,7 +2906,7 @@ def test_validate_config_rejects_incompatible_classical_fingerprint_settings(
     ("setting_name", "invalid_value"),
     [
         ("transform_fingerprint_sources", ["features"]),
-        ("split_fingerprint_source", "data.manifest"),
+        ("split_fingerprint_source", "data.split"),
         ("required_package_versions", ["python", "scikit-learn", "joblib"]),
     ],
 )

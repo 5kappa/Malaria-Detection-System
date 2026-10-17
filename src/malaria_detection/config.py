@@ -519,37 +519,131 @@ SUPPORTED_ARTIFACT_SCHEMA_VERSION = 1
 SUPPORTED_ARTIFACT_METADATA_SCHEMA_VERSION = 1
 MINIMUM_JOBLIB_COMPRESSION = 0
 MAXIMUM_JOBLIB_COMPRESSION = 9
-
-ARTIFACT_BOOLEAN_KEYS = (
-    "record_package_versions",
-    "record_feature_fingerprint",
-    "record_split_fingerprint",
-    "trusted_local_artifacts_only",
-)
+EXPECTED_ARTIFACT_METADATA_FILENAME = "metadata.json"
+EXPECTED_CLASSICAL_ARTIFACT_FILENAME = "pipeline.joblib"
+EXPECTED_CNN_ARTIFACT_FILENAME = "weights.pt"
+EXPECTED_CLASSICAL_ARTIFACT_TYPE = "sklearn_pipeline_joblib"
+EXPECTED_CNN_ARTIFACT_TYPE = "pytorch_state_dict_weights_only"
+EXPECTED_CLASSICAL_ARTIFACT_FRAMEWORK = "scikit-learn"
+EXPECTED_CNN_ARTIFACT_FRAMEWORK = "pytorch_torchvision"
+EXPECTED_JOBLIB_COMPRESSION = 3
+EXPECTED_CNN_BACKBONES = ("efficientnet_b0", "resnet50")
+EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
+    "feature_schema_version": SUPPORTED_FEATURE_SCHEMA_VERSION,
+    "preprocessing_fingerprint_sources": [
+        "image_preprocessing.shared",
+        "image_preprocessing.classical",
+    ],
+    "split_fingerprint_source": "generated_manifest.split_fingerprint",
+    "required_package_versions": [
+        "python",
+        "numpy",
+        "Pillow",
+        "opencv-python-headless",
+        "scikit-image",
+        "scikit-learn",
+        "joblib",
+    ],
+}
+EXPECTED_CLASSICAL_FEATURE_FINGERPRINT_SOURCES = {
+    "gaussian_naive_bayes": (
+        "generated_features.gaussian_naive_bayes.feature_set_fingerprint"
+    ),
+    "random_forest": "generated_features.random_forest.feature_set_fingerprint",
+    "svm": "generated_features.svm.feature_set_fingerprint",
+}
+EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
+    "transform_fingerprint_sources": [
+        "image_preprocessing.shared",
+        "image_preprocessing.cnn",
+    ],
+    "split_fingerprint_source": "generated_manifest.split_fingerprint",
+    "required_package_versions": [
+        "python",
+        "numpy",
+        "Pillow",
+        "opencv-python-headless",
+        "torch",
+        "torchvision",
+    ],
+}
 REQUIRED_ARTIFACT_KEYS = frozenset(
     {
         "schema_version",
-        "pipeline_filename",
         "metadata_filename",
-        "joblib_compression",
-        *ARTIFACT_BOOLEAN_KEYS,
+        "trusted_local_artifacts_only",
+        "registry",
     }
+)
+REQUIRED_CLASSICAL_ARTIFACT_ENTRY_KEYS = frozenset(
+    {
+        "model_family",
+        "artifact_type",
+        "artifact_filename",
+        "framework",
+        "metadata_schema_version",
+        "joblib_compression",
+        "compatibility",
+    }
+)
+REQUIRED_CNN_ARTIFACT_ENTRY_KEYS = frozenset(
+    {
+        "model_family",
+        "artifact_type",
+        "artifact_filename",
+        "framework",
+        "metadata_schema_version",
+        "allowed_backbones",
+        "compatibility",
+    }
+)
+REQUIRED_CLASSICAL_ARTIFACT_COMPATIBILITY_KEYS = frozenset(
+    {
+        *EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY,
+        "feature_set_fingerprint_source",
+    }
+)
+REQUIRED_CNN_ARTIFACT_COMPATIBILITY_KEYS = frozenset(
+    EXPECTED_CNN_ARTIFACT_COMPATIBILITY
 )
 
 
 # DASHBOARD
 DASHBOARD_DISPLAY_BOOLEAN_KEYS = (
-    "show_model_scores",
     "show_model_metrics",
     "show_inference_latency",
 )
 
 NON_DIAGNOSTIC_DISCLAIMER_TEXT = "not a medical diagnosis"
+EXPECTED_DASHBOARD_SCORE_LABEL = "Model score"
+EXPECTED_SEGMENTED_CELL_REQUIREMENT = "Upload one segmented blood-cell image."
+EXPECTED_DASHBOARD_SELECTOR = {
+    "selection_mode": "single",
+    "model_keys": list(EXPECTED_MODEL_DISPLAY_ORDER),
+    "load_behavior": "selected_model_only",
+    "selection_change_behavior": "rerun_selected_model_only",
+    "failure_behavior": "show_selected_model_error",
+}
+REQUIRED_DASHBOARD_SELECTOR_KEYS = frozenset(EXPECTED_DASHBOARD_SELECTOR)
+EXPECTED_MODEL_DETAILS_FIELDS = (
+    "score_type",
+    "decision_boundary",
+    "validation_recall",
+    "validation_f1",
+    "final_test_recall",
+    "final_test_f1",
+    "inference_latency",
+    "configuration_identity",
+    "uncalibrated_score_explanation",
+)
 REQUIRED_DASHBOARD_KEYS = frozenset(
     {
-        "model_display_order",
+        "model_selector",
         "allowed_upload_extensions",
         "maximum_upload_size_mb",
+        "score_label",
+        "model_details_fields",
+        "segmented_cell_requirement",
         "disclaimer",
         *DASHBOARD_DISPLAY_BOOLEAN_KEYS,
     }
@@ -1794,7 +1888,7 @@ def _validate_safe_artifact_filename(
 
 
 def _validate_artifacts_config(artifacts_config: object) -> None:
-    """Validate artifact filenames, metadata, and trust settings."""
+    """Validate trusted artifact routing and compatibility contracts."""
     artifacts_config = _validate_configuration_object(
         artifacts_config,
         REQUIRED_ARTIFACT_KEYS,
@@ -1808,35 +1902,168 @@ def _validate_artifacts_config(artifacts_config: object) -> None:
         raise ValueError("Artifacts schema version is not supported")
 
     _validate_safe_artifact_filename(
-        artifacts_config["pipeline_filename"],
-        ".joblib",
-        "Artifact pipeline filename",
-    )
-    _validate_safe_artifact_filename(
         artifacts_config["metadata_filename"],
         ".json",
         "Artifact metadata filename",
     )
-
-    compression = artifacts_config["joblib_compression"]
-    _validate_integer(compression, "Artifact joblib compression")
-    if (
-        compression < MINIMUM_JOBLIB_COMPRESSION
-        or compression > MAXIMUM_JOBLIB_COMPRESSION
-    ):
+    if artifacts_config["metadata_filename"] != EXPECTED_ARTIFACT_METADATA_FILENAME:
         raise ValueError(
-            "Artifact joblib compression must be between "
-            f"{MINIMUM_JOBLIB_COMPRESSION} and {MAXIMUM_JOBLIB_COMPRESSION}"
+            "Artifact metadata filename must be "
+            f"{EXPECTED_ARTIFACT_METADATA_FILENAME}"
         )
 
-    for setting_key in ARTIFACT_BOOLEAN_KEYS:
-        _validate_boolean(
-            artifacts_config[setting_key],
-            f"Artifact {setting_key.replace('_', ' ')}",
-        )
+    _validate_boolean(
+        artifacts_config["trusted_local_artifacts_only"],
+        "Artifact trusted local artifacts only",
+    )
 
     if artifacts_config["trusted_local_artifacts_only"] is not True:
         raise ValueError("Trusted local artifacts only must be true")
+
+    registry = _validate_dictionary(
+        artifacts_config["registry"],
+        "Artifact registry",
+    )
+    registry_keys = set(registry)
+    missing_model_keys = ALLOWED_MODEL_KEYS - registry_keys
+    if missing_model_keys:
+        missing_text = ", ".join(sorted(missing_model_keys))
+        raise ValueError(
+            "Artifact registry is missing required key(s) from the artifact "
+            f"registry allowlist: {missing_text}"
+        )
+    unknown_model_keys = registry_keys - ALLOWED_MODEL_KEYS
+    if unknown_model_keys:
+        unknown_text = ", ".join(sorted(unknown_model_keys))
+        raise ValueError(
+            "Artifact registry contains unknown key(s) outside the artifact registry "
+            f"allowlist: {unknown_text}"
+        )
+
+    for model_key in EXPECTED_MODEL_DISPLAY_ORDER:
+        _validate_artifact_registry_entry(model_key, registry[model_key])
+
+
+def _validate_artifact_registry_entry(model_key: str, entry: object) -> None:
+    """Validate one fixed, non-executable trusted artifact registry entry."""
+    name = f"Artifact registry {model_key}"
+    is_classical = model_key in CLASSICAL_MODEL_KEYS
+    required_keys = (
+        REQUIRED_CLASSICAL_ARTIFACT_ENTRY_KEYS
+        if is_classical
+        else REQUIRED_CNN_ARTIFACT_ENTRY_KEYS
+    )
+    entry = _validate_configuration_object(entry, required_keys, name)
+
+    expected_family = "classical" if is_classical else "cnn"
+    expected_type = (
+        EXPECTED_CLASSICAL_ARTIFACT_TYPE
+        if is_classical
+        else EXPECTED_CNN_ARTIFACT_TYPE
+    )
+    expected_filename = (
+        EXPECTED_CLASSICAL_ARTIFACT_FILENAME
+        if is_classical
+        else EXPECTED_CNN_ARTIFACT_FILENAME
+    )
+    expected_framework = (
+        EXPECTED_CLASSICAL_ARTIFACT_FRAMEWORK
+        if is_classical
+        else EXPECTED_CNN_ARTIFACT_FRAMEWORK
+    )
+
+    _validate_string(entry["model_family"], f"{name} model family")
+    if entry["model_family"] != expected_family:
+        raise ValueError(f"{name} model family must be {expected_family}")
+
+    _validate_string(entry["artifact_type"], f"{name} artifact type")
+    if entry["artifact_type"] != expected_type:
+        raise ValueError(f"{name} artifact type must be {expected_type}")
+
+    expected_suffix = ".joblib" if is_classical else ".pt"
+    _validate_safe_artifact_filename(
+        entry["artifact_filename"],
+        expected_suffix,
+        f"{name} artifact filename",
+    )
+    if entry["artifact_filename"] != expected_filename:
+        raise ValueError(f"{name} artifact filename must be {expected_filename}")
+
+    _validate_string(entry["framework"], f"{name} framework")
+    if entry["framework"] != expected_framework:
+        raise ValueError(f"{name} framework must be {expected_framework}")
+
+    metadata_schema_version = _validate_positive_integer(
+        entry["metadata_schema_version"],
+        f"{name} metadata schema version",
+    )
+    if metadata_schema_version != SUPPORTED_ARTIFACT_METADATA_SCHEMA_VERSION:
+        raise ValueError(f"{name} metadata schema version is not supported")
+
+    if is_classical:
+        _validate_classical_artifact_entry(model_key, name, entry)
+    else:
+        _validate_cnn_artifact_entry(name, entry)
+
+
+def _validate_classical_artifact_entry(
+    model_key: str,
+    name: str,
+    entry: ConfigObject,
+) -> None:
+    """Validate the fixed joblib and classical-fingerprint contract."""
+    compression = _validate_integer(
+        entry["joblib_compression"],
+        f"{name} joblib compression",
+    )
+    if compression < MINIMUM_JOBLIB_COMPRESSION or compression > MAXIMUM_JOBLIB_COMPRESSION:
+        raise ValueError(
+            f"{name} joblib compression must be between "
+            f"{MINIMUM_JOBLIB_COMPRESSION} and {MAXIMUM_JOBLIB_COMPRESSION}"
+        )
+    if compression != EXPECTED_JOBLIB_COMPRESSION:
+        raise ValueError(
+            f"{name} joblib compression must be {EXPECTED_JOBLIB_COMPRESSION}"
+        )
+
+    compatibility = _validate_configuration_object(
+        entry["compatibility"],
+        REQUIRED_CLASSICAL_ARTIFACT_COMPATIBILITY_KEYS,
+        f"{name} compatibility",
+    )
+    expected_compatibility = {
+        **EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY,
+        "feature_set_fingerprint_source": (
+            EXPECTED_CLASSICAL_FEATURE_FINGERPRINT_SOURCES[model_key]
+        ),
+    }
+    if not _values_match_with_exact_types(compatibility, expected_compatibility):
+        raise ValueError(f"{name} compatibility does not match the classical contract")
+
+
+def _validate_cnn_artifact_entry(name: str, entry: ConfigObject) -> None:
+    """Validate weights-only CNN routing and transform compatibility."""
+    allowed_backbones = _validate_list(
+        entry["allowed_backbones"],
+        f"{name} allowed backbones",
+    )
+    if tuple(allowed_backbones) != EXPECTED_CNN_BACKBONES:
+        raise ValueError(
+            f"{name} allowed backbones must exactly match the approved backbones"
+        )
+    if any(type(backbone) is not str for backbone in allowed_backbones):
+        raise ValueError(f"{name} allowed backbones must contain strings")
+
+    compatibility = _validate_configuration_object(
+        entry["compatibility"],
+        REQUIRED_CNN_ARTIFACT_COMPATIBILITY_KEYS,
+        f"{name} compatibility",
+    )
+    if not _values_match_with_exact_types(
+        compatibility,
+        EXPECTED_CNN_ARTIFACT_COMPATIBILITY,
+    ):
+        raise ValueError(f"{name} compatibility does not match the CNN contract")
 
 
 # DASHBOARD
@@ -1851,17 +2078,28 @@ def _validate_dashboard_config(
         "Dashboard configuration",
     )
 
-    model_display_order = dashboard_config["model_display_order"]
-    model_display_order = _validate_list(
-        model_display_order,
-        "Dashboard model display order",
+    selector = _validate_configuration_object(
+        dashboard_config["model_selector"],
+        REQUIRED_DASHBOARD_SELECTOR_KEYS,
+        "Dashboard model selector",
     )
-    for model_key in model_display_order:
-        _validate_string(model_key, "Dashboard model display order value")
+    selector_model_keys = _validate_list(
+        selector["model_keys"],
+        "Dashboard model selector model keys",
+    )
+    for model_key in selector_model_keys:
+        _validate_string(model_key, "Dashboard model selector model key")
 
-    if tuple(model_display_order) != EXPECTED_MODEL_DISPLAY_ORDER:
+    if tuple(selector_model_keys) != EXPECTED_MODEL_DISPLAY_ORDER:
         raise ValueError(
-            "Dashboard model display order must exactly match the model allowlist"
+            "Dashboard model selector model keys must exactly match the model "
+            "allowlist"
+        )
+
+    if not _values_match_with_exact_types(selector, EXPECTED_DASHBOARD_SELECTOR):
+        raise ValueError(
+            "Dashboard model selector does not match the one-model selection "
+            "contract"
         )
 
     upload_extensions = dashboard_config["allowed_upload_extensions"]
@@ -1890,6 +2128,38 @@ def _validate_dashboard_config(
         _validate_boolean(
             dashboard_config[setting_key],
             f"Dashboard {setting_key.replace('_', ' ')}",
+        )
+
+    score_label = _validate_string(
+        dashboard_config["score_label"],
+        "Dashboard score label",
+    )
+    if score_label != EXPECTED_DASHBOARD_SCORE_LABEL:
+        raise ValueError(
+            "Dashboard score label must be the generic term "
+            f"{EXPECTED_DASHBOARD_SCORE_LABEL}"
+        )
+
+    model_details_fields = _validate_list(
+        dashboard_config["model_details_fields"],
+        "Dashboard model details fields",
+    )
+    for field in model_details_fields:
+        _validate_string(field, "Dashboard model details field")
+    if tuple(model_details_fields) != EXPECTED_MODEL_DETAILS_FIELDS:
+        raise ValueError(
+            "Dashboard model details fields must exactly match the required "
+            "details contract"
+        )
+
+    segmented_cell_requirement = _validate_string(
+        dashboard_config["segmented_cell_requirement"],
+        "Dashboard segmented cell requirement",
+    )
+    if segmented_cell_requirement != EXPECTED_SEGMENTED_CELL_REQUIREMENT:
+        raise ValueError(
+            "Dashboard segmented cell requirement must state that the upload is "
+            "one segmented blood-cell image"
         )
 
     disclaimer = dashboard_config["disclaimer"]

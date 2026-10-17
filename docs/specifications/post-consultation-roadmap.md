@@ -1,6 +1,6 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 1 contract migration in progress
+Status: Phase 1 contract migration complete; Phase 2 is next
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -48,8 +48,9 @@ Purpose: establish one consistent specification before adding new behavior.
 - [x] Encode the common 1,838-value classical baseline, model-specific scaling,
   model-specific grouped-CV searches, native decision boundaries, and score
   semantics.
-- [ ] Add configuration contracts for trusted classical and CNN artifact types,
-  the one-model dashboard selector, and feature/transform fingerprints.
+- [x] Add configuration contracts for trusted classical and CNN artifact types,
+  the one-model dashboard selector, and model-specific classical
+  feature-set/CNN-transform fingerprints.
 - [x] Add focused configuration tests for every completed migration slice.
 
 Run the full existing suite after every small slice to prove that preserved
@@ -59,10 +60,10 @@ Gate: documentation, configuration, validators, and tests agree on the new
 model keys and contracts. No legacy model is still accepted by executable
 configuration.
 
-Current gate status: **not yet met**. Model identity, leakage-grouping,
-preprocessing, classical feature/search, and native-score contracts are
-migrated, but artifact, fingerprint, and dashboard contracts still require a
-focused migration slice.
+Current gate status: **met**. Configuration, validators, tests, and
+documentation agree on the four approved model keys, trusted artifact routing,
+family-specific compatibility identities, and one-model dashboard behavior.
+Phase 2 dataset identity and leakage-safe partition work is next.
 
 ## Phase 2 — Establish dataset identity and leakage-safe partitions
 
@@ -275,7 +276,15 @@ training or feature extraction:
    scaling without PCA, the 7/30/21 grouped-fold search contracts, and each
    model family's native score type and decision boundary. Configuration
    validation and focused tests reject incorrect constituent dimensions,
-   feature order, search spaces, fold sources, scaling, PCA, and score fields.
+    feature order, search spaces, fold sources, scaling, PCA, and score fields;
+    and
+9. added an explicit trusted-local artifact registry: the three classical keys
+   route only to scikit-learn Pipeline joblib artifacts, while CNN routes only
+   to a PyTorch weights-only state dictionary with an allowlisted backbone.
+   The configuration rejects arbitrary loader metadata, cross-wired artifact
+   fields, and incompatible family-specific fingerprints; the dashboard
+   configuration locks one selected-model-only selector, generic `Model score`
+   wording, required detail fields, and no-fallback behavior.
 
 The verified implementation baseline before the preprocessing slice is commit
 `fcc3f9f`, whose full suite result was 1,201 passed and 1 skipped on
@@ -283,21 +292,19 @@ The verified implementation baseline before the preprocessing slice is commit
 `codex/phase1-preprocessing-contracts` measured 1,286 passed on 2026-10-16.
 The classical feature/search/score contract slice on
 `codex/phase1-classical-search-contracts` measured 1,346 passed on
-2026-10-17, and Ruff lint passed on the same validated working tree.
+2026-10-17, and Ruff lint passed on the same validated working tree. The
+artifact/dashboard contract slice began from merged parent `d91b6b8` and
+measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
+(user-verified).
 
-## Current next slice
+## Next phase
 
-Phase 1 remains active. The next reviewable slice is to encode trusted artifact,
-fingerprint, and dashboard-selection contracts in configuration, validation,
-and focused tests:
+Phase 1 is complete. Begin Phase 2 dataset identity and leakage-safe partition
+work:
 
-1. allowlist the trusted classical joblib-pipeline and CNN state-dictionary
-   artifact types;
-2. require feature, preprocessing, and transformation fingerprints needed to
-   reject incompatible artifacts; and
-3. encode the dashboard contract for selecting and loading exactly one model at
-   a time while presenting native model scores accurately.
+1. validate the official patient mappings and canonical patient IDs;
+2. compute SHA-256 duplicate relationships and merged `leakage_group_id`
+   components; and
+3. generate and test the fixed leakage-safe 70/15/15 partition assignment.
 
-This remains a contract-only slice. Do not implement artifact loading,
-single-image inference, dashboard UI behavior, artifact generation, or
-training.
+Keep raw data immutable and keep the held-out test partition sealed.

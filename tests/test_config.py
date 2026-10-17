@@ -2388,8 +2388,9 @@ def test_pipeline_config_has_no_global_decision_threshold(
 def test_pipeline_config_uses_generic_model_score_wording(
     valid_config: dict,
 ) -> None:
-    assert valid_config["dashboard"]["show_model_scores"] is True
-    assert "show_probabilities" not in valid_config["dashboard"]
+    assert valid_config["dashboard"]["score_label"] == "Model score"
+    assert "confidence" not in valid_config["dashboard"]["score_label"].casefold()
+    assert "probability" not in valid_config["dashboard"]["score_label"].casefold()
 
 
 @pytest.mark.parametrize("non_dictionary", [None, True, 1, "models", [], ()])
@@ -2573,6 +2574,79 @@ def test_validate_config_rejects_threshold_optimization(
 # ====================================
 # ARTIFACTS
 # ====================================
+def _expected_classical_artifact_compatibility(model_key: str) -> dict:
+    return {
+        "feature_schema_version": 1,
+        "feature_set_fingerprint_source": (
+            f"generated_features.{model_key}.feature_set_fingerprint"
+        ),
+        "preprocessing_fingerprint_sources": [
+            "image_preprocessing.shared",
+            "image_preprocessing.classical",
+        ],
+        "split_fingerprint_source": "generated_manifest.split_fingerprint",
+        "required_package_versions": [
+            "python",
+            "numpy",
+            "Pillow",
+            "opencv-python-headless",
+            "scikit-image",
+            "scikit-learn",
+            "joblib",
+        ],
+    }
+
+
+EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
+    "transform_fingerprint_sources": [
+        "image_preprocessing.shared",
+        "image_preprocessing.cnn",
+    ],
+    "split_fingerprint_source": "generated_manifest.split_fingerprint",
+    "required_package_versions": [
+        "python",
+        "numpy",
+        "Pillow",
+        "opencv-python-headless",
+        "torch",
+        "torchvision",
+    ],
+}
+EXPECTED_CLASSICAL_ARTIFACT_ENTRY = {
+    "model_family": "classical",
+    "artifact_type": "sklearn_pipeline_joblib",
+    "artifact_filename": "pipeline.joblib",
+    "framework": "scikit-learn",
+    "metadata_schema_version": 1,
+    "joblib_compression": 3,
+}
+EXPECTED_CNN_ARTIFACT_ENTRY = {
+    "model_family": "cnn",
+    "artifact_type": "pytorch_state_dict_weights_only",
+    "artifact_filename": "weights.pt",
+    "framework": "pytorch_torchvision",
+    "metadata_schema_version": 1,
+    "allowed_backbones": ["efficientnet_b0", "resnet50"],
+    "compatibility": EXPECTED_CNN_ARTIFACT_COMPATIBILITY,
+}
+
+
+def test_pipeline_config_declares_explicit_trusted_artifact_registry(
+    valid_config: dict,
+) -> None:
+    artifacts = valid_config["artifacts"]
+
+    assert set(artifacts["registry"]) == set(MODEL_KEYS)
+    assert artifacts["metadata_filename"] == "metadata.json"
+    assert artifacts["trusted_local_artifacts_only"] is True
+    for model_key in MODEL_KEYS[:-1]:
+        assert artifacts["registry"][model_key] == {
+            **EXPECTED_CLASSICAL_ARTIFACT_ENTRY,
+            "compatibility": _expected_classical_artifact_compatibility(model_key),
+        }
+    assert artifacts["registry"]["cnn"] == EXPECTED_CNN_ARTIFACT_ENTRY
+
+
 @pytest.mark.parametrize("non_dictionary", [None, True, 1, "artifacts", [], ()])
 def test_validate_config_requires_artifacts_dictionary(
     non_dictionary: object,
@@ -2604,10 +2678,7 @@ def test_validate_config_rejects_invalid_artifact_schema_version(
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize(
-    "setting_name",
-    ["pipeline_filename", "metadata_filename"],
-)
+@pytest.mark.parametrize("setting_name", ["metadata_filename"])
 @pytest.mark.parametrize(
     "invalid_value",
     [None, True, 1, []],
@@ -2624,81 +2695,161 @@ def test_validate_config_requires_artifact_filename_strings(
 
 
 @pytest.mark.parametrize(
-    ("setting_name", "unsafe_filename"),
+    "unsafe_filename",
     [
-        ("pipeline_filename", "../pipeline.joblib"),
-        ("pipeline_filename", "models/pipeline.joblib"),
-        ("pipeline_filename", r"models\pipeline.joblib"),
-        ("pipeline_filename", r"C:\models\pipeline.joblib"),
-        ("pipeline_filename", "CON.joblib"),
-        ("pipeline_filename", "pipeline.joblib."),
-        ("metadata_filename", "../metadata.json"),
-        ("metadata_filename", "models/metadata.json"),
-        ("metadata_filename", r"models\metadata.json"),
-        ("metadata_filename", r"C:\models\metadata.json"),
-        ("metadata_filename", "CON.json"),
-        ("metadata_filename", "metadata.json."),
+        "../metadata.json",
+        "models/metadata.json",
+        r"models\metadata.json",
+        r"C:\models\metadata.json",
+        "CON.json",
+        "metadata.json.",
     ],
 )
 def test_validate_config_rejects_unsafe_artifact_filenames(
-    setting_name: str,
     unsafe_filename: str,
     valid_config: dict,
 ) -> None:
-    valid_config["artifacts"][setting_name] = unsafe_filename
+    valid_config["artifacts"]["metadata_filename"] = unsafe_filename
 
     with pytest.raises(ValueError, match="safe basename"):
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize(
-    ("setting_name", "invalid_filename", "expected_suffix"),
-    [
-        ("pipeline_filename", ".joblib", ".joblib"),
-        ("pipeline_filename", "pipeline.json", ".joblib"),
-        ("metadata_filename", ".json", ".json"),
-        ("metadata_filename", "metadata.joblib", ".json"),
-    ],
-)
+@pytest.mark.parametrize("invalid_filename", [".json", "metadata.joblib"])
 def test_validate_config_requires_artifact_filename_suffixes(
-    setting_name: str,
     invalid_filename: str,
-    expected_suffix: str,
     valid_config: dict,
 ) -> None:
-    valid_config["artifacts"][setting_name] = invalid_filename
+    valid_config["artifacts"]["metadata_filename"] = invalid_filename
 
-    with pytest.raises(ValueError, match=expected_suffix):
+    with pytest.raises(ValueError, match=r"\.json"):
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize("invalid_value", [None, True, "3", -1, 11, [], {}])
-def test_validate_config_rejects_invalid_joblib_compression(
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "registry", [], ()])
+def test_validate_config_requires_artifact_registry_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_registry_keys",
+    [
+        MODEL_KEYS[:-1],
+        (*MODEL_KEYS, "logistic_regression"),
+    ],
+)
+def test_validate_config_requires_exact_artifact_registry_keys(
+    invalid_registry_keys: tuple[str, ...],
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"] = {
+        model_key: EXPECTED_CLASSICAL_ARTIFACT_ENTRY
+        for model_key in invalid_registry_keys
+    }
+
+    with pytest.raises(ValueError, match="artifact registry allowlist"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "artifact", [], ()])
+def test_validate_config_requires_artifact_entries_to_be_dictionaries(
+    model_key: str,
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"][model_key] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS[:-1])
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value", "error_match"),
+    [
+        ("model_family", "cnn", "model family"),
+        ("artifact_type", "pytorch_state_dict_weights_only", "artifact type"),
+        ("artifact_filename", "weights.pt", "artifact filename"),
+        ("framework", "pytorch_torchvision", "framework"),
+    ],
+)
+def test_validate_config_rejects_cross_wired_classical_artifact_settings(
+    model_key: str,
+    setting_name: str,
+    invalid_value: str,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"][model_key][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value", "error_match"),
+    [
+        ("model_family", "classical", "model family"),
+        ("artifact_type", "sklearn_pipeline_joblib", "artifact type"),
+        ("artifact_filename", "pipeline.joblib", "artifact filename"),
+        ("framework", "scikit-learn", "framework"),
+    ],
+)
+def test_validate_config_rejects_cross_wired_cnn_artifact_settings(
+    setting_name: str,
+    invalid_value: str,
+    error_match: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"]["cnn"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("invalid_value", [None, True, "1", 0, 2, [], {}])
+def test_validate_config_requires_supported_metadata_schema_version(
+    model_key: str,
     invalid_value: object,
     valid_config: dict,
 ) -> None:
-    valid_config["artifacts"]["joblib_compression"] = invalid_value
+    valid_config["artifacts"]["registry"][model_key][
+        "metadata_schema_version"
+    ] = invalid_value
+
+    with pytest.raises(ValueError, match="metadata schema version"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS[:-1])
+@pytest.mark.parametrize("invalid_value", [None, True, "3", -1, 10, [], {}])
+def test_validate_config_rejects_invalid_joblib_compression(
+    model_key: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"][model_key][
+        "joblib_compression"
+    ] = invalid_value
 
     with pytest.raises(ValueError, match="compression"):
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize(
-    "setting_name",
-    [
-        "record_package_versions",
-        "record_feature_fingerprint",
-        "record_split_fingerprint",
-        "trusted_local_artifacts_only",
-    ],
-)
 @pytest.mark.parametrize("non_boolean", ["True", None, 0, 1, [], (), {}])
-def test_validate_config_requires_boolean_artifact_switches(
-    setting_name: str,
+def test_validate_config_requires_boolean_trusted_local_artifacts_only(
     non_boolean: object,
     valid_config: dict,
 ) -> None:
-    valid_config["artifacts"][setting_name] = non_boolean
+    valid_config["artifacts"]["trusted_local_artifacts_only"] = non_boolean
 
     with pytest.raises(ValueError, match="boolean"):
         validate_config(valid_config)
@@ -2713,9 +2864,207 @@ def test_validate_config_requires_trusted_local_artifacts_only(
         validate_config(valid_config)
 
 
+@pytest.mark.parametrize("model_key", MODEL_KEYS)
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "compatibility", [], ()])
+def test_validate_config_requires_artifact_compatibility_dictionary(
+    model_key: str,
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"][model_key][
+        "compatibility"
+    ] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("model_key", MODEL_KEYS[:-1])
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("feature_schema_version", True),
+        ("feature_schema_version", 1.0),
+        ("feature_set_fingerprint_source", "features"),
+        (
+            "preprocessing_fingerprint_sources",
+            ["image_preprocessing.shared", "image_preprocessing.cnn"],
+        ),
+        ("split_fingerprint_source", "data.split"),
+        ("required_package_versions", ["python", "torch", "torchvision"]),
+    ],
+)
+def test_validate_config_rejects_incompatible_classical_fingerprint_settings(
+    model_key: str,
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    compatibility = valid_config["artifacts"]["registry"][model_key][
+        "compatibility"
+    ]
+    compatibility[setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="compatibility"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("model_key", "cross_wired_model_key"),
+    [
+        ("gaussian_naive_bayes", "random_forest"),
+        ("random_forest", "svm"),
+        ("svm", "gaussian_naive_bayes"),
+    ],
+)
+def test_validate_config_rejects_cross_wired_classical_feature_fingerprint_source(
+    model_key: str,
+    cross_wired_model_key: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"][model_key]["compatibility"][
+        "feature_set_fingerprint_source"
+    ] = f"generated_features.{cross_wired_model_key}.feature_set_fingerprint"
+
+    with pytest.raises(ValueError, match="compatibility"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("transform_fingerprint_sources", ["features"]),
+        ("split_fingerprint_source", "data.split"),
+        ("required_package_versions", ["python", "scikit-learn", "joblib"]),
+    ],
+)
+def test_validate_config_rejects_incompatible_cnn_fingerprint_settings(
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    compatibility = valid_config["artifacts"]["registry"]["cnn"][
+        "compatibility"
+    ]
+    compatibility[setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="compatibility"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_classical_fingerprint_key_for_cnn(
+    valid_config: dict,
+) -> None:
+    compatibility = valid_config["artifacts"]["registry"]["cnn"][
+        "compatibility"
+    ]
+    compatibility["feature_set_fingerprint_source"] = 123
+
+    with pytest.raises(
+        ValueError,
+        match="unknown key.*feature_set_fingerprint_source",
+    ):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_cnn_transform_key_for_classical_model(
+    valid_config: dict,
+) -> None:
+    compatibility = valid_config["artifacts"]["registry"][
+        "gaussian_naive_bayes"
+    ]["compatibility"]
+    compatibility["transform_fingerprint_sources"] = [
+        "image_preprocessing.shared",
+        "image_preprocessing.cnn",
+    ]
+
+    with pytest.raises(
+        ValueError,
+        match="unknown key.*transform_fingerprint_sources",
+    ):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_backbones",
+    [
+        ["resnet50", "efficientnet_b0"],
+        ["efficientnet_b0"],
+        ["efficientnet_b0", "resnet50", "custom_backbone"],
+        ["efficientnet_b0", "efficientnet_b0"],
+        ["efficientnet_b0", True],
+    ],
+)
+def test_validate_config_requires_exact_allowlisted_cnn_backbones(
+    invalid_backbones: list[object],
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"]["cnn"][
+        "allowed_backbones"
+    ] = invalid_backbones
+
+    with pytest.raises(ValueError, match="allowed backbones"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("model_key", "forbidden_key", "forbidden_value"),
+    [
+        ("cnn", "python_import", "malaria_detection.models.CNN"),
+        ("cnn", "loader", "load_model"),
+        ("gaussian_naive_bayes", "callable", "joblib.load"),
+    ],
+)
+def test_validate_config_rejects_executable_artifact_loader_settings(
+    model_key: str,
+    forbidden_key: str,
+    forbidden_value: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"][model_key][forbidden_key] = (
+        forbidden_value
+    )
+
+    with pytest.raises(ValueError, match=rf"unknown key.*{forbidden_key}"):
+        validate_config(valid_config)
+
+
 # ====================================
 # DASHBOARD
 # ====================================
+EXPECTED_DASHBOARD_SELECTOR = {
+    "selection_mode": "single",
+    "model_keys": list(MODEL_KEYS),
+    "load_behavior": "selected_model_only",
+    "selection_change_behavior": "rerun_selected_model_only",
+    "failure_behavior": "show_selected_model_error",
+}
+EXPECTED_MODEL_DETAILS_FIELDS = [
+    "score_type",
+    "decision_boundary",
+    "validation_recall",
+    "validation_f1",
+    "final_test_recall",
+    "final_test_f1",
+    "inference_latency",
+    "configuration_identity",
+    "uncalibrated_score_explanation",
+]
+
+
+def test_pipeline_config_declares_one_selected_model_dashboard_contract(
+    valid_config: dict,
+) -> None:
+    dashboard = valid_config["dashboard"]
+
+    assert dashboard["model_selector"] == EXPECTED_DASHBOARD_SELECTOR
+    assert dashboard["score_label"] == "Model score"
+    assert dashboard["model_details_fields"] == EXPECTED_MODEL_DETAILS_FIELDS
+    assert dashboard["segmented_cell_requirement"] == (
+        "Upload one segmented blood-cell image."
+    )
+
+
 @pytest.mark.parametrize("non_dictionary", [None, True, 1, "dashboard", [], ()])
 def test_validate_config_requires_dashboard_dictionary(
     non_dictionary: object,
@@ -2727,12 +3076,23 @@ def test_validate_config_requires_dashboard_dictionary(
         validate_config(valid_config)
 
 
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "selector", [], ()])
+def test_validate_config_requires_dashboard_model_selector_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["model_selector"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
 @pytest.mark.parametrize("non_list", [None, True, 1, "models", (), {}])
-def test_validate_config_requires_dashboard_model_order_list(
+def test_validate_config_requires_dashboard_selector_model_key_list(
     non_list: object,
     valid_config: dict,
 ) -> None:
-    valid_config["dashboard"]["model_display_order"] = non_list
+    valid_config["dashboard"]["model_selector"]["model_keys"] = non_list
 
     with pytest.raises(ValueError, match="list"):
         validate_config(valid_config)
@@ -2751,9 +3111,68 @@ def test_validate_config_requires_exact_dashboard_model_order(
     invalid_order: list[str],
     valid_config: dict,
 ) -> None:
-    valid_config["dashboard"]["model_display_order"] = invalid_order
+    valid_config["dashboard"]["model_selector"]["model_keys"] = invalid_order
 
     with pytest.raises(ValueError, match="model allowlist"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("selection_mode", "multiple"),
+        ("load_behavior", "all_models"),
+        ("selection_change_behavior", "rerun_all_models"),
+        ("failure_behavior", "fallback_to_next_model"),
+    ],
+)
+def test_validate_config_rejects_dashboard_multi_model_and_fallback_behaviors(
+    setting_name: str,
+    invalid_value: str,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["model_selector"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="selector"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("score_label", "Confidence"),
+        ("score_label", "Diagnostic probability"),
+        ("score_label", "Probability"),
+        ("segmented_cell_requirement", "Upload an image."),
+    ],
+)
+def test_validate_config_requires_safe_dashboard_result_wording(
+    setting_name: str,
+    invalid_value: str,
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="Model score|segmented"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    "invalid_fields",
+    [
+        EXPECTED_MODEL_DETAILS_FIELDS[:-1],
+        list(reversed(EXPECTED_MODEL_DETAILS_FIELDS)),
+        [*EXPECTED_MODEL_DETAILS_FIELDS, "artifact_path"],
+        [*EXPECTED_MODEL_DETAILS_FIELDS, EXPECTED_MODEL_DETAILS_FIELDS[-1]],
+    ],
+)
+def test_validate_config_requires_exact_expandable_model_detail_fields(
+    invalid_fields: list[str],
+    valid_config: dict,
+) -> None:
+    valid_config["dashboard"]["model_details_fields"] = invalid_fields
+
+    with pytest.raises(ValueError, match="details"):
         validate_config(valid_config)
 
 
@@ -2809,10 +3228,7 @@ def test_validate_config_requires_positive_upload_size_limit(
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize(
-    "setting_name",
-    ["show_model_scores", "show_model_metrics", "show_inference_latency"],
-)
+@pytest.mark.parametrize("setting_name", ["show_model_metrics", "show_inference_latency"])
 @pytest.mark.parametrize("non_boolean", ["True", None, 0, 1, [], (), {}])
 def test_validate_config_requires_boolean_dashboard_display_switches(
     setting_name: str,
@@ -2924,7 +3340,19 @@ def test_validate_config_requires_every_top_level_key(
         (("models", "gaussian_naive_bayes", "score"), "type"),
         (("models", "gaussian_naive_bayes"), "display_name"),
         (("evaluation",), "final_test_evaluation_runs"),
-        (("artifacts",), "pipeline_filename"),
+        (("artifacts",), "registry"),
+        (("artifacts", "registry", "gaussian_naive_bayes"), "compatibility"),
+        (
+            (
+                "artifacts",
+                "registry",
+                "gaussian_naive_bayes",
+                "compatibility",
+            ),
+            "feature_set_fingerprint_source",
+        ),
+        (("dashboard",), "model_selector"),
+        (("dashboard", "model_selector"), "load_behavior"),
         (("dashboard",), "disclaimer"),
     ],
 )
@@ -2985,7 +3413,11 @@ def test_validate_config_rejects_non_object_top_level_json(
         ("models", "gaussian_naive_bayes", "score"),
         ("evaluation",),
         ("artifacts",),
+        ("artifacts", "registry"),
+        ("artifacts", "registry", "gaussian_naive_bayes"),
+        ("artifacts", "registry", "gaussian_naive_bayes", "compatibility"),
         ("dashboard",),
+        ("dashboard", "model_selector"),
     ],
 )
 @pytest.mark.parametrize(
@@ -3058,7 +3490,11 @@ def test_validate_config_checks_list_types_before_using_values(
         ("models", "gaussian_naive_bayes", "score"),
         ("evaluation",),
         ("artifacts",),
+        ("artifacts", "registry"),
+        ("artifacts", "registry", "gaussian_naive_bayes"),
+        ("artifacts", "registry", "gaussian_naive_bayes", "compatibility"),
         ("dashboard",),
+        ("dashboard", "model_selector"),
     ],
 )
 def test_validate_config_rejects_unknown_non_model_keys(

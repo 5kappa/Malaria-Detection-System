@@ -26,8 +26,8 @@
 - [x] Replace the single legacy preprocessing contract with separate classical and CNN contracts.
 - [x] Encode the locked 1,838-value classical baseline, model-specific scaling, and model-specific search procedures.
 - [x] Encode native score and decision-boundary semantics.
-- [ ] Encode trusted classical/CNN artifact types, feature/transform fingerprints, and the one-model dashboard contract.
-- [ ] Run the full suite and confirm the Phase 1 migration gate in `docs/specifications/post-consultation-roadmap.md` is complete.
+- [x] Encode trusted classical/CNN artifact types, feature/transform fingerprints, and the one-model dashboard contract.
+- [x] Run the full suite and confirm the Phase 1 migration gate in `docs/specifications/post-consultation-roadmap.md` is complete.
 
 ## Phase 2 — Dataset audit and manifest
 

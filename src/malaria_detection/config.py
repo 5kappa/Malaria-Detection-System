@@ -533,12 +533,27 @@ EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     "feature_set_fingerprint_source": "features",
     "preprocessing_fingerprint_source": "image_preprocessing.classical",
     "split_fingerprint_source": "data.split",
-    "required_package_versions": ["python", "scikit-learn", "joblib"],
+    "required_package_versions": [
+        "python",
+        "numpy",
+        "Pillow",
+        "opencv-python-headless",
+        "scikit-image",
+        "scikit-learn",
+        "joblib",
+    ],
 }
 EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
     "transform_fingerprint_source": "image_preprocessing.cnn",
     "split_fingerprint_source": "data.split",
-    "required_package_versions": ["python", "torch", "torchvision"],
+    "required_package_versions": [
+        "python",
+        "numpy",
+        "Pillow",
+        "opencv-python-headless",
+        "torch",
+        "torchvision",
+    ],
 }
 REQUIRED_ARTIFACT_KEYS = frozenset(
     {

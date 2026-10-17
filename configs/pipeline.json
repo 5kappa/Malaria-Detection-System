@@ -370,6 +370,10 @@
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",
+            "numpy",
+            "Pillow",
+            "opencv-python-headless",
+            "scikit-image",
             "scikit-learn",
             "joblib"
           ]
@@ -389,6 +393,10 @@
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",
+            "numpy",
+            "Pillow",
+            "opencv-python-headless",
+            "scikit-image",
             "scikit-learn",
             "joblib"
           ]
@@ -408,6 +416,10 @@
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",
+            "numpy",
+            "Pillow",
+            "opencv-python-headless",
+            "scikit-image",
             "scikit-learn",
             "joblib"
           ]
@@ -428,6 +440,9 @@
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",
+            "numpy",
+            "Pillow",
+            "opencv-python-headless",
             "torch",
             "torchvision"
           ]

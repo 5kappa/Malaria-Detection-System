@@ -4,7 +4,7 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation Phase 1 contract migration is in progress. Model identity, leakage-safe outer splits, five-fold leakage-component-grouped classical cross-validation, separate classical and CNN preprocessing, the classical baseline feature/scaling/search procedures, native-score semantics, and their configuration tests have been migrated. The next slice encodes trusted artifact types, compatibility fingerprints, and the one-model dashboard selector. Do not resume Phase 2 manifest generation until the Phase 1 migration gate is complete.
+The post-consultation Phase 1 contract migration is complete. Configuration and validation now cover the four-model identity allowlist, leakage-safe grouping, separate preprocessing, classical feature/search and native-score semantics, trusted artifact routing, compatibility fingerprints, and a one-model dashboard selector. The next implementation phase is dataset identity and leakage-safe partition work; do not access held-out test data while establishing that foundation.
 
 ## Dataset
 

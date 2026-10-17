@@ -8,35 +8,35 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase1-classical-search-contracts`.
-- Verified implementation baseline before the current slice: `ef07fe2`, whose
-  preprocessing-contract suite measured 1,286 passed on 2026-10-16.
-- Latest measured full suite: 1,346 passed on 2026-10-17. Ruff lint passed on
-  the same validated working tree.
-- The post-consultation Phase 1 contract migration is still in progress.
+- Active branch: `codex/phase1-artifact-dashboard-contracts`.
+- Verified implementation baseline before the current slice: `d91b6b8`, the
+  merged parent commit for PR #7.
+- Latest measured full suite: 1,502 passed and 1 skipped on 2026-10-17. Ruff
+  lint passed on the same branch (user-verified); `ruff format --check` was
+  not run.
+- The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
   `leakage_group_id`, separate classical and CNN preprocessing contracts,
   the 1,838-value classical feature contract, model-specific scaling and
   grouped-fold searches, native score semantics, tracked shared specifications,
   and commit-based access to the pre-consultation baseline at `72f4d56`.
-- Remaining Phase 1 contracts cover trusted artifact types, compatibility
-  fingerprints, and the one-model dashboard selector.
+- The completed artifact/dashboard slice allowlists trusted local scikit-learn
+  Pipeline joblib artifacts and PyTorch weights-only CNN artifacts, requires
+  family-specific compatibility identities, and locks one-model dashboard
+  selection without fallback or ensemble behavior.
 
 ## Immediate next slice
 
-Encode trusted artifact, compatibility-fingerprint, and dashboard-selection
-contracts in configuration, validation, and focused tests:
+Begin Phase 2 dataset identity and leakage-safe partition work:
 
-1. allowlist the classical joblib-pipeline and CNN state-dictionary artifact
-   types;
-2. require feature, preprocessing, and transformation fingerprints for
-   compatibility checks; and
-3. require the dashboard to select and load exactly one model at a time and to
-   describe its native score without treating every score as a probability.
+1. validate the official patient-to-cell mappings and canonical patient IDs;
+2. derive SHA-256 duplicate groups and merged `leakage_group_id` components;
+3. produce the fixed 70/15/15 partition assignment without opening held-out
+   test data.
 
-This is a contract-only slice. Do not implement artifact loading, single-image
-inference, dashboard UI behavior, artifact generation, or training.
+Keep raw data read-only and record the manifest and split fingerprints needed
+for reproducibility.
 
 ## Workstation setup
 

@@ -2,7 +2,7 @@
 
 Status: Experimental plan finalized; conditional implementation details deferred  
 Decision date: 2026-10-08  
-Last updated: 2026-10-13
+Last updated: 2026-10-17
 
 ## Purpose and authority
 
@@ -556,12 +556,13 @@ implementation work.
 ## Required repository migration
 
 The active documentation, model identity/leakage, preprocessing, classical
-feature/search, and native-score contracts have been migrated.
-`docs/specifications/post-consultation-roadmap.md` owns the remaining progress
-and gate. Before model implementation begins, migrate the remaining trusted
-artifact-type, compatibility-fingerprint, and one-model dashboard assumptions
-consistently through configuration, validators, tests, metadata, and UI
-contracts.
+feature/search, native-score, trusted-artifact, compatibility-fingerprint, and
+one-model dashboard contracts have been migrated. The artifact registry limits
+metadata to predefined behavior: classical artifacts identify the locked
+feature/preprocessing/split/package identities, while CNN artifacts identify
+the deterministic transform, split/package identities, and an allowlisted
+backbone. `docs/specifications/post-consultation-roadmap.md` records the
+completed Phase 1 gate and owns Phase 2 progress.
 
-Until that gate is completed, remaining executable legacy assumptions must not
-be treated as current modeling authority.
+The next work is dataset identity and leakage-safe partitions. No legacy
+executable assumption may be treated as current modeling authority.

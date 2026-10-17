@@ -353,30 +353,120 @@
   },
   "artifacts": {
     "schema_version": 1,
-    "pipeline_filename": "pipeline.joblib",
     "metadata_filename": "metadata.json",
-    "joblib_compression": 3,
-    "record_package_versions": true,
-    "record_feature_fingerprint": true,
-    "record_split_fingerprint": true,
-    "trusted_local_artifacts_only": true
+    "trusted_local_artifacts_only": true,
+    "registry": {
+      "gaussian_naive_bayes": {
+        "model_family": "classical",
+        "artifact_type": "sklearn_pipeline_joblib",
+        "artifact_filename": "pipeline.joblib",
+        "framework": "scikit-learn",
+        "metadata_schema_version": 1,
+        "joblib_compression": 3,
+        "compatibility": {
+          "feature_schema_version": 1,
+          "feature_set_fingerprint_source": "features",
+          "preprocessing_fingerprint_source": "image_preprocessing.classical",
+          "split_fingerprint_source": "data.split",
+          "required_package_versions": [
+            "python",
+            "scikit-learn",
+            "joblib"
+          ]
+        }
+      },
+      "random_forest": {
+        "model_family": "classical",
+        "artifact_type": "sklearn_pipeline_joblib",
+        "artifact_filename": "pipeline.joblib",
+        "framework": "scikit-learn",
+        "metadata_schema_version": 1,
+        "joblib_compression": 3,
+        "compatibility": {
+          "feature_schema_version": 1,
+          "feature_set_fingerprint_source": "features",
+          "preprocessing_fingerprint_source": "image_preprocessing.classical",
+          "split_fingerprint_source": "data.split",
+          "required_package_versions": [
+            "python",
+            "scikit-learn",
+            "joblib"
+          ]
+        }
+      },
+      "svm": {
+        "model_family": "classical",
+        "artifact_type": "sklearn_pipeline_joblib",
+        "artifact_filename": "pipeline.joblib",
+        "framework": "scikit-learn",
+        "metadata_schema_version": 1,
+        "joblib_compression": 3,
+        "compatibility": {
+          "feature_schema_version": 1,
+          "feature_set_fingerprint_source": "features",
+          "preprocessing_fingerprint_source": "image_preprocessing.classical",
+          "split_fingerprint_source": "data.split",
+          "required_package_versions": [
+            "python",
+            "scikit-learn",
+            "joblib"
+          ]
+        }
+      },
+      "cnn": {
+        "model_family": "cnn",
+        "artifact_type": "pytorch_state_dict_weights_only",
+        "artifact_filename": "weights.pt",
+        "framework": "pytorch_torchvision",
+        "metadata_schema_version": 1,
+        "allowed_backbones": [
+          "efficientnet_b0",
+          "resnet50"
+        ],
+        "compatibility": {
+          "transform_fingerprint_source": "image_preprocessing.cnn",
+          "split_fingerprint_source": "data.split",
+          "required_package_versions": [
+            "python",
+            "torch",
+            "torchvision"
+          ]
+        }
+      }
+    }
   },
   "dashboard": {
-    "model_display_order": [
-      "gaussian_naive_bayes",
-      "random_forest",
-      "svm",
-      "cnn"
-    ],
+    "model_selector": {
+      "selection_mode": "single",
+      "model_keys": [
+        "gaussian_naive_bayes",
+        "random_forest",
+        "svm",
+        "cnn"
+      ],
+      "load_behavior": "selected_model_only",
+      "selection_change_behavior": "rerun_selected_model_only",
+      "failure_behavior": "show_selected_model_error"
+    },
     "allowed_upload_extensions": [
       "png",
       "jpg",
       "jpeg"
     ],
     "maximum_upload_size_mb": 10,
-    "show_model_scores": true,
     "show_model_metrics": true,
     "show_inference_latency": true,
+    "score_label": "Model score",
+    "model_details_fields": [
+      "score_type",
+      "decision_boundary",
+      "evaluation_recall",
+      "evaluation_f1",
+      "inference_latency",
+      "configuration_identity",
+      "uncalibrated_score_explanation"
+    ],
+    "segmented_cell_requirement": "Upload one segmented blood-cell image.",
     "disclaimer": "For educational and research use only. This prediction is not a medical diagnosis."
   }
 }

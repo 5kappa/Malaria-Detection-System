@@ -2549,6 +2549,15 @@ def test_validate_config_requires_boolean_evaluation_switches(
         validate_config(valid_config)
 
 
+def test_validate_config_rejects_threshold_optimization(
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"]["optimize_threshold_on_validation"] = True
+
+    with pytest.raises(ValueError, match="Threshold optimization.*false"):
+        validate_config(valid_config)
+
+
 # ====================================
 # ARTIFACTS
 # ====================================

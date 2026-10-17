@@ -1754,6 +1754,9 @@ def _validate_evaluation_config(evaluation_config: object) -> None:
             f"Evaluation {setting_key.replace('_', ' ')}",
         )
 
+    if evaluation_config["optimize_threshold_on_validation"] is not False:
+        raise ValueError("Threshold optimization on validation must be false")
+
 
 # ARTIFACTS
 def _validate_safe_artifact_filename(

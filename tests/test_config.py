@@ -2987,8 +2987,10 @@ EXPECTED_DASHBOARD_SELECTOR = {
 EXPECTED_MODEL_DETAILS_FIELDS = [
     "score_type",
     "decision_boundary",
-    "evaluation_recall",
-    "evaluation_f1",
+    "validation_recall",
+    "validation_f1",
+    "final_test_recall",
+    "final_test_f1",
     "inference_latency",
     "configuration_identity",
     "uncalibrated_score_explanation",

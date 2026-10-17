@@ -295,7 +295,7 @@ Minimum metadata fields:
 ```json
 {
   "schema_version": 1,
-  "artifact_type": "sklearn_pipeline",
+  "artifact_type": "sklearn_pipeline_joblib",
   "model_key": "svm",
   "display_name": "Support Vector Machine",
   "classes": ["Uninfected", "Parasitized"],

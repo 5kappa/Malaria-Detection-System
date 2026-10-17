@@ -9,7 +9,8 @@ tracked specifications; phase history and gates belong in the roadmap.
 ## Current position
 
 - Active branch: `codex/phase1-classical-search-contracts`.
-- Verified implementation baseline before the current slice: `fcc3f9f`.
+- Verified implementation baseline before the current slice: `ef07fe2`, whose
+  preprocessing-contract suite measured 1,286 passed on 2026-10-16.
 - Latest measured full suite: 1,344 passed on 2026-10-17. Ruff lint passed on
   the same validated working tree.
 - The post-consultation Phase 1 contract migration is still in progress.

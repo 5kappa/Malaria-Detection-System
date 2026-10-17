@@ -282,9 +282,8 @@ The verified implementation baseline before the preprocessing slice is commit
 2026-10-13. The preprocessing-contract slice on
 `codex/phase1-preprocessing-contracts` measured 1,286 passed on 2026-10-16.
 The classical feature/search/score contract slice on
-`codex/phase1-classical-search-contracts` measured 1,314 passed on
-2026-10-17. Ruff was not installed in the project environment, so no lint-pass
-claim is recorded for this slice.
+`codex/phase1-classical-search-contracts` measured 1,344 passed on
+2026-10-17, and Ruff lint passed on the same validated working tree.
 
 ## Current next slice
 

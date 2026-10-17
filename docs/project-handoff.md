@@ -10,8 +10,8 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 - Active branch: `codex/phase1-classical-search-contracts`.
 - Verified implementation baseline before the current slice: `fcc3f9f`.
-- Latest measured full suite: 1,314 passed on 2026-10-17. Ruff was not
-  installed in the project environment, so lint was not run successfully.
+- Latest measured full suite: 1,344 passed on 2026-10-17. Ruff lint passed on
+  the same validated working tree.
 - The post-consultation Phase 1 contract migration is still in progress.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged

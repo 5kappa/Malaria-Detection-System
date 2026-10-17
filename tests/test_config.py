@@ -2577,7 +2577,10 @@ def test_validate_config_rejects_threshold_optimization(
 EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     "feature_schema_version": 1,
     "feature_set_fingerprint_source": "features",
-    "preprocessing_fingerprint_source": "image_preprocessing.classical",
+    "preprocessing_fingerprint_sources": [
+        "image_preprocessing.shared",
+        "image_preprocessing.classical",
+    ],
     "split_fingerprint_source": "data.split",
     "required_package_versions": [
         "python",
@@ -2590,7 +2593,10 @@ EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     ],
 }
 EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
-    "transform_fingerprint_source": "image_preprocessing.cnn",
+    "transform_fingerprint_sources": [
+        "image_preprocessing.shared",
+        "image_preprocessing.cnn",
+    ],
     "split_fingerprint_source": "data.split",
     "required_package_versions": [
         "python",
@@ -2873,7 +2879,10 @@ def test_validate_config_requires_artifact_compatibility_dictionary(
         ("feature_schema_version", True),
         ("feature_schema_version", 1.0),
         ("feature_set_fingerprint_source", "image_preprocessing.cnn"),
-        ("preprocessing_fingerprint_source", "image_preprocessing.cnn"),
+        (
+            "preprocessing_fingerprint_sources",
+            ["image_preprocessing.shared", "image_preprocessing.cnn"],
+        ),
         ("split_fingerprint_source", "data.manifest"),
         ("required_package_versions", ["python", "torch", "torchvision"]),
     ],
@@ -2896,7 +2905,7 @@ def test_validate_config_rejects_incompatible_classical_fingerprint_settings(
 @pytest.mark.parametrize(
     ("setting_name", "invalid_value"),
     [
-        ("transform_fingerprint_source", "features"),
+        ("transform_fingerprint_sources", ["features"]),
         ("split_fingerprint_source", "data.manifest"),
         ("required_package_versions", ["python", "scikit-learn", "joblib"]),
     ],
@@ -2936,11 +2945,14 @@ def test_validate_config_rejects_cnn_transform_key_for_classical_model(
     compatibility = valid_config["artifacts"]["registry"][
         "gaussian_naive_bayes"
     ]["compatibility"]
-    compatibility["transform_fingerprint_source"] = "image_preprocessing.cnn"
+    compatibility["transform_fingerprint_sources"] = [
+        "image_preprocessing.shared",
+        "image_preprocessing.cnn",
+    ]
 
     with pytest.raises(
         ValueError,
-        match="unknown key.*transform_fingerprint_source",
+        match="unknown key.*transform_fingerprint_sources",
     ):
         validate_config(valid_config)
 

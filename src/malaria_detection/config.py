@@ -531,7 +531,10 @@ EXPECTED_CNN_BACKBONES = ("efficientnet_b0", "resnet50")
 EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     "feature_schema_version": SUPPORTED_FEATURE_SCHEMA_VERSION,
     "feature_set_fingerprint_source": "features",
-    "preprocessing_fingerprint_source": "image_preprocessing.classical",
+    "preprocessing_fingerprint_sources": [
+        "image_preprocessing.shared",
+        "image_preprocessing.classical",
+    ],
     "split_fingerprint_source": "data.split",
     "required_package_versions": [
         "python",
@@ -544,7 +547,10 @@ EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     ],
 }
 EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
-    "transform_fingerprint_source": "image_preprocessing.cnn",
+    "transform_fingerprint_sources": [
+        "image_preprocessing.shared",
+        "image_preprocessing.cnn",
+    ],
     "split_fingerprint_source": "data.split",
     "required_package_versions": [
         "python",

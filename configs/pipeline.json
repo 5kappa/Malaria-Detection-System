@@ -366,7 +366,10 @@
         "compatibility": {
           "feature_schema_version": 1,
           "feature_set_fingerprint_source": "features",
-          "preprocessing_fingerprint_source": "image_preprocessing.classical",
+          "preprocessing_fingerprint_sources": [
+            "image_preprocessing.shared",
+            "image_preprocessing.classical"
+          ],
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",
@@ -389,7 +392,10 @@
         "compatibility": {
           "feature_schema_version": 1,
           "feature_set_fingerprint_source": "features",
-          "preprocessing_fingerprint_source": "image_preprocessing.classical",
+          "preprocessing_fingerprint_sources": [
+            "image_preprocessing.shared",
+            "image_preprocessing.classical"
+          ],
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",
@@ -412,7 +418,10 @@
         "compatibility": {
           "feature_schema_version": 1,
           "feature_set_fingerprint_source": "features",
-          "preprocessing_fingerprint_source": "image_preprocessing.classical",
+          "preprocessing_fingerprint_sources": [
+            "image_preprocessing.shared",
+            "image_preprocessing.classical"
+          ],
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",
@@ -436,7 +445,10 @@
           "resnet50"
         ],
         "compatibility": {
-          "transform_fingerprint_source": "image_preprocessing.cnn",
+          "transform_fingerprint_sources": [
+            "image_preprocessing.shared",
+            "image_preprocessing.cnn"
+          ],
           "split_fingerprint_source": "data.split",
           "required_package_versions": [
             "python",

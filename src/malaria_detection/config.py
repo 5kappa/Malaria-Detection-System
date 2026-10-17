@@ -5,7 +5,6 @@ from math import isclose, isfinite
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, TypeAlias, cast
 
-
 ConfigObject: TypeAlias = dict[str, Any]
 Number: TypeAlias = int | float
 
@@ -205,6 +204,20 @@ EXPECTED_FEATURE_ORDER = (
     "lbp_histogram",
     "hsv_histogram",
 )
+EXPECTED_HOG_OUTPUT_VALUES = 1764
+EXPECTED_LBP_OUTPUT_VALUES = 26
+EXPECTED_HSV_OUTPUT_VALUES = 48
+EXPECTED_HOG_ORIENTATIONS = 9
+EXPECTED_HOG_PIXELS_PER_CELL = (8, 8)
+EXPECTED_HOG_CELLS_PER_BLOCK = (2, 2)
+EXPECTED_LBP_RADIUS = 3
+EXPECTED_LBP_POINTS = 24
+EXPECTED_HSV_BINS_PER_CHANNEL = (16, 16, 16)
+EXPECTED_TOTAL_FEATURE_VALUES = (
+    EXPECTED_HOG_OUTPUT_VALUES
+    + EXPECTED_LBP_OUTPUT_VALUES
+    + EXPECTED_HSV_OUTPUT_VALUES
+)
 
 ALLOWED_HOG_COLOR_INPUTS = frozenset({"grayscale"})
 ALLOWED_HOG_BLOCK_NORMS = frozenset({"L2-Hys"})
@@ -235,6 +248,7 @@ ALLOWED_CACHE_FILE_FORMATS = frozenset({"npz"})
 REQUIRED_FEATURE_KEYS = frozenset(
     {
         "schema_version",
+        "total_values",
         "order",
         "validate_finite_values",
         "hog",
@@ -253,6 +267,7 @@ REQUIRED_HOG_KEYS = frozenset(
         "block_norm",
         "transform_sqrt",
         "feature_vector",
+        "output_values",
     }
 )
 REQUIRED_LBP_KEYS = frozenset(
@@ -264,6 +279,8 @@ REQUIRED_LBP_KEYS = frozenset(
         "points",
         "histogram_bins",
         "normalization",
+        "exclude_black_background",
+        "output_values",
     }
 )
 REQUIRED_HSV_KEYS = frozenset(
@@ -273,6 +290,8 @@ REQUIRED_HSV_KEYS = frozenset(
         "bins_per_channel",
         "channel_ranges",
         "normalization",
+        "exclude_black_background",
+        "output_values",
     }
 )
 
@@ -280,6 +299,7 @@ REQUIRED_HSV_KEYS = frozenset(
 # CROSS-VALIDATION / TRAINING
 ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedGroupKFold"})
 ALLOWED_CROSS_VALIDATION_GROUP_KEYS = frozenset({"leakage_group_id"})
+EXPECTED_CROSS_VALIDATION_DATA_SCOPE = "training_partition"
 EXPECTED_CROSS_VALIDATION_FOLDS = 5
 ALLOWED_PRIMARY_METRICS = frozenset({"recall"})
 ALLOWED_SECONDARY_METRICS = frozenset({"f1"})
@@ -295,12 +315,11 @@ EXPECTED_REPORTED_METRICS = frozenset(
     }
 )
 
-ALLOWED_SEARCH_METHODS = frozenset({"RandomizedSearchCV"})
 ALLOWED_TRAINING_ERROR_SCORES = frozenset({"raise"})
-ALLOWED_PCA_SVD_SOLVERS = frozenset({"full"})
 MAXIMUM_RANDOM_SEED = (2**32) - 1
 REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
     {
+        "data_scope",
         "strategy",
         "group_key",
         "folds",
@@ -314,19 +333,14 @@ REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
 )
 REQUIRED_TRAINING_KEYS = frozenset(
     {
-        "search_method",
-        "refit_metric",
+        "refit_selected_candidate",
         "return_train_score",
         "n_jobs",
         "error_score",
         "quick_mode",
-        "pca",
     }
 )
 REQUIRED_QUICK_MODE_KEYS = frozenset({"enabled", "maximum_samples"})
-REQUIRED_TRAINING_PCA_KEYS = frozenset(
-    {"random_state", "svd_solver", "whiten"}
-)
 
 
 # MODELS
@@ -337,12 +351,145 @@ EXPECTED_MODEL_DISPLAY_ORDER = (
     "cnn",
 )
 ALLOWED_MODEL_KEYS = frozenset(EXPECTED_MODEL_DISPLAY_ORDER)
+CLASSICAL_MODEL_KEYS = frozenset(
+    {"gaussian_naive_bayes", "random_forest", "svm"}
+)
 REQUIRED_MODEL_CONFIG_KEYS = frozenset(
     {
         "display_name",
         "enabled",
+        "score",
     }
 )
+REQUIRED_CLASSICAL_MODEL_CONFIG_KEYS = REQUIRED_MODEL_CONFIG_KEYS | {
+    "baseline_pipeline",
+    "search",
+}
+REQUIRED_BASELINE_PIPELINE_KEYS = frozenset(
+    {"scaling", "scaler_fit_scope", "pca"}
+)
+EXPECTED_CLASSICAL_PIPELINE_POLICIES = {
+    "gaussian_naive_bayes": ("standard", "fold"),
+    "random_forest": ("none", None),
+    "svm": ("standard", "fold"),
+}
+REQUIRED_CLASSICAL_SEARCH_KEYS = frozenset(
+    {
+        "method",
+        "candidate_count",
+        "fold_source",
+        "selection_policy",
+        "parameter_space",
+    }
+)
+REQUIRED_RANDOM_FOREST_SEARCH_KEYS = REQUIRED_CLASSICAL_SEARCH_KEYS | {
+    "random_seed"
+}
+EXPECTED_CLASSICAL_SEARCH_METHODS = {
+    "gaussian_naive_bayes": "exhaustive",
+    "random_forest": "randomized",
+    "svm": "exhaustive",
+}
+EXPECTED_CLASSICAL_SEARCH_CANDIDATE_COUNTS = {
+    "gaussian_naive_bayes": 7,
+    "random_forest": 30,
+    "svm": 21,
+}
+EXPECTED_RANDOM_FOREST_SEARCH_SEED = 42
+REQUIRED_CLASSICAL_SELECTION_POLICY_KEYS = frozenset(
+    {
+        "primary_metric",
+        "primary_direction",
+        "recall_window_absolute",
+        "secondary_metric",
+        "secondary_direction",
+        "tertiary_metric",
+        "tertiary_direction",
+        "final_tie_breakers",
+    }
+)
+COMMON_CLASSICAL_SELECTION_POLICY = {
+    "primary_metric": "mean_recall",
+    "primary_direction": "maximize",
+    "recall_window_absolute": 0.005,
+    "secondary_metric": "mean_f1",
+    "secondary_direction": "maximize",
+    "tertiary_metric": "recall_variability",
+    "tertiary_direction": "minimize",
+}
+EXPECTED_CLASSICAL_SELECTION_POLICIES = {
+    "gaussian_naive_bayes": COMMON_CLASSICAL_SELECTION_POLICY
+    | {
+        "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters",
+        ]
+    },
+    "random_forest": COMMON_CLASSICAL_SELECTION_POLICY
+    | {
+        "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters",
+        ]
+    },
+    "svm": COMMON_CLASSICAL_SELECTION_POLICY
+    | {"final_tie_breakers": ["prefer_linear_kernel"]},
+}
+EXPECTED_CLASSICAL_SEARCH_SPACES = {
+    "gaussian_naive_bayes": {
+        "var_smoothing": [1e-12, 1e-11, 1e-10, 1e-9, 1e-8, 1e-7, 1e-6]
+    },
+    "random_forest": {
+        "n_estimators": [200, 400, 600],
+        "max_depth": [None, 10, 20, 30],
+        "min_samples_split": [2, 5, 10],
+        "min_samples_leaf": [1, 2, 5],
+        "max_features": ["sqrt", "log2", None],
+        "class_weight": [None, "balanced", "balanced_subsample"],
+    },
+    "svm": {
+        "linear": {
+            "estimator": "LinearSVC",
+            "C": [0.001, 0.01, 0.1, 1, 10],
+            "fixed_parameters": {
+                "loss": "squared_hinge",
+                "penalty": "l2",
+                "dual": "auto",
+                "max_iter": 10000,
+                "class_weight": None,
+            },
+        },
+        "rbf": {
+            "estimator": "SVC",
+            "C": [0.1, 1, 10, 100],
+            "gamma": ["scale", 0.0001, 0.001, 0.01],
+            "fixed_parameters": {
+                "kernel": "rbf",
+                "probability": False,
+                "class_weight": None,
+            },
+        },
+    },
+}
+REQUIRED_MODEL_SCORE_KEYS = frozenset(
+    {"type", "calibrated", "decision_rule", "decision_boundary"}
+)
+EXPECTED_MODEL_SCORE_CONTRACTS = {
+    "gaussian_naive_bayes": (
+        "positive_class_probability",
+        "higher_class_score",
+        None,
+    ),
+    "random_forest": (
+        "positive_class_probability",
+        "higher_class_score",
+        None,
+    ),
+    "svm": ("decision_margin", "greater_than_or_equal", 0.0),
+    "cnn": ("sigmoid_probability", "greater_than_or_equal", 0.5),
+}
 
 
 # EVALUATION
@@ -360,7 +507,6 @@ POSITIVE_EVALUATION_INTEGER_KEYS = (
 )
 REQUIRED_EVALUATION_KEYS = frozenset(
     {
-        "default_decision_threshold",
         "final_test_evaluation_runs",
         *POSITIVE_EVALUATION_INTEGER_KEYS,
         *EVALUATION_BOOLEAN_KEYS,
@@ -393,7 +539,7 @@ REQUIRED_ARTIFACT_KEYS = frozenset(
 
 # DASHBOARD
 DASHBOARD_DISPLAY_BOOLEAN_KEYS = (
-    "show_probabilities",
+    "show_model_scores",
     "show_model_metrics",
     "show_inference_latency",
 )
@@ -538,6 +684,32 @@ def _validate_unique_values(values: list[object], name: str) -> None:
         raise ValueError(f"{name} must not have duplicates")
 
 
+def _values_match_with_exact_types(actual: object, expected: object) -> bool:
+    """Compare nested JSON-like values without Python's numeric coercion."""
+    if type(actual) is not type(expected):
+        return False
+
+    if type(expected) is dict:
+        actual_dict = cast(dict[object, object], actual)
+        expected_dict = cast(dict[object, object], expected)
+        if actual_dict.keys() != expected_dict.keys():
+            return False
+        return all(
+            _values_match_with_exact_types(actual_dict[key], expected_value)
+            for key, expected_value in expected_dict.items()
+        )
+
+    if type(expected) is list:
+        actual_list = cast(list[object], actual)
+        expected_list = cast(list[object], expected)
+        return len(actual_list) == len(expected_list) and all(
+            _values_match_with_exact_types(actual_value, expected_value)
+            for actual_value, expected_value in zip(actual_list, expected_list)
+        )
+
+    return actual == expected
+
+
 def _validate_random_seed(value: object, name: str) -> int:
     """Require a random seed supported by NumPy and scikit-learn."""
     validated_value = _validate_integer(value, name)
@@ -609,9 +781,8 @@ def _validate_paths_config(paths_config: object) -> None:
                 f"{key_path!r}"
             )
 
-    for key in EXPECTED_PATH_SUFFIXES:
+    for key, expected_suffix in EXPECTED_PATH_SUFFIXES.items():
         key_suffix = PureWindowsPath(paths_config[key]).suffix
-        expected_suffix = EXPECTED_PATH_SUFFIXES[key]
 
         if key_suffix != expected_suffix:
             raise ValueError(
@@ -751,7 +922,10 @@ def _validate_data_config(data_config: object) -> None:
             "Number of images must be equal to per-class count times number of classes"
         )
 
-    if positive_config != EXPECTED_POSITIVE_CONFIG:
+    if not _values_match_with_exact_types(
+        positive_config,
+        EXPECTED_POSITIVE_CONFIG,
+    ):
         raise ValueError("Unexpected positive configuration")
 
     supported_extensions = _validate_list(
@@ -771,7 +945,10 @@ def _validate_data_config(data_config: object) -> None:
     if set(supported_extensions) != SUPPORTED_IMAGE_EXTENSIONS:
         raise ValueError("List of supported extensions is incomplete")
 
-    if data_config["class_mapping"] != EXPECTED_CLASS_MAPPING:
+    if not _values_match_with_exact_types(
+        data_config["class_mapping"],
+        EXPECTED_CLASS_MAPPING,
+    ):
         raise ValueError("Class mapping must be Uninfected=0 and Parasitized=1")
 
     _validate_integrity_config(data_config["integrity_checks"])
@@ -970,10 +1147,16 @@ def _validate_hog_config(hog_config: object) -> None:
     hog_block_norm = hog_config["block_norm"]
     hog_transform_sqrt = hog_config["transform_sqrt"]
     hog_feature_vector = hog_config["feature_vector"]
+    hog_output_values = hog_config["output_values"]
 
     _validate_positive_integer(hog_orientations, "HOG orientations")
     _validate_positive_integer_pair(hog_pixels_per_cell, "HOG pixels per cell")
     _validate_positive_integer_pair(hog_cells_per_block, "HOG cells per block")
+
+    if hog_orientations != EXPECTED_HOG_ORIENTATIONS:
+        raise ValueError(
+            f"HOG orientations must be {EXPECTED_HOG_ORIENTATIONS}"
+        )
     _validate_string_and_set_membership(
         hog_color_input,
         ALLOWED_HOG_COLOR_INPUTS,
@@ -987,8 +1170,17 @@ def _validate_hog_config(hog_config: object) -> None:
     _validate_boolean(hog_transform_sqrt, "HOG transform sqrt")
     _validate_boolean(hog_feature_vector, "HOG feature vector")
 
+    if hog_transform_sqrt is not True:
+        raise ValueError("HOG transform sqrt must be set to true")
+
     if hog_feature_vector is not True:
         raise ValueError("HOG feature vector must be set to true")
+
+    _validate_positive_integer(hog_output_values, "HOG output values")
+    if hog_output_values != EXPECTED_HOG_OUTPUT_VALUES:
+        raise ValueError(
+            f"HOG output values must be {EXPECTED_HOG_OUTPUT_VALUES}"
+        )
 
 
 def _validate_lbp_config(lbp_config: object) -> None:
@@ -1005,6 +1197,8 @@ def _validate_lbp_config(lbp_config: object) -> None:
     lbp_method = lbp_config["method"]
     lbp_color_input = lbp_config["color_input"]
     lbp_normalization = lbp_config["normalization"]
+    lbp_excludes_black_background = lbp_config["exclude_black_background"]
+    lbp_output_values = lbp_config["output_values"]
 
     _validate_positive_integer(lbp_bins, "LBP histogram bins")
     _validate_positive_integer(lbp_points, "LBP histogram points")
@@ -1012,6 +1206,11 @@ def _validate_lbp_config(lbp_config: object) -> None:
 
     if lbp_bins != lbp_points + 2:
         raise ValueError("LBP histogram bins must be equal to points + 2")
+
+    if lbp_points != EXPECTED_LBP_POINTS:
+        raise ValueError(f"LBP histogram points must be {EXPECTED_LBP_POINTS}")
+    if lbp_radius != EXPECTED_LBP_RADIUS:
+        raise ValueError(f"LBP histogram radius must be {EXPECTED_LBP_RADIUS}")
 
     _validate_string_and_set_membership(
         lbp_method,
@@ -1028,6 +1227,17 @@ def _validate_lbp_config(lbp_config: object) -> None:
         ALLOWED_LBP_NORMALIZATIONS,
         "LBP normalization",
     )
+    _validate_boolean(
+        lbp_excludes_black_background,
+        "Exclude black background for LBP",
+    )
+    if lbp_excludes_black_background is not True:
+        raise ValueError("Exclude black background for LBP must be true")
+    _validate_positive_integer(lbp_output_values, "LBP output values")
+    if lbp_output_values != EXPECTED_LBP_OUTPUT_VALUES:
+        raise ValueError(
+            f"LBP output values must be {EXPECTED_LBP_OUTPUT_VALUES}"
+        )
 
 
 def _validate_hsv_config(hsv_config: object) -> None:
@@ -1042,6 +1252,8 @@ def _validate_hsv_config(hsv_config: object) -> None:
     hsv_bins_per_channel = hsv_config["bins_per_channel"]
     hsv_normalization = hsv_config["normalization"]
     hsv_channel_ranges = hsv_config["channel_ranges"]
+    hsv_excludes_black_background = hsv_config["exclude_black_background"]
+    hsv_output_values = hsv_config["output_values"]
 
     _validate_string_and_set_membership(
         hsv_mode,
@@ -1066,6 +1278,11 @@ def _validate_hsv_config(hsv_config: object) -> None:
 
         if value <= 0:
             raise ValueError("HSV bins per channel must have positive values")
+
+    if tuple(hsv_bins_per_channel) != EXPECTED_HSV_BINS_PER_CHANNEL:
+        raise ValueError(
+            f"HSV bins per channel must be {EXPECTED_HSV_BINS_PER_CHANNEL}"
+        )
 
     if type(hsv_channel_ranges) is not list:
         raise ValueError("HSV channel ranges must be a list")
@@ -1100,6 +1317,19 @@ def _validate_hsv_config(hsv_config: object) -> None:
 
     if actual_channel_ranges != EXPECTED_HSV_CHANNEL_RANGES:
         raise ValueError("Unexpected HSV channel ranges configuration")
+
+    _validate_boolean(
+        hsv_excludes_black_background,
+        "Exclude black background for HSV",
+    )
+    if hsv_excludes_black_background is not True:
+        raise ValueError("Exclude black background for HSV must be true")
+
+    _validate_positive_integer(hsv_output_values, "HSV output values")
+    if hsv_output_values != EXPECTED_HSV_OUTPUT_VALUES:
+        raise ValueError(
+            f"HSV output values must be {EXPECTED_HSV_OUTPUT_VALUES}"
+        )
 
 
 def _validate_feature_cache_config(feature_cache_config: object) -> None:
@@ -1147,6 +1377,7 @@ def _validate_features_config(features_config: object) -> None:
     feature_order = _validate_list(feature_order, "Feature order")
     actual_feature_order = tuple(feature_order)
     feature_schema_version = features_config["schema_version"]
+    total_feature_values = features_config["total_values"]
     finite_value_validation = features_config["validate_finite_values"]
 
     if actual_feature_order != EXPECTED_FEATURE_ORDER:
@@ -1156,6 +1387,12 @@ def _validate_features_config(features_config: object) -> None:
 
     if feature_schema_version != SUPPORTED_FEATURE_SCHEMA_VERSION:
         raise ValueError("Feature schema version is not supported")
+
+    _validate_positive_integer(total_feature_values, "Total feature values")
+    if total_feature_values != EXPECTED_TOTAL_FEATURE_VALUES:
+        raise ValueError(
+            f"Total feature values must be {EXPECTED_TOTAL_FEATURE_VALUES}"
+        )
 
     _validate_hog_config(features_config["hog"])
     _validate_lbp_config(features_config["lbp_histogram"])
@@ -1182,6 +1419,7 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
         "Cross-validation configuration",
     )
 
+    data_scope = cross_validation_config["data_scope"]
     strategy = cross_validation_config["strategy"]
     group_key = cross_validation_config["group_key"]
     folds = cross_validation_config["folds"]
@@ -1191,6 +1429,13 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
     secondary_metric = cross_validation_config["secondary_metric"]
     positive_label = cross_validation_config["positive_label"]
     reported_metrics = cross_validation_config["reported_metrics"]
+
+    _validate_string(data_scope, "Cross-validation data scope")
+    if data_scope != EXPECTED_CROSS_VALIDATION_DATA_SCOPE:
+        raise ValueError(
+            "Cross-validation data scope must be "
+            f"{EXPECTED_CROSS_VALIDATION_DATA_SCOPE}"
+        )
 
     _validate_string_and_set_membership(
         strategy,
@@ -1248,31 +1493,25 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
 
 def _validate_training_config(
     training_config: object,
-    primary_metric: str,
 ) -> None:
-    """Validate search, parallelism, quick-mode, and PCA settings."""
+    """Validate shared parallelism, scoring, and quick-mode settings."""
     training_config = _validate_configuration_object(
         training_config,
         REQUIRED_TRAINING_KEYS,
         "Training configuration",
     )
 
-    search_method = training_config["search_method"]
-    refit_metric = training_config["refit_metric"]
+    refit_selected_candidate = training_config["refit_selected_candidate"]
     return_train_score = training_config["return_train_score"]
     n_jobs = training_config["n_jobs"]
     error_score = training_config["error_score"]
     quick_mode_config = training_config["quick_mode"]
-    pca_config = training_config["pca"]
-
-    _validate_string_and_set_membership(
-        search_method,
-        ALLOWED_SEARCH_METHODS,
-        "Training search method",
+    _validate_boolean(
+        refit_selected_candidate,
+        "Training refit selected candidate",
     )
-    _validate_string(refit_metric, "Training refit metric")
-    if refit_metric != primary_metric:
-        raise ValueError("Training refit metric must match the primary metric")
+    if refit_selected_candidate is not True:
+        raise ValueError("Training refit selected candidate must be true")
 
     _validate_boolean(return_train_score, "Training return train score")
 
@@ -1300,30 +1539,137 @@ def _validate_training_config(
         "Training quick mode maximum samples",
     )
 
-    pca_config = _validate_configuration_object(
-        pca_config,
-        REQUIRED_TRAINING_PCA_KEYS,
-        "Training PCA",
-    )
-    _validate_random_seed(
-        pca_config["random_state"],
-        "Training PCA random state",
-    )
-    _validate_string_and_set_membership(
-        pca_config["svd_solver"],
-        ALLOWED_PCA_SVD_SOLVERS,
-        "Training PCA SVD solver",
-    )
-    _validate_boolean(pca_config["whiten"], "Training PCA whiten")
-
 
 # MODELS
+def _validate_model_score_config(model_key: str, score_config: object) -> None:
+    """Validate native score semantics and the frozen baseline decision rule."""
+    name = f"Model {model_key} score"
+    score_config = _validate_configuration_object(
+        score_config,
+        REQUIRED_MODEL_SCORE_KEYS,
+        name,
+    )
+
+    score_type = score_config["type"]
+    calibrated = score_config["calibrated"]
+    decision_rule = score_config["decision_rule"]
+    decision_boundary = score_config["decision_boundary"]
+    expected_type, expected_rule, expected_boundary = (
+        EXPECTED_MODEL_SCORE_CONTRACTS[model_key]
+    )
+
+    _validate_string(score_type, f"{name} type")
+    if score_type != expected_type:
+        raise ValueError(f"{name} type must be {expected_type}")
+
+    _validate_boolean(calibrated, f"{name} calibrated")
+    if calibrated is not False:
+        raise ValueError(f"{name} calibrated must be false")
+
+    _validate_string(decision_rule, f"{name} decision rule")
+    if decision_rule != expected_rule:
+        raise ValueError(f"{name} decision rule must be {expected_rule}")
+
+    if expected_boundary is None:
+        if decision_boundary is not None:
+            raise ValueError(f"{name} decision boundary must be null")
+        return
+
+    if type(decision_boundary) not in (int, float):
+        raise ValueError(f"{name} decision boundary must be a number")
+    if not isfinite(decision_boundary):
+        raise ValueError(f"{name} decision boundary must be finite")
+    if decision_boundary != expected_boundary:
+        raise ValueError(
+            f"{name} decision boundary must be {expected_boundary}"
+        )
+
+
+def _validate_classical_search_config(
+    model_key: str,
+    search_config: object,
+) -> None:
+    """Validate one locked classical search against the shared fold contract."""
+    name = f"Model {model_key} search"
+    required_keys = (
+        REQUIRED_RANDOM_FOREST_SEARCH_KEYS
+        if model_key == "random_forest"
+        else REQUIRED_CLASSICAL_SEARCH_KEYS
+    )
+    search_config = _validate_configuration_object(
+        search_config,
+        frozenset(required_keys),
+        name,
+    )
+
+    method = search_config["method"]
+    candidate_count = search_config["candidate_count"]
+    fold_source = search_config["fold_source"]
+    selection_policy = search_config["selection_policy"]
+    parameter_space = search_config["parameter_space"]
+
+    _validate_string(method, f"{name} method")
+    expected_method = EXPECTED_CLASSICAL_SEARCH_METHODS[model_key]
+    if method != expected_method:
+        raise ValueError(f"{name} method must be {expected_method}")
+
+    _validate_positive_integer(candidate_count, f"{name} candidate count")
+    expected_candidate_count = EXPECTED_CLASSICAL_SEARCH_CANDIDATE_COUNTS[
+        model_key
+    ]
+    if candidate_count != expected_candidate_count:
+        raise ValueError(
+            f"{name} candidate count must be {expected_candidate_count}"
+        )
+
+    _validate_string(fold_source, f"{name} fold source")
+    if fold_source != "cross_validation":
+        raise ValueError(f"{name} fold source must be cross_validation")
+
+    selection_policy = _validate_configuration_object(
+        selection_policy,
+        REQUIRED_CLASSICAL_SELECTION_POLICY_KEYS,
+        f"{name} selection policy",
+    )
+    if not _values_match_with_exact_types(
+        selection_policy,
+        EXPECTED_CLASSICAL_SELECTION_POLICIES[model_key],
+    ):
+        raise ValueError(f"{name} selection policy does not match the locked policy")
+
+    parameter_space = _validate_dictionary(
+        parameter_space,
+        f"{name} parameter space",
+    )
+    if not _values_match_with_exact_types(
+        parameter_space,
+        EXPECTED_CLASSICAL_SEARCH_SPACES[model_key],
+    ):
+        raise ValueError(f"{name} parameter space does not match the locked search")
+
+    if model_key == "random_forest":
+        random_seed = _validate_random_seed(
+            search_config["random_seed"],
+            f"{name} random seed",
+        )
+        if random_seed != EXPECTED_RANDOM_FOREST_SEARCH_SEED:
+            raise ValueError(
+                "Random Forest search random seed must be "
+                f"{EXPECTED_RANDOM_FOREST_SEARCH_SEED}"
+            )
+
+
 def _validate_model_config_shell(model_key: str, model_config: object) -> None:
     """Validate the shared identity fields for one approved model family."""
     name = f"Model {model_key}"
+    required_keys = (
+        REQUIRED_CLASSICAL_MODEL_CONFIG_KEYS
+        if model_key in CLASSICAL_MODEL_KEYS
+        else REQUIRED_MODEL_CONFIG_KEYS
+    )
     model_config = _validate_configuration_object(
         model_config,
-        REQUIRED_MODEL_CONFIG_KEYS,
+        frozenset(required_keys),
         name,
     )
 
@@ -1335,6 +1681,45 @@ def _validate_model_config_shell(model_key: str, model_config: object) -> None:
     _validate_boolean(enabled, f"{name} enabled")
     if enabled is not True:
         raise ValueError(f"{name} must be enabled")
+
+    _validate_model_score_config(model_key, model_config["score"])
+
+    if model_key not in CLASSICAL_MODEL_KEYS:
+        return
+
+    pipeline_config = _validate_configuration_object(
+        model_config["baseline_pipeline"],
+        REQUIRED_BASELINE_PIPELINE_KEYS,
+        f"{name} baseline pipeline",
+    )
+    scaling = pipeline_config["scaling"]
+    scaler_fit_scope = pipeline_config["scaler_fit_scope"]
+    pca_enabled = pipeline_config["pca"]
+    expected_scaling, expected_fit_scope = EXPECTED_CLASSICAL_PIPELINE_POLICIES[
+        model_key
+    ]
+
+    _validate_string(scaling, f"{name} baseline scaling")
+    if scaling != expected_scaling:
+        raise ValueError(
+            f"{name} baseline scaling must be {expected_scaling}"
+        )
+
+    if expected_fit_scope is None:
+        if scaler_fit_scope is not None:
+            raise ValueError(f"{name} scaler fit scope must be null")
+    else:
+        _validate_string(scaler_fit_scope, f"{name} scaler fit scope")
+        if scaler_fit_scope != expected_fit_scope:
+            raise ValueError(
+                f"{name} scaler fit scope must be {expected_fit_scope}"
+            )
+
+    _validate_boolean(pca_enabled, f"{name} baseline PCA")
+    if pca_enabled is not False:
+        raise ValueError(f"{name} baseline PCA must be false")
+
+    _validate_classical_search_config(model_key, model_config["search"])
 
 
 def _validate_models_config(models_config: object) -> None:
@@ -1351,22 +1736,12 @@ def _validate_models_config(models_config: object) -> None:
 
 # EVALUATION
 def _validate_evaluation_config(evaluation_config: object) -> None:
-    """Validate threshold, timing, and saved-evaluation settings."""
+    """Validate timing and saved-evaluation settings."""
     evaluation_config = _validate_configuration_object(
         evaluation_config,
         REQUIRED_EVALUATION_KEYS,
         "Evaluation configuration",
     )
-
-    decision_threshold = evaluation_config["default_decision_threshold"]
-    if type(decision_threshold) not in (int, float):
-        raise ValueError("Default decision threshold must be a number")
-
-    if not isfinite(decision_threshold):
-        raise ValueError("Default decision threshold must be finite")
-
-    if decision_threshold < 0 or decision_threshold > 1:
-        raise ValueError("Default decision threshold must be within [0, 1]")
 
     final_test_runs = evaluation_config["final_test_evaluation_runs"]
     _validate_positive_integer(final_test_runs, "Final test evaluation runs")
@@ -1384,6 +1759,9 @@ def _validate_evaluation_config(evaluation_config: object) -> None:
             evaluation_config[setting_key],
             f"Evaluation {setting_key.replace('_', ' ')}",
         )
+
+    if evaluation_config["optimize_threshold_on_validation"] is not False:
+        raise ValueError("Threshold optimization on validation must be false")
 
 
 # ARTIFACTS
@@ -1533,6 +1911,22 @@ def _validate_cross_section_invariants(config: ConfigObject) -> None:
         image_width=config["image_preprocessing"]["classical"]["width"],
     )
 
+    hog_pixels_per_cell = tuple(
+        config["features"]["hog"]["pixels_per_cell"]
+    )
+    if hog_pixels_per_cell != EXPECTED_HOG_PIXELS_PER_CELL:
+        raise ValueError(
+            f"HOG pixels per cell must be {EXPECTED_HOG_PIXELS_PER_CELL}"
+        )
+
+    hog_cells_per_block = tuple(
+        config["features"]["hog"]["cells_per_block"]
+    )
+    if hog_cells_per_block != EXPECTED_HOG_CELLS_PER_BLOCK:
+        raise ValueError(
+            f"HOG cells per block must be {EXPECTED_HOG_CELLS_PER_BLOCK}"
+        )
+
     checksum = config["data"]["integrity_checks"]["checksum_algorithm"]
     duplicate_group_key = config["data"]["split"]["duplicate_group_key"]
 
@@ -1548,8 +1942,13 @@ def _validate_cross_section_invariants(config: ConfigObject) -> None:
     ):
         raise ValueError("Cross-validation seed must match project seed")
 
-    if config["project"]["random_seed"] != config["training"]["pca"]["random_state"]:
-        raise ValueError("PCA random state must match project seed")
+    if (
+        config["project"]["random_seed"]
+        != config["models"]["random_forest"]["search"]["random_seed"]
+    ):
+        raise ValueError(
+            "Random Forest search random seed must match project seed"
+        )
 
 
 # PUBLIC API
@@ -1580,10 +1979,7 @@ def validate_config(config: object) -> None:
         _validate_image_config(validated_config["image_preprocessing"])
         _validate_features_config(validated_config["features"])
         _validate_cross_validation_config(validated_config["cross_validation"])
-        _validate_training_config(
-            validated_config["training"],
-            validated_config["cross_validation"]["primary_metric"],
-        )
+        _validate_training_config(validated_config["training"])
         _validate_models_config(validated_config["models"])
         _validate_evaluation_config(validated_config["evaluation"])
         _validate_artifacts_config(validated_config["artifacts"])

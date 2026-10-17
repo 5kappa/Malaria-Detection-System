@@ -1,11 +1,10 @@
 """Record the Python environment used to run the project."""
 
 import argparse
-from importlib import metadata
 import json
-from pathlib import Path
 import platform
-
+from importlib import metadata
+from pathlib import Path
 
 TRACKED_PACKAGES: tuple[str, ...] = (
     "streamlit",

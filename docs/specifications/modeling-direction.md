@@ -547,18 +547,21 @@ before the held-out test set is opened: continue to optional ablation only if
 the team has sufficient time and a stable baseline. This procedural gate is
 locked even though no calendar date is currently assigned.
 
-The SVM search protocol is no longer an open decision. The executable legacy
-configuration has not yet been migrated to it; this record remains the source
-of truth until that implementation work occurs.
+The SVM search protocol is no longer an open decision. Its executable
+configuration contract has been migrated together with the shared classical
+feature representation, model-specific scaling and searches, and native-score
+boundaries. This record remains the modeling source of truth for subsequent
+implementation work.
 
 ## Required repository migration
 
-The active documentation and model identity/leakage contracts have been
-migrated. `docs/specifications/post-consultation-roadmap.md` owns the remaining
-progress and gate. Before model implementation begins, migrate the remaining
-legacy preprocessing, feature/search, artifact, inference-score, and dashboard
-assumptions consistently through configuration, validators, tests, metadata,
-and UI contracts.
+The active documentation, model identity/leakage, preprocessing, classical
+feature/search, and native-score contracts have been migrated.
+`docs/specifications/post-consultation-roadmap.md` owns the remaining progress
+and gate. Before model implementation begins, migrate the remaining trusted
+artifact-type, compatibility-fingerprint, and one-model dashboard assumptions
+consistently through configuration, validators, tests, metadata, and UI
+contracts.
 
 Until that gate is completed, remaining executable legacy assumptions must not
 be treated as current modeling authority.

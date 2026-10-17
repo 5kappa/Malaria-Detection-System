@@ -87,6 +87,7 @@
   },
   "features": {
     "schema_version": 1,
+    "total_values": 1838,
     "order": [
       "hog",
       "lbp_histogram",
@@ -107,7 +108,8 @@
       ],
       "block_norm": "L2-Hys",
       "transform_sqrt": true,
-      "feature_vector": true
+      "feature_vector": true,
+      "output_values": 1764
     },
     "lbp_histogram": {
       "enabled": true,
@@ -116,7 +118,9 @@
       "radius": 3,
       "points": 24,
       "histogram_bins": 26,
-      "normalization": "l1"
+      "normalization": "l1",
+      "exclude_black_background": true,
+      "output_values": 26
     },
     "hsv_histogram": {
       "enabled": true,
@@ -140,7 +144,9 @@
           256
         ]
       ],
-      "normalization": "l1"
+      "normalization": "l1",
+      "exclude_black_background": true,
+      "output_values": 48
     },
     "cache": {
       "enabled": true,
@@ -151,6 +157,7 @@
     }
   },
   "cross_validation": {
+    "data_scope": "training_partition",
     "strategy": "StratifiedGroupKFold",
     "group_key": "leakage_group_id",
     "folds": 5,
@@ -170,41 +177,171 @@
     ]
   },
   "training": {
-    "search_method": "RandomizedSearchCV",
-    "refit_metric": "recall",
+    "refit_selected_candidate": true,
     "return_train_score": false,
     "n_jobs": -1,
     "error_score": "raise",
     "quick_mode": {
       "enabled": false,
       "maximum_samples": 2000
-    },
-    "pca": {
-      "random_state": 42,
-      "svd_solver": "full",
-      "whiten": false
     }
   },
   "models": {
     "gaussian_naive_bayes": {
       "display_name": "Gaussian Naive Bayes",
-      "enabled": true
+      "enabled": true,
+      "baseline_pipeline": {
+        "scaling": "standard",
+        "scaler_fit_scope": "fold",
+        "pca": false
+      },
+      "search": {
+        "method": "exhaustive",
+        "candidate_count": 7,
+        "fold_source": "cross_validation",
+        "selection_policy": {
+          "primary_metric": "mean_recall",
+          "primary_direction": "maximize",
+          "recall_window_absolute": 0.005,
+          "secondary_metric": "mean_f1",
+          "secondary_direction": "maximize",
+          "tertiary_metric": "recall_variability",
+          "tertiary_direction": "minimize",
+          "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters"
+          ]
+        },
+        "parameter_space": {
+          "var_smoothing": [
+            1e-12,
+            1e-11,
+            1e-10,
+            1e-9,
+            1e-8,
+            1e-7,
+            1e-6
+          ]
+        }
+      },
+      "score": {
+        "type": "positive_class_probability",
+        "calibrated": false,
+        "decision_rule": "higher_class_score",
+        "decision_boundary": null
+      }
     },
     "random_forest": {
       "display_name": "Random Forest",
-      "enabled": true
+      "enabled": true,
+      "baseline_pipeline": {
+        "scaling": "none",
+        "scaler_fit_scope": null,
+        "pca": false
+      },
+      "search": {
+        "method": "randomized",
+        "candidate_count": 30,
+        "fold_source": "cross_validation",
+        "random_seed": 42,
+        "selection_policy": {
+          "primary_metric": "mean_recall",
+          "primary_direction": "maximize",
+          "recall_window_absolute": 0.005,
+          "secondary_metric": "mean_f1",
+          "secondary_direction": "maximize",
+          "tertiary_metric": "recall_variability",
+          "tertiary_direction": "minimize",
+          "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters"
+          ]
+        },
+        "parameter_space": {
+          "n_estimators": [200, 400, 600],
+          "max_depth": [null, 10, 20, 30],
+          "min_samples_split": [2, 5, 10],
+          "min_samples_leaf": [1, 2, 5],
+          "max_features": ["sqrt", "log2", null],
+          "class_weight": [null, "balanced", "balanced_subsample"]
+        }
+      },
+      "score": {
+        "type": "positive_class_probability",
+        "calibrated": false,
+        "decision_rule": "higher_class_score",
+        "decision_boundary": null
+      }
     },
     "svm": {
       "display_name": "Support Vector Machine",
-      "enabled": true
+      "enabled": true,
+      "baseline_pipeline": {
+        "scaling": "standard",
+        "scaler_fit_scope": "fold",
+        "pca": false
+      },
+      "search": {
+        "method": "exhaustive",
+        "candidate_count": 21,
+        "fold_source": "cross_validation",
+        "selection_policy": {
+          "primary_metric": "mean_recall",
+          "primary_direction": "maximize",
+          "recall_window_absolute": 0.005,
+          "secondary_metric": "mean_f1",
+          "secondary_direction": "maximize",
+          "tertiary_metric": "recall_variability",
+          "tertiary_direction": "minimize",
+          "final_tie_breakers": [
+            "prefer_linear_kernel"
+          ]
+        },
+        "parameter_space": {
+          "linear": {
+            "estimator": "LinearSVC",
+            "C": [0.001, 0.01, 0.1, 1, 10],
+            "fixed_parameters": {
+              "loss": "squared_hinge",
+              "penalty": "l2",
+              "dual": "auto",
+              "max_iter": 10000,
+              "class_weight": null
+            }
+          },
+          "rbf": {
+            "estimator": "SVC",
+            "C": [0.1, 1, 10, 100],
+            "gamma": ["scale", 0.0001, 0.001, 0.01],
+            "fixed_parameters": {
+              "kernel": "rbf",
+              "probability": false,
+              "class_weight": null
+            }
+          }
+        }
+      },
+      "score": {
+        "type": "decision_margin",
+        "calibrated": false,
+        "decision_rule": "greater_than_or_equal",
+        "decision_boundary": 0.0
+      }
     },
     "cnn": {
       "display_name": "Convolutional Neural Network",
-      "enabled": true
+      "enabled": true,
+      "score": {
+        "type": "sigmoid_probability",
+        "calibrated": false,
+        "decision_rule": "greater_than_or_equal",
+        "decision_boundary": 0.5
+      }
     }
   },
   "evaluation": {
-    "default_decision_threshold": 0.5,
     "optimize_threshold_on_validation": false,
     "final_test_evaluation_runs": 1,
     "latency_warmup_runs": 3,
@@ -237,7 +374,7 @@
       "jpeg"
     ],
     "maximum_upload_size_mb": 10,
-    "show_probabilities": true,
+    "show_model_scores": true,
     "show_model_metrics": true,
     "show_inference_latency": true,
     "disclaimer": "For educational and research use only. This prediction is not a medical diagnosis."

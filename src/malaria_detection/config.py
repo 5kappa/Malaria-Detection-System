@@ -395,6 +395,7 @@ EXPECTED_CLASSICAL_SEARCH_CANDIDATE_COUNTS = {
     "random_forest": 30,
     "svm": 21,
 }
+EXPECTED_RANDOM_FOREST_SEARCH_SEED = 42
 REQUIRED_CLASSICAL_SELECTION_POLICY_KEYS = frozenset(
     {
         "primary_metric",
@@ -1647,10 +1648,15 @@ def _validate_classical_search_config(
         raise ValueError(f"{name} parameter space does not match the locked search")
 
     if model_key == "random_forest":
-        _validate_random_seed(
+        random_seed = _validate_random_seed(
             search_config["random_seed"],
             f"{name} random seed",
         )
+        if random_seed != EXPECTED_RANDOM_FOREST_SEARCH_SEED:
+            raise ValueError(
+                "Random Forest search random seed must be "
+                f"{EXPECTED_RANDOM_FOREST_SEARCH_SEED}"
+            )
 
 
 def _validate_model_config_shell(model_key: str, model_config: object) -> None:

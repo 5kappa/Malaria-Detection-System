@@ -2232,6 +2232,18 @@ def test_validate_config_requires_locked_classical_search_settings(
         validate_config(valid_config)
 
 
+def test_validate_config_requires_locked_random_forest_search_seed(
+    valid_config: dict,
+) -> None:
+    valid_config["project"]["random_seed"] = 7
+    valid_config["data"]["split"]["random_seed"] = 7
+    valid_config["cross_validation"]["random_seed"] = 7
+    valid_config["models"]["random_forest"]["search"]["random_seed"] = 7
+
+    with pytest.raises(ValueError, match="Random Forest search random seed must be 42"):
+        validate_config(valid_config)
+
+
 @pytest.mark.parametrize(
     "model_key",
     ["gaussian_naive_bayes", "random_forest", "svm"],

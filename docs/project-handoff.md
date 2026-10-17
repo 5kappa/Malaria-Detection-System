@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-17
+Last updated: 2026-10-18
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -11,7 +11,7 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Active branch: `codex/phase1-artifact-dashboard-contracts`.
 - Verified implementation baseline before the current slice: `d91b6b8`, the
   merged parent commit for PR #7.
-- Latest measured full suite: 1,502 passed and 1 skipped on 2026-10-17. Ruff
+- Latest measured full suite: 1,505 passed and 1 skipped on 2026-10-18. Ruff
   lint passed on the same branch (user-verified); `ruff format --check` was
   not run.
 - The post-consultation Phase 1 contract migration is complete.
@@ -23,8 +23,9 @@ tracked specifications; phase history and gates belong in the roadmap.
   and commit-based access to the pre-consultation baseline at `72f4d56`.
 - The completed artifact/dashboard slice allowlists trusted local scikit-learn
   Pipeline joblib artifacts and PyTorch weights-only CNN artifacts, requires
-  family-specific compatibility identities, and locks one-model dashboard
-  selection without fallback or ensemble behavior.
+  family-specific compatibility identities (including model-specific classical
+  feature-set fingerprint sources), and locks one-model dashboard selection
+  without fallback or ensemble behavior.
 
 ## Immediate next slice
 

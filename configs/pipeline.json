@@ -365,7 +365,7 @@
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
-          "feature_set_fingerprint_source": "features",
+          "feature_set_fingerprint_source": "generated_features.gaussian_naive_bayes.feature_set_fingerprint",
           "preprocessing_fingerprint_sources": [
             "image_preprocessing.shared",
             "image_preprocessing.classical"
@@ -391,7 +391,7 @@
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
-          "feature_set_fingerprint_source": "features",
+          "feature_set_fingerprint_source": "generated_features.random_forest.feature_set_fingerprint",
           "preprocessing_fingerprint_sources": [
             "image_preprocessing.shared",
             "image_preprocessing.classical"
@@ -417,7 +417,7 @@
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
-          "feature_set_fingerprint_source": "features",
+          "feature_set_fingerprint_source": "generated_features.svm.feature_set_fingerprint",
           "preprocessing_fingerprint_sources": [
             "image_preprocessing.shared",
             "image_preprocessing.classical"

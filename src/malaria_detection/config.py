@@ -530,7 +530,6 @@ EXPECTED_JOBLIB_COMPRESSION = 3
 EXPECTED_CNN_BACKBONES = ("efficientnet_b0", "resnet50")
 EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     "feature_schema_version": SUPPORTED_FEATURE_SCHEMA_VERSION,
-    "feature_set_fingerprint_source": "features",
     "preprocessing_fingerprint_sources": [
         "image_preprocessing.shared",
         "image_preprocessing.classical",
@@ -545,6 +544,13 @@ EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
         "scikit-learn",
         "joblib",
     ],
+}
+EXPECTED_CLASSICAL_FEATURE_FINGERPRINT_SOURCES = {
+    "gaussian_naive_bayes": (
+        "generated_features.gaussian_naive_bayes.feature_set_fingerprint"
+    ),
+    "random_forest": "generated_features.random_forest.feature_set_fingerprint",
+    "svm": "generated_features.svm.feature_set_fingerprint",
 }
 EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
     "transform_fingerprint_sources": [
@@ -592,7 +598,10 @@ REQUIRED_CNN_ARTIFACT_ENTRY_KEYS = frozenset(
     }
 )
 REQUIRED_CLASSICAL_ARTIFACT_COMPATIBILITY_KEYS = frozenset(
-    EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY
+    {
+        *EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY,
+        "feature_set_fingerprint_source",
+    }
 )
 REQUIRED_CNN_ARTIFACT_COMPATIBILITY_KEYS = frozenset(
     EXPECTED_CNN_ARTIFACT_COMPATIBILITY
@@ -1992,12 +2001,16 @@ def _validate_artifact_registry_entry(model_key: str, entry: object) -> None:
         raise ValueError(f"{name} metadata schema version is not supported")
 
     if is_classical:
-        _validate_classical_artifact_entry(name, entry)
+        _validate_classical_artifact_entry(model_key, name, entry)
     else:
         _validate_cnn_artifact_entry(name, entry)
 
 
-def _validate_classical_artifact_entry(name: str, entry: ConfigObject) -> None:
+def _validate_classical_artifact_entry(
+    model_key: str,
+    name: str,
+    entry: ConfigObject,
+) -> None:
     """Validate the fixed joblib and classical-fingerprint contract."""
     compression = _validate_integer(
         entry["joblib_compression"],
@@ -2018,10 +2031,13 @@ def _validate_classical_artifact_entry(name: str, entry: ConfigObject) -> None:
         REQUIRED_CLASSICAL_ARTIFACT_COMPATIBILITY_KEYS,
         f"{name} compatibility",
     )
-    if not _values_match_with_exact_types(
-        compatibility,
-        EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY,
-    ):
+    expected_compatibility = {
+        **EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY,
+        "feature_set_fingerprint_source": (
+            EXPECTED_CLASSICAL_FEATURE_FINGERPRINT_SOURCES[model_key]
+        ),
+    }
+    if not _values_match_with_exact_types(compatibility, expected_compatibility):
         raise ValueError(f"{name} compatibility does not match the classical contract")
 
 

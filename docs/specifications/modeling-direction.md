@@ -558,8 +558,9 @@ implementation work.
 The active documentation, model identity/leakage, preprocessing, classical
 feature/search, native-score, trusted-artifact, compatibility-fingerprint, and
 one-model dashboard contracts have been migrated. The artifact registry limits
-metadata to predefined behavior: classical artifacts identify the locked
-feature/preprocessing/split/package identities, while CNN artifacts identify
+metadata to predefined behavior: each classical artifact identifies its own
+feature-set fingerprint source alongside the locked preprocessing/split/package
+identities, while CNN artifacts identify
 the deterministic transform, split/package identities, and an allowlisted
 backbone. `docs/specifications/post-consultation-roadmap.md` records the
 completed Phase 1 gate and owns Phase 2 progress.

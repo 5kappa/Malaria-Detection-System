@@ -2574,24 +2574,29 @@ def test_validate_config_rejects_threshold_optimization(
 # ====================================
 # ARTIFACTS
 # ====================================
-EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
-    "feature_schema_version": 1,
-    "feature_set_fingerprint_source": "features",
-    "preprocessing_fingerprint_sources": [
-        "image_preprocessing.shared",
-        "image_preprocessing.classical",
-    ],
-    "split_fingerprint_source": "generated_manifest.split_fingerprint",
-    "required_package_versions": [
-        "python",
-        "numpy",
-        "Pillow",
-        "opencv-python-headless",
-        "scikit-image",
-        "scikit-learn",
-        "joblib",
-    ],
-}
+def _expected_classical_artifact_compatibility(model_key: str) -> dict:
+    return {
+        "feature_schema_version": 1,
+        "feature_set_fingerprint_source": (
+            f"generated_features.{model_key}.feature_set_fingerprint"
+        ),
+        "preprocessing_fingerprint_sources": [
+            "image_preprocessing.shared",
+            "image_preprocessing.classical",
+        ],
+        "split_fingerprint_source": "generated_manifest.split_fingerprint",
+        "required_package_versions": [
+            "python",
+            "numpy",
+            "Pillow",
+            "opencv-python-headless",
+            "scikit-image",
+            "scikit-learn",
+            "joblib",
+        ],
+    }
+
+
 EXPECTED_CNN_ARTIFACT_COMPATIBILITY = {
     "transform_fingerprint_sources": [
         "image_preprocessing.shared",
@@ -2614,7 +2619,6 @@ EXPECTED_CLASSICAL_ARTIFACT_ENTRY = {
     "framework": "scikit-learn",
     "metadata_schema_version": 1,
     "joblib_compression": 3,
-    "compatibility": EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY,
 }
 EXPECTED_CNN_ARTIFACT_ENTRY = {
     "model_family": "cnn",
@@ -2636,7 +2640,10 @@ def test_pipeline_config_declares_explicit_trusted_artifact_registry(
     assert artifacts["metadata_filename"] == "metadata.json"
     assert artifacts["trusted_local_artifacts_only"] is True
     for model_key in MODEL_KEYS[:-1]:
-        assert artifacts["registry"][model_key] == EXPECTED_CLASSICAL_ARTIFACT_ENTRY
+        assert artifacts["registry"][model_key] == {
+            **EXPECTED_CLASSICAL_ARTIFACT_ENTRY,
+            "compatibility": _expected_classical_artifact_compatibility(model_key),
+        }
     assert artifacts["registry"]["cnn"] == EXPECTED_CNN_ARTIFACT_ENTRY
 
 
@@ -2878,7 +2885,7 @@ def test_validate_config_requires_artifact_compatibility_dictionary(
     [
         ("feature_schema_version", True),
         ("feature_schema_version", 1.0),
-        ("feature_set_fingerprint_source", "image_preprocessing.cnn"),
+        ("feature_set_fingerprint_source", "features"),
         (
             "preprocessing_fingerprint_sources",
             ["image_preprocessing.shared", "image_preprocessing.cnn"],
@@ -2897,6 +2904,27 @@ def test_validate_config_rejects_incompatible_classical_fingerprint_settings(
         "compatibility"
     ]
     compatibility[setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="compatibility"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("model_key", "cross_wired_model_key"),
+    [
+        ("gaussian_naive_bayes", "random_forest"),
+        ("random_forest", "svm"),
+        ("svm", "gaussian_naive_bayes"),
+    ],
+)
+def test_validate_config_rejects_cross_wired_classical_feature_fingerprint_source(
+    model_key: str,
+    cross_wired_model_key: str,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["registry"][model_key]["compatibility"][
+        "feature_set_fingerprint_source"
+    ] = f"generated_features.{cross_wired_model_key}.feature_set_fingerprint"
 
     with pytest.raises(ValueError, match="compatibility"):
         validate_config(valid_config)

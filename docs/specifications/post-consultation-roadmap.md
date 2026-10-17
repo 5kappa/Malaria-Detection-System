@@ -49,7 +49,8 @@ Purpose: establish one consistent specification before adding new behavior.
   model-specific grouped-CV searches, native decision boundaries, and score
   semantics.
 - [x] Add configuration contracts for trusted classical and CNN artifact types,
-  the one-model dashboard selector, and feature/transform fingerprints.
+  the one-model dashboard selector, and model-specific classical
+  feature-set/CNN-transform fingerprints.
 - [x] Add focused configuration tests for every completed migration slice.
 
 Run the full existing suite after every small slice to prove that preserved

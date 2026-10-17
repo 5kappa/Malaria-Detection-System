@@ -23,7 +23,7 @@
 - [x] Add tests that reject invalid split ratios, class mappings, feature settings, and unknown model keys.
 - [x] Require canonical-patient plus exact-duplicate constraints for the outer 70/15/15 partitions.
 - [x] Require five-fold `StratifiedGroupKFold` using merged `leakage_group_id` for classical development.
-- [ ] Replace the single legacy preprocessing contract with separate classical and CNN contracts.
+- [x] Replace the single legacy preprocessing contract with separate classical and CNN contracts.
 - [ ] Encode the locked 1,838-value classical baseline, model-specific scaling, and model-specific search procedures.
 - [ ] Encode native score/boundary semantics, trusted classical/CNN artifact types, feature/transform fingerprints, and the one-model dashboard contract.
 - [ ] Run the full suite and confirm the Phase 1 migration gate in `docs/specifications/post-consultation-roadmap.md` is complete.

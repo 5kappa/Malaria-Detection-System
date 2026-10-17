@@ -43,4 +43,5 @@ temp/
 
 # Private learning workflow and local source archive
 /learning/
+/legacy/learning
 /archive.zip

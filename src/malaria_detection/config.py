@@ -5,7 +5,6 @@ from math import isclose, isfinite
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, TypeAlias, cast
 
-
 ConfigObject: TypeAlias = dict[str, Any]
 Number: TypeAlias = int | float
 
@@ -300,6 +299,7 @@ REQUIRED_HSV_KEYS = frozenset(
 # CROSS-VALIDATION / TRAINING
 ALLOWED_CROSS_VALIDATION_STRATEGIES = frozenset({"StratifiedGroupKFold"})
 ALLOWED_CROSS_VALIDATION_GROUP_KEYS = frozenset({"leakage_group_id"})
+EXPECTED_CROSS_VALIDATION_DATA_SCOPE = "training_partition"
 EXPECTED_CROSS_VALIDATION_FOLDS = 5
 ALLOWED_PRIMARY_METRICS = frozenset({"recall"})
 ALLOWED_SECONDARY_METRICS = frozenset({"f1"})
@@ -319,6 +319,7 @@ ALLOWED_TRAINING_ERROR_SCORES = frozenset({"raise"})
 MAXIMUM_RANDOM_SEED = (2**32) - 1
 REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
     {
+        "data_scope",
         "strategy",
         "group_key",
         "folds",
@@ -332,7 +333,7 @@ REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
 )
 REQUIRED_TRAINING_KEYS = frozenset(
     {
-        "refit_metric",
+        "refit_selected_candidate",
         "return_train_score",
         "n_jobs",
         "error_score",
@@ -373,7 +374,13 @@ EXPECTED_CLASSICAL_PIPELINE_POLICIES = {
     "svm": ("standard", "fold"),
 }
 REQUIRED_CLASSICAL_SEARCH_KEYS = frozenset(
-    {"method", "candidate_count", "fold_source", "parameter_space"}
+    {
+        "method",
+        "candidate_count",
+        "fold_source",
+        "selection_policy",
+        "parameter_space",
+    }
 )
 REQUIRED_RANDOM_FOREST_SEARCH_KEYS = REQUIRED_CLASSICAL_SEARCH_KEYS | {
     "random_seed"
@@ -387,6 +394,47 @@ EXPECTED_CLASSICAL_SEARCH_CANDIDATE_COUNTS = {
     "gaussian_naive_bayes": 7,
     "random_forest": 30,
     "svm": 21,
+}
+REQUIRED_CLASSICAL_SELECTION_POLICY_KEYS = frozenset(
+    {
+        "primary_metric",
+        "primary_direction",
+        "recall_window_absolute",
+        "secondary_metric",
+        "secondary_direction",
+        "tertiary_metric",
+        "tertiary_direction",
+        "final_tie_breakers",
+    }
+)
+COMMON_CLASSICAL_SELECTION_POLICY = {
+    "primary_metric": "mean_recall",
+    "primary_direction": "maximize",
+    "recall_window_absolute": 0.005,
+    "secondary_metric": "mean_f1",
+    "secondary_direction": "maximize",
+    "tertiary_metric": "recall_variability",
+    "tertiary_direction": "minimize",
+}
+EXPECTED_CLASSICAL_SELECTION_POLICIES = {
+    "gaussian_naive_bayes": COMMON_CLASSICAL_SELECTION_POLICY
+    | {
+        "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters",
+        ]
+    },
+    "random_forest": COMMON_CLASSICAL_SELECTION_POLICY
+    | {
+        "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters",
+        ]
+    },
+    "svm": COMMON_CLASSICAL_SELECTION_POLICY
+    | {"final_tie_breakers": ["prefer_linear_kernel"]},
 }
 EXPECTED_CLASSICAL_SEARCH_SPACES = {
     "gaussian_naive_bayes": {
@@ -635,6 +683,32 @@ def _validate_unique_values(values: list[object], name: str) -> None:
         raise ValueError(f"{name} must not have duplicates")
 
 
+def _values_match_with_exact_types(actual: object, expected: object) -> bool:
+    """Compare nested JSON-like values without Python's numeric coercion."""
+    if type(actual) is not type(expected):
+        return False
+
+    if type(expected) is dict:
+        actual_dict = cast(dict[object, object], actual)
+        expected_dict = cast(dict[object, object], expected)
+        if actual_dict.keys() != expected_dict.keys():
+            return False
+        return all(
+            _values_match_with_exact_types(actual_dict[key], expected_value)
+            for key, expected_value in expected_dict.items()
+        )
+
+    if type(expected) is list:
+        actual_list = cast(list[object], actual)
+        expected_list = cast(list[object], expected)
+        return len(actual_list) == len(expected_list) and all(
+            _values_match_with_exact_types(actual_value, expected_value)
+            for actual_value, expected_value in zip(actual_list, expected_list)
+        )
+
+    return actual == expected
+
+
 def _validate_random_seed(value: object, name: str) -> int:
     """Require a random seed supported by NumPy and scikit-learn."""
     validated_value = _validate_integer(value, name)
@@ -706,9 +780,8 @@ def _validate_paths_config(paths_config: object) -> None:
                 f"{key_path!r}"
             )
 
-    for key in EXPECTED_PATH_SUFFIXES:
+    for key, expected_suffix in EXPECTED_PATH_SUFFIXES.items():
         key_suffix = PureWindowsPath(paths_config[key]).suffix
-        expected_suffix = EXPECTED_PATH_SUFFIXES[key]
 
         if key_suffix != expected_suffix:
             raise ValueError(
@@ -848,7 +921,10 @@ def _validate_data_config(data_config: object) -> None:
             "Number of images must be equal to per-class count times number of classes"
         )
 
-    if positive_config != EXPECTED_POSITIVE_CONFIG:
+    if not _values_match_with_exact_types(
+        positive_config,
+        EXPECTED_POSITIVE_CONFIG,
+    ):
         raise ValueError("Unexpected positive configuration")
 
     supported_extensions = _validate_list(
@@ -868,7 +944,10 @@ def _validate_data_config(data_config: object) -> None:
     if set(supported_extensions) != SUPPORTED_IMAGE_EXTENSIONS:
         raise ValueError("List of supported extensions is incomplete")
 
-    if data_config["class_mapping"] != EXPECTED_CLASS_MAPPING:
+    if not _values_match_with_exact_types(
+        data_config["class_mapping"],
+        EXPECTED_CLASS_MAPPING,
+    ):
         raise ValueError("Class mapping must be Uninfected=0 and Parasitized=1")
 
     _validate_integrity_config(data_config["integrity_checks"])
@@ -1339,6 +1418,7 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
         "Cross-validation configuration",
     )
 
+    data_scope = cross_validation_config["data_scope"]
     strategy = cross_validation_config["strategy"]
     group_key = cross_validation_config["group_key"]
     folds = cross_validation_config["folds"]
@@ -1348,6 +1428,13 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
     secondary_metric = cross_validation_config["secondary_metric"]
     positive_label = cross_validation_config["positive_label"]
     reported_metrics = cross_validation_config["reported_metrics"]
+
+    _validate_string(data_scope, "Cross-validation data scope")
+    if data_scope != EXPECTED_CROSS_VALIDATION_DATA_SCOPE:
+        raise ValueError(
+            "Cross-validation data scope must be "
+            f"{EXPECTED_CROSS_VALIDATION_DATA_SCOPE}"
+        )
 
     _validate_string_and_set_membership(
         strategy,
@@ -1405,7 +1492,6 @@ def _validate_cross_validation_config(cross_validation_config: object) -> None:
 
 def _validate_training_config(
     training_config: object,
-    primary_metric: str,
 ) -> None:
     """Validate shared parallelism, scoring, and quick-mode settings."""
     training_config = _validate_configuration_object(
@@ -1414,14 +1500,17 @@ def _validate_training_config(
         "Training configuration",
     )
 
-    refit_metric = training_config["refit_metric"]
+    refit_selected_candidate = training_config["refit_selected_candidate"]
     return_train_score = training_config["return_train_score"]
     n_jobs = training_config["n_jobs"]
     error_score = training_config["error_score"]
     quick_mode_config = training_config["quick_mode"]
-    _validate_string(refit_metric, "Training refit metric")
-    if refit_metric != primary_metric:
-        raise ValueError("Training refit metric must match the primary metric")
+    _validate_boolean(
+        refit_selected_candidate,
+        "Training refit selected candidate",
+    )
+    if refit_selected_candidate is not True:
+        raise ValueError("Training refit selected candidate must be true")
 
     _validate_boolean(return_train_score, "Training return train score")
 
@@ -1515,6 +1604,7 @@ def _validate_classical_search_config(
     method = search_config["method"]
     candidate_count = search_config["candidate_count"]
     fold_source = search_config["fold_source"]
+    selection_policy = search_config["selection_policy"]
     parameter_space = search_config["parameter_space"]
 
     _validate_string(method, f"{name} method")
@@ -1535,11 +1625,25 @@ def _validate_classical_search_config(
     if fold_source != "cross_validation":
         raise ValueError(f"{name} fold source must be cross_validation")
 
+    selection_policy = _validate_configuration_object(
+        selection_policy,
+        REQUIRED_CLASSICAL_SELECTION_POLICY_KEYS,
+        f"{name} selection policy",
+    )
+    if not _values_match_with_exact_types(
+        selection_policy,
+        EXPECTED_CLASSICAL_SELECTION_POLICIES[model_key],
+    ):
+        raise ValueError(f"{name} selection policy does not match the locked policy")
+
     parameter_space = _validate_dictionary(
         parameter_space,
         f"{name} parameter space",
     )
-    if parameter_space != EXPECTED_CLASSICAL_SEARCH_SPACES[model_key]:
+    if not _values_match_with_exact_types(
+        parameter_space,
+        EXPECTED_CLASSICAL_SEARCH_SPACES[model_key],
+    ):
         raise ValueError(f"{name} parameter space does not match the locked search")
 
     if model_key == "random_forest":
@@ -1866,10 +1970,7 @@ def validate_config(config: object) -> None:
         _validate_image_config(validated_config["image_preprocessing"])
         _validate_features_config(validated_config["features"])
         _validate_cross_validation_config(validated_config["cross_validation"])
-        _validate_training_config(
-            validated_config["training"],
-            validated_config["cross_validation"]["primary_metric"],
-        )
+        _validate_training_config(validated_config["training"])
         _validate_models_config(validated_config["models"])
         _validate_evaluation_config(validated_config["evaluation"])
         _validate_artifacts_config(validated_config["artifacts"])

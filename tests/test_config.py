@@ -6,9 +6,10 @@ import pytest
 
 from malaria_detection.config import (
     load_config,
-    validate_split_fractions,
     validate_config,
+    validate_split_fractions,
 )
+
 
 # ====================================
 # GENERAL / VERSION
@@ -284,6 +285,15 @@ def test_validate_config_rejects_incorrect_class_mapping(valid_config: dict) -> 
         validate_config(valid_config)
 
 
+def test_validate_config_rejects_boolean_class_mapping_label(
+    valid_config: dict,
+) -> None:
+    valid_config["data"]["class_mapping"]["Parasitized"] = True
+
+    with pytest.raises(ValueError, match="mapping"):
+        validate_config(valid_config)
+
+
 def test_validate_config_rejects_incorrect_positive_class(valid_config: dict) -> None:
     valid_config["data"]["positive_class"] = "Uninfected"
 
@@ -293,6 +303,13 @@ def test_validate_config_rejects_incorrect_positive_class(valid_config: dict) ->
 
 def test_validate_config_rejects_incorrect_positive_label(valid_config: dict) -> None:
     valid_config["data"]["positive_label"] = 0
+
+    with pytest.raises(ValueError, match="positive configuration"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_boolean_positive_label(valid_config: dict) -> None:
+    valid_config["data"]["positive_label"] = True
 
     with pytest.raises(ValueError, match="positive configuration"):
         validate_config(valid_config)
@@ -1331,7 +1348,7 @@ def test_validate_config_rejects_non_numeric_lbp_radius(
 
 @pytest.mark.parametrize("non_positive_values", [0, -0.5])
 def test_validate_config_requires_positive_lbp_radius(
-    non_positive_values: int | float,
+    non_positive_values: float,
     valid_config: dict,
 ) -> None:
     valid_config["features"]["lbp_histogram"]["radius"] = non_positive_values
@@ -1719,6 +1736,26 @@ def test_validate_config_requires_merged_leakage_group_key(
         validate_config(valid_config)
 
 
+def test_pipeline_config_limits_cross_validation_to_training_partition(
+    valid_config: dict,
+) -> None:
+    assert valid_config["cross_validation"]["data_scope"] == "training_partition"
+
+
+@pytest.mark.parametrize(
+    "invalid_data_scope",
+    ["train_plus_validation", "complete_manifest", "", None, True, 1, [], {}],
+)
+def test_validate_config_requires_training_partition_cross_validation_scope(
+    invalid_data_scope: object,
+    valid_config: dict,
+) -> None:
+    valid_config["cross_validation"]["data_scope"] = invalid_data_scope
+
+    with pytest.raises(ValueError, match="data scope"):
+        validate_config(valid_config)
+
+
 @pytest.mark.parametrize(
     "invalid_folds",
     [None, True, "5", 1, 2, 4, 6],
@@ -1869,14 +1906,19 @@ def test_validate_config_requires_training_dictionary(
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize("invalid_refit_metric", ["f1", "", None, True, 1, [], {}])
-def test_validate_config_requires_refit_metric_to_match_primary_metric(
-    invalid_refit_metric: object,
+def test_pipeline_config_refits_the_policy_selected_candidate(
     valid_config: dict,
 ) -> None:
-    valid_config["training"]["refit_metric"] = invalid_refit_metric
+    assert "refit_metric" not in valid_config["training"]
+    assert valid_config["training"]["refit_selected_candidate"] is True
 
-    with pytest.raises(ValueError, match="refit metric"):
+
+def test_validate_config_requires_selected_candidate_refit(
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["refit_selected_candidate"] = False
+
+    with pytest.raises(ValueError, match="refit selected candidate"):
         validate_config(valid_config)
 
 
@@ -1884,6 +1926,7 @@ def test_validate_config_requires_refit_metric_to_match_primary_metric(
 @pytest.mark.parametrize(
     ("section", "setting_name"),
     [
+        ("training", "refit_selected_candidate"),
         ("training", "return_train_score"),
         ("quick_mode", "enabled"),
     ],
@@ -1993,11 +2036,27 @@ CLASSICAL_PIPELINE_POLICIES = (
     ("random_forest", "none", None),
     ("svm", "standard", "fold"),
 )
+COMMON_CLASSICAL_SELECTION_POLICY = {
+    "primary_metric": "mean_recall",
+    "primary_direction": "maximize",
+    "recall_window_absolute": 0.005,
+    "secondary_metric": "mean_f1",
+    "secondary_direction": "maximize",
+    "tertiary_metric": "recall_variability",
+    "tertiary_direction": "minimize",
+}
+CLASSICAL_FINAL_TIE_BREAKERS = [
+    "lowest_mean_inference_latency",
+    "smallest_serialized_artifact",
+    "ascending_serialized_parameters",
+]
 EXPECTED_CLASSICAL_SEARCHES = {
     "gaussian_naive_bayes": {
         "method": "exhaustive",
         "candidate_count": 7,
         "fold_source": "cross_validation",
+        "selection_policy": COMMON_CLASSICAL_SELECTION_POLICY
+        | {"final_tie_breakers": CLASSICAL_FINAL_TIE_BREAKERS},
         "parameter_space": {
             "var_smoothing": [1e-12, 1e-11, 1e-10, 1e-9, 1e-8, 1e-7, 1e-6]
         },
@@ -2007,6 +2066,8 @@ EXPECTED_CLASSICAL_SEARCHES = {
         "candidate_count": 30,
         "fold_source": "cross_validation",
         "random_seed": 42,
+        "selection_policy": COMMON_CLASSICAL_SELECTION_POLICY
+        | {"final_tie_breakers": CLASSICAL_FINAL_TIE_BREAKERS},
         "parameter_space": {
             "n_estimators": [200, 400, 600],
             "max_depth": [None, 10, 20, 30],
@@ -2020,6 +2081,8 @@ EXPECTED_CLASSICAL_SEARCHES = {
         "method": "exhaustive",
         "candidate_count": 21,
         "fold_source": "cross_validation",
+        "selection_policy": COMMON_CLASSICAL_SELECTION_POLICY
+        | {"final_tie_breakers": ["prefer_linear_kernel"]},
         "parameter_space": {
             "linear": {
                 "estimator": "LinearSVC",
@@ -2184,6 +2247,28 @@ def test_validate_config_requires_shared_grouped_fold_source(
 
 
 @pytest.mark.parametrize(
+    ("model_key", "setting_name", "invalid_value"),
+    [
+        ("gaussian_naive_bayes", "recall_window_absolute", 0.0),
+        ("random_forest", "secondary_metric", "precision"),
+        ("svm", "final_tie_breakers", ["prefer_rbf_kernel"]),
+    ],
+)
+def test_validate_config_requires_locked_candidate_selection_policy(
+    model_key: str,
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"][model_key]["search"]["selection_policy"][
+        setting_name
+    ] = invalid_value
+
+    with pytest.raises(ValueError, match="selection policy"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
     ("model_key", "mutation", "error_match"),
     [
         ("gaussian_naive_bayes", ("var_smoothing", [1e-9]), "parameter space"),
@@ -2203,6 +2288,38 @@ def test_validate_config_requires_locked_classical_search_spaces(
     ] = invalid_value
 
     with pytest.raises(ValueError, match=error_match):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("min_samples_leaf", True),
+        ("min_samples_split", 2.0),
+        ("n_estimators", 200.0),
+    ],
+)
+def test_validate_config_compares_search_space_scalar_types_strictly(
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"]["random_forest"]["search"]["parameter_space"][
+        setting_name
+    ][0] = invalid_value
+
+    with pytest.raises(ValueError, match="parameter space"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_boolean_svm_c_value(
+    valid_config: dict,
+) -> None:
+    valid_config["models"]["svm"]["search"]["parameter_space"]["linear"][
+        "C"
+    ][3] = True
+
+    with pytest.raises(ValueError, match="parameter space"):
         validate_config(valid_config)
 
 
@@ -2765,12 +2882,23 @@ def test_validate_config_requires_every_top_level_key(
         (("features", "lbp_histogram"), "points"),
         (("features", "hsv_histogram"), "mode"),
         (("features", "cache"), "format"),
+        (("cross_validation",), "data_scope"),
         (("cross_validation",), "folds"),
+        (("training",), "refit_selected_candidate"),
         (("training", "quick_mode"), "enabled"),
         (("models", "gaussian_naive_bayes"), "baseline_pipeline"),
         (("models", "gaussian_naive_bayes", "baseline_pipeline"), "pca"),
         (("models", "gaussian_naive_bayes"), "search"),
         (("models", "gaussian_naive_bayes", "search"), "method"),
+        (
+            (
+                "models",
+                "gaussian_naive_bayes",
+                "search",
+                "selection_policy",
+            ),
+            "recall_window_absolute",
+        ),
         (("models", "gaussian_naive_bayes"), "score"),
         (("models", "gaussian_naive_bayes", "score"), "type"),
         (("models", "gaussian_naive_bayes"), "display_name"),
@@ -2827,6 +2955,12 @@ def test_validate_config_rejects_non_object_top_level_json(
         ("models", "gaussian_naive_bayes"),
         ("models", "gaussian_naive_bayes", "baseline_pipeline"),
         ("models", "gaussian_naive_bayes", "search"),
+        (
+            "models",
+            "gaussian_naive_bayes",
+            "search",
+            "selection_policy",
+        ),
         ("models", "gaussian_naive_bayes", "score"),
         ("evaluation",),
         ("artifacts",),
@@ -2894,6 +3028,12 @@ def test_validate_config_checks_list_types_before_using_values(
         ("models", "gaussian_naive_bayes"),
         ("models", "gaussian_naive_bayes", "baseline_pipeline"),
         ("models", "gaussian_naive_bayes", "search"),
+        (
+            "models",
+            "gaussian_naive_bayes",
+            "search",
+            "selection_policy",
+        ),
         ("models", "gaussian_naive_bayes", "score"),
         ("evaluation",),
         ("artifacts",),

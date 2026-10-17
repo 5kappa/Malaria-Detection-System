@@ -157,6 +157,7 @@
     }
   },
   "cross_validation": {
+    "data_scope": "training_partition",
     "strategy": "StratifiedGroupKFold",
     "group_key": "leakage_group_id",
     "folds": 5,
@@ -176,7 +177,7 @@
     ]
   },
   "training": {
-    "refit_metric": "recall",
+    "refit_selected_candidate": true,
     "return_train_score": false,
     "n_jobs": -1,
     "error_score": "raise",
@@ -198,6 +199,20 @@
         "method": "exhaustive",
         "candidate_count": 7,
         "fold_source": "cross_validation",
+        "selection_policy": {
+          "primary_metric": "mean_recall",
+          "primary_direction": "maximize",
+          "recall_window_absolute": 0.005,
+          "secondary_metric": "mean_f1",
+          "secondary_direction": "maximize",
+          "tertiary_metric": "recall_variability",
+          "tertiary_direction": "minimize",
+          "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters"
+          ]
+        },
         "parameter_space": {
           "var_smoothing": [
             1e-12,
@@ -230,6 +245,20 @@
         "candidate_count": 30,
         "fold_source": "cross_validation",
         "random_seed": 42,
+        "selection_policy": {
+          "primary_metric": "mean_recall",
+          "primary_direction": "maximize",
+          "recall_window_absolute": 0.005,
+          "secondary_metric": "mean_f1",
+          "secondary_direction": "maximize",
+          "tertiary_metric": "recall_variability",
+          "tertiary_direction": "minimize",
+          "final_tie_breakers": [
+            "lowest_mean_inference_latency",
+            "smallest_serialized_artifact",
+            "ascending_serialized_parameters"
+          ]
+        },
         "parameter_space": {
           "n_estimators": [200, 400, 600],
           "max_depth": [null, 10, 20, 30],
@@ -258,6 +287,18 @@
         "method": "exhaustive",
         "candidate_count": 21,
         "fold_source": "cross_validation",
+        "selection_policy": {
+          "primary_metric": "mean_recall",
+          "primary_direction": "maximize",
+          "recall_window_absolute": 0.005,
+          "secondary_metric": "mean_f1",
+          "secondary_direction": "maximize",
+          "tertiary_metric": "recall_variability",
+          "tertiary_direction": "minimize",
+          "final_tie_breakers": [
+            "prefer_linear_kernel"
+          ]
+        },
         "parameter_space": {
           "linear": {
             "estimator": "LinearSVC",

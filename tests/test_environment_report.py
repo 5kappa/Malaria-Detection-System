@@ -1,8 +1,10 @@
+import json
+import sys
+from pathlib import Path
+
 import pytest
 
 from malaria_detection import environment_report as env_rep
-import json, sys
-from pathlib import Path
 
 
 def test_build_environment_report_uses_installed_versions(

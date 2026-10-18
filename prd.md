@@ -78,7 +78,8 @@ LinearSVC and RBF-SVC are candidate configurations within the one SVM family. Ef
 
 - Decode uploaded and dataset images consistently as RGB.
 - Correct EXIF orientation when present.
-- For classical models, resize consistently to 64 by 64 RGB using the configured interpolation method.
+- For classical models, preserve aspect ratio on a square black canvas and resize
+  consistently to 64 by 64 RGB using bilinear interpolation.
 - For the CNN, preserve aspect ratio on a square black canvas and resize to 128 by 128 RGB using bilinear interpolation and the selected official weight normalization.
 - Reject files that cannot be decoded or that violate configured size/type limits.
 - Do not apply transformations that require information from validation or test observations before the split.

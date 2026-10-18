@@ -33,7 +33,7 @@ data/raw/cell_images/{Parasitized,Uninfected}
              Model-family branch
           /                         \
          v                           v
- Classical: 64 x 64 RGB       CNN: padded 128 x 128 RGB
+ Classical: padded 64 x 64    CNN: padded 128 x 128 RGB
  HOG + LBP + HSV (1,838)      pretrained-weight normalization
          |                           |
          v                           v
@@ -130,7 +130,10 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 
 - Load and validate the JSON configuration.
 - Define the canonical random seed, class mapping, paths, model-family preprocessing, feature parameters, split ratios, and schema version.
-- Require 64 by 64 RGB for the classical feature path and 128 by 128 aspect-preserving black-padded RGB for the CNN path. Changing either contract requires an intentional schema change, fingerprint invalidation, and model retraining.
+- Require aspect-preserving black square padding followed by 64 by 64 RGB
+  bilinear resize for the classical feature path and 128 by 128 RGB bilinear
+  resize for the CNN path. Changing either contract requires an intentional
+  schema change, fingerprint invalidation, and model retraining.
 - Reject unknown model keys and invalid feature settings.
 
 ### `environment_report.py`
@@ -160,7 +163,8 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 
 ### `features.py`
 
-- Convert an RGB image to the canonical 64 by 64 classical representation.
+- Center an RGB image on a square black canvas and resize it to the canonical
+  64 by 64 classical representation without changing its aspect ratio.
 - Extract HOG from grayscale intensity structure.
 - Convert uniform LBP codes into a normalized histogram rather than retaining one value per pixel.
 - Extract normalized HSV histograms to capture staining/color distribution.
@@ -281,7 +285,9 @@ The dashboard exposes each of the four model families. Metadata must clearly dis
 2. The user chooses a model and uploads an image.
 3. The UI checks extension and byte-size limits, then PIL verifies and decodes the image.
 4. `inference.py` normalizes orientation and color mode, then dispatches to the selected model-family preprocessing path.
-5. A classical selection receives its stored 64 by 64 feature configuration; the CNN receives its stored 128 by 128 padding, resize, and normalization transforms.
+5. A classical selection receives its stored 64 by 64 padding and resize
+   configuration; the CNN receives its stored 128 by 128 padding, resize, and
+   normalization transforms.
 6. The loader verifies the artifact type and its feature or transform fingerprint.
 7. The allowlisted adapter invokes the trusted local joblib pipeline or reconstructed CNN state dictionary and derives the native class decision and score.
 8. The UI shows the class, uncalibrated native score, elapsed time, selected-model metrics, and disclaimer.

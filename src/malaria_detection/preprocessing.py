@@ -20,6 +20,9 @@ SUPPORTED_PIL_MODES = frozenset(
         "YCbCr",
     }
 )
+RESAMPLING_METHODS = {
+    "bilinear": Image.Resampling.BILINEAR,
+}
 
 
 class ImageDecodingError(ValueError):
@@ -152,3 +155,36 @@ def decode_image(
         return normalized_image.copy()
     except (OSError, ValueError) as error:
         raise ImageDecodingError("Image could not be converted to RGB") from error
+
+
+def preprocess_classical_image(
+    image_input: ImageInput,
+    shared_config: Mapping[str, object],
+    classical_config: Mapping[str, object],
+) -> Image.Image:
+    """Decode, square-pad, and resize one image for classical feature extraction."""
+    decoded_image = decode_image(image_input, shared_config)
+    width = cast(int, classical_config["width"])
+    height = cast(int, classical_config["height"])
+    interpolation_name = cast(str, classical_config["resize_interpolation"])
+    padding_mode = cast(str, classical_config["padding_mode"])
+    padding_color = tuple(cast(list[int], classical_config["padding_color"]))
+
+    try:
+        resampling_method = RESAMPLING_METHODS[interpolation_name]
+    except KeyError as error:
+        raise ValueError(
+            f"Unsupported classical resize interpolation: {interpolation_name}"
+        ) from error
+
+    if padding_mode != "center_square":
+        raise ValueError(f"Unsupported classical padding mode: {padding_mode}")
+
+    source_width, source_height = decoded_image.size
+    square_size = max(source_width, source_height)
+    horizontal_offset = (square_size - source_width) // 2
+    vertical_offset = (square_size - source_height) // 2
+    padded_image = Image.new("RGB", (square_size, square_size), color=padding_color)
+    padded_image.paste(decoded_image, (horizontal_offset, vertical_offset))
+
+    return padded_image.resize((width, height), resample=resampling_method)

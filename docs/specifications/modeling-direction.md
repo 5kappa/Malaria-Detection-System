@@ -203,7 +203,8 @@ do not generalize to all classical machine learning or all deep learning.
 - Base random seed: `42` where supported. The only planned repeated-seed
   exception is the locked CNN backbone comparison using `42`, `43`, and `44`;
   the final CNN artifact returns to seed `42`.
-- Baseline classical image preprocessing: RGB conversion and 64 by 64 resizing.
+- Baseline classical image preprocessing: RGB conversion, aspect-preserving
+  centered black square padding, and bilinear resizing to 64 by 64.
 - Primary selection metric: Parasitized recall.
 - Secondary selection metric: F1.
 - Final-test isolation: feature, model, threshold, kernel, and hyperparameter
@@ -214,6 +215,14 @@ identity controls partition and fold membership only; it is not an input
 feature. This design evaluates whether the models generalize to cells from
 unseen patients rather than benefiting from patient-, slide-, stain-, or
 microscope-specific source leakage.
+
+The classical padding decision intentionally supersedes the earlier direct-warp
+baseline before feature extraction or model training. A training-partition-only
+manifest audit found that 61.0% of 19,305 images had squareness of at least 0.90,
+while 39.0% fell below 0.90 and 11.4% fell below 0.80. The below-0.90 rate
+differed by 3.1 percentage points between labels and 4.4 percentage points
+between infected-patient and healthy-control cohorts. This evidence favored
+geometric preservation without using validation or sealed-test observations.
 
 ## Stage 1: complete baseline project
 
@@ -283,11 +292,11 @@ choice.
 - **Deterministic input preparation:** apply EXIF orientation, validate the
   decoded image, convert to RGB, preserve aspect ratio by centering the cell on
   a square black canvas, and resize that square to 128 by 128 using bilinear
-  interpolation. This is the CNN branch's spatial standardization; it does not
-  replace the separately locked 64 by 64 classical preprocessing. Before
-  training, report source dimensions, aspect ratios, and resulting padding
-  fractions by label and patient cohort so padding cannot silently become a
-  source or class shortcut.
+  interpolation. This is the CNN branch's spatial standardization; it shares
+  the classical branch's geometry-preserving padding policy but retains its own
+  output size and normalization contract. Before training, report source
+  dimensions, aspect ratios, and resulting padding fractions by label and
+  patient cohort so padding cannot silently become a source or class shortcut.
 - **Pixel normalization:** use the normalization associated with the exact
   official Torchvision pretrained-weight identifier. Record that identifier
   and transformation metadata with the artifact. Do not apply scikit-learn's

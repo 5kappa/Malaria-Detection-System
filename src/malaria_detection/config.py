@@ -10,7 +10,7 @@ Number: TypeAlias = int | float
 
 
 # GENERAL / VERSION
-SUPPORTED_CONFIG_VERSION = 1
+SUPPORTED_CONFIG_VERSION = 2
 REQUIRED_TOP_LEVEL_KEYS = frozenset(
     {
         "config_version",
@@ -156,7 +156,7 @@ EXPECTED_CLASSICAL_IMAGE_HEIGHT = 64
 EXPECTED_CLASSICAL_IMAGE_WIDTH = 64
 EXPECTED_CNN_IMAGE_HEIGHT = 128
 EXPECTED_CNN_IMAGE_WIDTH = 128
-EXPECTED_CNN_PADDING_COLOR = (0, 0, 0)
+EXPECTED_IMAGE_PADDING_COLOR = (0, 0, 0)
 ALLOWED_CNN_NORMALIZATION_SOURCES = frozenset(
     {"torchvision_weight_normalization"}
 )
@@ -166,7 +166,7 @@ EXPECTED_CNN_WEIGHT_IDENTIFIERS = {
 }
 ALLOWED_IMAGE_OUTPUT_COLOR_MODES = frozenset({"RGB"})
 ALLOWED_IMAGE_RESIZE_INTERPOLATION_METHODS = frozenset({"bilinear"})
-ALLOWED_CNN_PADDING_MODES = frozenset({"center_square"})
+ALLOWED_IMAGE_PADDING_MODES = frozenset({"center_square"})
 REQUIRED_IMAGE_KEYS = frozenset({"shared", "classical", "cnn"})
 REQUIRED_SHARED_IMAGE_KEYS = frozenset(
     {
@@ -180,13 +180,13 @@ REQUIRED_CLASSICAL_IMAGE_KEYS = frozenset(
         *POSITIVE_SPATIAL_IMAGE_INTEGER_KEYS,
         "resize_interpolation",
         "preserve_aspect_ratio",
+        "padding_mode",
+        "padding_color",
     }
 )
 REQUIRED_CNN_IMAGE_KEYS = frozenset(
     {
         *REQUIRED_CLASSICAL_IMAGE_KEYS,
-        "padding_mode",
-        "padding_color",
         "normalization",
     }
 )
@@ -1138,8 +1138,34 @@ def _validate_classical_image_config(classical_config: object) -> None:
         "Classical",
         EXPECTED_CLASSICAL_IMAGE_WIDTH,
         EXPECTED_CLASSICAL_IMAGE_HEIGHT,
-        False,
+        True,
     )
+    _validate_padding_config(classical_config, "Classical")
+
+
+def _validate_padding_config(
+    spatial_config: ConfigObject,
+    family_name: str,
+) -> None:
+    """Validate centered black square padding for one model family."""
+    _validate_string_and_set_membership(
+        spatial_config["padding_mode"],
+        ALLOWED_IMAGE_PADDING_MODES,
+        f"{family_name} padding mode",
+    )
+
+    padding_color = _validate_list(
+        spatial_config["padding_color"],
+        f"{family_name} padding color",
+    )
+    if len(padding_color) != 3:
+        raise ValueError(f"{family_name} padding color must contain three RGB values")
+    for channel in padding_color:
+        _validate_integer(channel, f"{family_name} padding color channel")
+    if tuple(padding_color) != EXPECTED_IMAGE_PADDING_COLOR:
+        raise ValueError(
+            f"{family_name} padding color must be black RGB [0, 0, 0]"
+        )
 
 
 def _validate_cnn_image_config(cnn_config: object) -> None:
@@ -1156,20 +1182,7 @@ def _validate_cnn_image_config(cnn_config: object) -> None:
         EXPECTED_CNN_IMAGE_HEIGHT,
         True,
     )
-
-    _validate_string_and_set_membership(
-        cnn_config["padding_mode"],
-        ALLOWED_CNN_PADDING_MODES,
-        "CNN padding mode",
-    )
-
-    padding_color = _validate_list(cnn_config["padding_color"], "CNN padding color")
-    if len(padding_color) != 3:
-        raise ValueError("CNN padding color must contain three RGB values")
-    for channel in padding_color:
-        _validate_integer(channel, "CNN padding color channel")
-    if tuple(padding_color) != EXPECTED_CNN_PADDING_COLOR:
-        raise ValueError("CNN padding color must be black RGB [0, 0, 0]")
+    _validate_padding_config(cnn_config, "CNN")
 
     normalization_config = _validate_configuration_object(
         cnn_config["normalization"],

@@ -84,10 +84,11 @@ random seed, and verifies that no patient, duplicate group, or merged component
 crosses partitions. Treat the assigned test partition as sealed. Use `--config`
 to select a different configuration path relative to `--project-root`.
 If the output manifest and sidecar already exist, regeneration is allowed only
-when the fingerprint recomputed from the existing path-to-partition assignments
-matches both the sidecar and the new split fingerprint. A changed split requires
-a separate controlled migration; the command will not overwrite it. The CSV and
-JSON outputs must resolve to distinct filesystem paths.
+when fingerprints recomputed from the existing manifest identity and
+path-to-partition assignments match both the sidecar and the new result. A
+changed manifest or split requires a separate controlled migration; the command
+will not overwrite it. The CSV and JSON outputs must resolve to distinct,
+non-nested filesystem paths.
 
 The future dashboard launch command will be:
 

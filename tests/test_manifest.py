@@ -19,7 +19,11 @@ from malaria_detection.manifest import (
 )
 
 
-def _manifest_result(partition: str) -> ManifestBuildResult:
+def _manifest_result(
+    partition: str,
+    *,
+    sha256: str = "image-sha256",
+) -> ManifestBuildResult:
     relative_path = "data/raw/cell_images/Uninfected/example.png"
     split_fingerprint = fingerprint_split_assignments(
         {Path(relative_path): partition}
@@ -29,7 +33,7 @@ def _manifest_result(partition: str) -> ManifestBuildResult:
         "class_name": "Uninfected",
         "label": 0,
         "canonical_patient_id": "C1P1",
-        "sha256": "image-sha256",
+        "sha256": sha256,
         "duplicate_group_size": 1,
         "leakage_group_id": "leakage-group",
         "is_readable": True,
@@ -37,14 +41,16 @@ def _manifest_result(partition: str) -> ManifestBuildResult:
         "height": 4,
         "color_mode": "RGB",
         "partition": partition,
-        "manifest_fingerprint": "manifest-fingerprint",
+        "manifest_fingerprint": "",
         "split_fingerprint": split_fingerprint,
     }
+    manifest_fingerprint = fingerprint_manifest([row])
+    row["manifest_fingerprint"] = manifest_fingerprint
     assert set(row) == set(MANIFEST_FIELDS)
     return ManifestBuildResult(
         rows=(row,),
         metadata={
-            "manifest_fingerprint": "manifest-fingerprint",
+            "manifest_fingerprint": manifest_fingerprint,
             "split_fingerprint": split_fingerprint,
             "test_partition_sealed": True,
         },
@@ -372,7 +378,7 @@ def test_write_manifest_artifacts_rejects_colliding_output_paths(
     artifact_path = tmp_path / "dataset_manifest"
     metadata_path = tmp_path.joinpath(*metadata_path_parts, artifact_path.name)
 
-    with pytest.raises(ValueError, match="distinct output paths"):
+    with pytest.raises(ValueError, match="distinct.*output paths"):
         write_manifest_artifacts(
             _manifest_result("train"),
             artifact_path,
@@ -380,6 +386,32 @@ def test_write_manifest_artifacts_rejects_colliding_output_paths(
         )
 
     assert not artifact_path.exists()
+
+
+@pytest.mark.parametrize(
+    ("manifest_parts", "metadata_parts"),
+    [
+        (("artifact",), ("artifact", "metadata.json")),
+        (("artifact", "manifest.csv"), ("artifact",)),
+    ],
+    ids=["manifest-ancestor", "metadata-ancestor"],
+)
+def test_write_manifest_artifacts_rejects_nested_output_paths(
+    tmp_path: Path,
+    manifest_parts: tuple[str, ...],
+    metadata_parts: tuple[str, ...],
+) -> None:
+    manifest_path = tmp_path.joinpath(*manifest_parts)
+    metadata_path = tmp_path.joinpath(*metadata_parts)
+
+    with pytest.raises(ValueError, match="non-nested output paths"):
+        write_manifest_artifacts(
+            _manifest_result("train"),
+            manifest_path,
+            metadata_path,
+        )
+
+    assert not (tmp_path / "artifact").exists()
 
 
 def test_write_manifest_artifacts_allows_matching_sealed_split(
@@ -395,6 +427,52 @@ def test_write_manifest_artifacts_allows_matching_sealed_split(
     with manifest_path.open(encoding="utf-8", newline="") as manifest_file:
         rows = list(csv.DictReader(manifest_file))
     assert rows[0]["split_fingerprint"] == result.metadata["split_fingerprint"]
+
+
+def test_write_manifest_artifacts_refuses_changed_manifest_identity(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    original_result = _manifest_result("train")
+    write_manifest_artifacts(original_result, manifest_path, metadata_path)
+    original_manifest = manifest_path.read_bytes()
+    original_metadata = metadata_path.read_bytes()
+
+    with pytest.raises(ValueError, match="sealed manifest fingerprint"):
+        write_manifest_artifacts(
+            _manifest_result("train", sha256="changed-image-sha256"),
+            manifest_path,
+            metadata_path,
+        )
+
+    assert manifest_path.read_bytes() == original_manifest
+    assert metadata_path.read_bytes() == original_metadata
+
+
+def test_write_manifest_artifacts_recomputes_existing_manifest_fingerprint(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    result = _manifest_result("train")
+    write_manifest_artifacts(result, manifest_path, metadata_path)
+
+    with manifest_path.open(encoding="utf-8", newline="") as manifest_file:
+        rows = list(csv.DictReader(manifest_file))
+    rows[0]["sha256"] = "tampered-image-sha256"
+    with manifest_path.open("w", encoding="utf-8", newline="") as manifest_file:
+        writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    tampered_manifest = manifest_path.read_bytes()
+    original_metadata = metadata_path.read_bytes()
+
+    with pytest.raises(ValueError, match="identity.*manifest fingerprint"):
+        write_manifest_artifacts(result, manifest_path, metadata_path)
+
+    assert manifest_path.read_bytes() == tampered_manifest
+    assert metadata_path.read_bytes() == original_metadata
 
 
 def test_write_manifest_artifacts_recomputes_existing_split_fingerprint(
@@ -433,9 +511,16 @@ def test_write_manifest_artifacts_ignores_excluded_rows_in_split_fingerprint(
         "data/raw/cell_images/Uninfected/corrupt.png"
     )
     excluded_row["partition"] = "excluded"
+    rows = [dict(base_result.rows[0]), excluded_row]
+    manifest_fingerprint = fingerprint_manifest(rows)
+    for row in rows:
+        row["manifest_fingerprint"] = manifest_fingerprint
     result = ManifestBuildResult(
-        rows=(*base_result.rows, excluded_row),
-        metadata=base_result.metadata,
+        rows=tuple(rows),
+        metadata={
+            **base_result.metadata,
+            "manifest_fingerprint": manifest_fingerprint,
+        },
     )
 
     write_manifest_artifacts(result, manifest_path, metadata_path)

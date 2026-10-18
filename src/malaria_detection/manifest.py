@@ -545,7 +545,13 @@ def write_manifest_artifacts(
     metadata_path: Path,
 ) -> None:
     """Write artifacts without silently redefining an existing sealed split."""
-    output_paths_collide = manifest_path.resolve() == metadata_path.resolve()
+    resolved_manifest_path = manifest_path.resolve()
+    resolved_metadata_path = metadata_path.resolve()
+    output_paths_collide = (
+        resolved_manifest_path == resolved_metadata_path
+        or resolved_manifest_path in resolved_metadata_path.parents
+        or resolved_metadata_path in resolved_manifest_path.parents
+    )
     if (
         not output_paths_collide
         and manifest_path.exists()
@@ -554,7 +560,23 @@ def write_manifest_artifacts(
         output_paths_collide = manifest_path.samefile(metadata_path)
     if output_paths_collide:
         raise ValueError(
-            "Manifest and metadata must use distinct output paths"
+            "Manifest and metadata must use distinct, non-nested output paths"
+        )
+
+    new_manifest_fingerprint = result.metadata.get("manifest_fingerprint")
+    row_manifest_fingerprints = {
+        row.get("manifest_fingerprint") for row in result.rows
+    }
+    recomputed_new_manifest_fingerprint = fingerprint_manifest(result.rows)
+    if (
+        not isinstance(new_manifest_fingerprint, str)
+        or not new_manifest_fingerprint
+        or row_manifest_fingerprints != {new_manifest_fingerprint}
+        or recomputed_new_manifest_fingerprint != new_manifest_fingerprint
+    ):
+        raise ValueError(
+            "New manifest rows and metadata must share their recomputed "
+            "manifest fingerprint"
         )
 
     new_split_fingerprint = result.metadata.get("split_fingerprint")
@@ -582,6 +604,9 @@ def write_manifest_artifacts(
             existing_metadata = json.loads(
                 metadata_path.read_text(encoding="utf-8")
             )
+            existing_manifest_fingerprint = existing_metadata[
+                "manifest_fingerprint"
+            ]
             existing_split_fingerprint = existing_metadata["split_fingerprint"]
             with manifest_path.open(
                 encoding="utf-8",
@@ -590,6 +615,9 @@ def write_manifest_artifacts(
                 existing_rows = list(csv.DictReader(existing_manifest_file))
                 existing_row_fingerprints = {
                     row["split_fingerprint"] for row in existing_rows
+                }
+                existing_row_manifest_fingerprints = {
+                    row["manifest_fingerprint"] for row in existing_rows
                 }
                 existing_paths = [
                     Path(row["relative_path"]) for row in existing_rows
@@ -606,10 +634,35 @@ def write_manifest_artifacts(
                 recomputed_existing_split_fingerprint = (
                     fingerprint_split_assignments(existing_assignments)
                 )
+                recomputed_existing_manifest_fingerprint = fingerprint_manifest(
+                    existing_rows
+                )
         except (csv.Error, KeyError, OSError, TypeError, json.JSONDecodeError) as error:
             raise ValueError(
-                "Cannot verify the existing sealed split fingerprint"
+                "Cannot verify the existing sealed manifest artifacts"
             ) from error
+
+        if existing_row_manifest_fingerprints != {
+            existing_manifest_fingerprint
+        }:
+            raise ValueError(
+                "Existing manifest CSV and metadata disagree on the sealed "
+                "manifest fingerprint"
+            )
+        if (
+            recomputed_existing_manifest_fingerprint
+            != existing_manifest_fingerprint
+        ):
+            raise ValueError(
+                "Existing manifest identity does not match the sealed manifest "
+                "fingerprint"
+            )
+        if recomputed_existing_manifest_fingerprint != new_manifest_fingerprint:
+            raise ValueError(
+                "Refusing to replace sealed manifest fingerprint "
+                f"{recomputed_existing_manifest_fingerprint!r} with "
+                f"{new_manifest_fingerprint!r}"
+            )
 
         if existing_row_fingerprints != {existing_split_fingerprint}:
             raise ValueError(

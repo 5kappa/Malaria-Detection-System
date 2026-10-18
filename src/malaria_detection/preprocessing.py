@@ -157,6 +157,23 @@ def decode_image(
         raise ImageDecodingError("Image could not be converted to RGB") from error
 
 
+def _validated_square_size(
+    width: int,
+    height: int,
+    shared_config: Mapping[str, object],
+) -> int:
+    """Return the square side length after bounding its allocation size."""
+    square_size = max(width, height)
+    square_pixels = square_size * square_size
+    maximum_pixels = cast(int, shared_config["maximum_source_pixels"])
+    if square_pixels > maximum_pixels:
+        raise ImageDecodingError(
+            f"Padded square would contain {square_pixels} pixels; "
+            f"maximum is {maximum_pixels}"
+        )
+    return square_size
+
+
 def preprocess_classical_image(
     image_input: ImageInput,
     shared_config: Mapping[str, object],
@@ -181,7 +198,11 @@ def preprocess_classical_image(
         raise ValueError(f"Unsupported classical padding mode: {padding_mode}")
 
     source_width, source_height = decoded_image.size
-    square_size = max(source_width, source_height)
+    square_size = _validated_square_size(
+        source_width,
+        source_height,
+        shared_config,
+    )
     horizontal_offset = (square_size - source_width) // 2
     vertical_offset = (square_size - source_height) // 2
     padded_image = Image.new("RGB", (square_size, square_size), color=padding_color)

@@ -207,6 +207,28 @@ def test_preprocess_classical_image_places_odd_extra_padding_on_bottom() -> None
     assert np.array_equal(np.asarray(preprocessed_image), np.asarray(expected_image))
 
 
+def test_preprocess_classical_image_rejects_oversized_square_before_allocating(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source_image = Image.new("RGB", (2, 10))
+    limited_config = {**SHARED_CONFIG, "maximum_source_pixels": 20}
+
+    def fail_if_called(*_args: object, **_kwargs: object) -> Image.Image:
+        raise AssertionError("Oversized padded square was allocated")
+
+    monkeypatch.setattr(preprocessing.Image, "new", fail_if_called)
+
+    with pytest.raises(
+        ImageDecodingError,
+        match=r"Padded square would contain 100 pixels; maximum is 20",
+    ):
+        preprocess_classical_image(
+            source_image,
+            limited_config,
+            CLASSICAL_CONFIG,
+        )
+
+
 def test_preprocess_classical_image_uses_bilinear_interpolation() -> None:
     source_image = Image.new("RGB", (2, 2))
     source_image.putdata(

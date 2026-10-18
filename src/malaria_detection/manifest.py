@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .config import EXPECTED_CLASS_MAPPING, SUPPORTED_IMAGE_EXTENSIONS
+from .config import EXPECTED_CLASS_MAPPING, SUPPORTED_IMAGE_EXTENSIONS, load_config
 from .data import (
     DatasetImageIdentity,
     compute_sha256,
@@ -646,6 +646,7 @@ def main() -> None:
         description="Build the leakage-safe malaria dataset manifest."
     )
     parser.add_argument("--project-root", type=Path, default=Path.cwd())
+    parser.add_argument("--config", type=Path, default=Path("configs/pipeline.json"))
     parser.add_argument("--dataset-root", type=Path, required=True)
     parser.add_argument("--uninfected-mapping", type=Path, required=True)
     parser.add_argument("--parasitized-mapping", type=Path, required=True)
@@ -653,6 +654,11 @@ def main() -> None:
     parser.add_argument("--metadata-output", type=Path, required=True)
     parser.add_argument("--verified-baseline-commit", required=True)
     args = parser.parse_args()
+    config_path = args.config
+    if not config_path.is_absolute():
+        config_path = args.project_root / config_path
+    config = load_config(config_path)
+    split_config = config["data"]["split"]
 
     result = build_dataset_manifest(
         project_root=args.project_root,
@@ -663,8 +669,12 @@ def main() -> None:
         },
         expected_images_by_label={0: 13779, 1: 13779},
         expected_mapping_entries_by_label={0: 201, 1: 151},
-        fractions={"train": 0.70, "validation": 0.15, "test": 0.15},
-        random_seed=42,
+        fractions={
+            "train": split_config["train_fraction"],
+            "validation": split_config["validation_fraction"],
+            "test": split_config["test_fraction"],
+        },
+        random_seed=split_config["random_seed"],
         verified_baseline_commit=args.verified_baseline_commit,
     )
     write_manifest_artifacts(

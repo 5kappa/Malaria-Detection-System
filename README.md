@@ -77,10 +77,12 @@ python -m malaria_detection.manifest `
   --verified-baseline-commit <full-commit-sha>
 ```
 
-The command validates exact mapping coverage, records SHA-256 identities,
-merges patient and exact-duplicate relationships, creates the fixed grouped
-70/15/15 assignment, and verifies that no patient, duplicate group, or merged
-component crosses partitions. Treat the assigned test partition as sealed.
+The command loads and validates `configs/pipeline.json`, validates exact mapping
+coverage, records SHA-256 identities, merges patient and exact-duplicate
+relationships, creates the configured grouped assignment using the configured
+random seed, and verifies that no patient, duplicate group, or merged component
+crosses partitions. Treat the assigned test partition as sealed. Use `--config`
+to select a different configuration path relative to `--project-root`.
 If the output manifest and sidecar already exist, regeneration is allowed only
 when their existing split fingerprint is internally consistent and matches the
 new split fingerprint. A changed split requires a separate controlled migration;

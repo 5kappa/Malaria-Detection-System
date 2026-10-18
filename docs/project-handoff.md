@@ -11,7 +11,7 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Active branch: `codex/phase2-dataset-partitions`.
 - Verified implementation baseline before the current slice:
   `590d7574a659fd5fa65d0e82f953262d4b3214b9`, the merge commit for PR #8.
-- Latest measured full suite: 1,526 passed and 1 skipped on 2026-10-18. Ruff
+- Latest measured full suite: 1,527 passed and 1 skipped on 2026-10-18. Ruff
   lint and `ruff format --check` were not run because Ruff is not installed in
   the project environment.
 - The post-consultation Phase 1 contract migration is complete.
@@ -43,6 +43,8 @@ tracked specifications; phase history and gates belong in the roadmap.
   list elements and other interior empty columns are rejected as malformed.
 - Dataset discovery fails on unexpected top-level class directories before
   mapping validation, hashing, or partition assignment begins.
+- The manifest command reads its split fractions and random seed from the
+  validated pipeline configuration rather than duplicating those values.
 
 ## Immediate next slice
 

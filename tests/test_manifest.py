@@ -1,9 +1,11 @@
 import csv
+import sys
 from pathlib import Path
 
 import pytest
 from PIL import Image
 
+import malaria_detection.manifest as manifest_module
 from malaria_detection.data import DatasetImageIdentity
 from malaria_detection.manifest import (
     MANIFEST_FIELDS,
@@ -246,6 +248,69 @@ def test_build_dataset_manifest_writes_fingerprinted_disjoint_source_of_truth(
     assert fingerprint_manifest(serialized_rows) == result.metadata[
         "manifest_fingerprint"
     ]
+
+
+def test_manifest_command_reads_split_settings_from_validated_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured_build_arguments: dict[str, object] = {}
+    config_path = tmp_path / "configs" / "pipeline.json"
+
+    def fake_load_config(path: Path) -> dict[str, object]:
+        assert path == config_path
+        return {
+            "data": {
+                "split": {
+                    "train_fraction": 0.60,
+                    "validation_fraction": 0.20,
+                    "test_fraction": 0.20,
+                    "random_seed": 17,
+                }
+            }
+        }
+
+    def fake_build_dataset_manifest(**kwargs: object) -> ManifestBuildResult:
+        captured_build_arguments.update(kwargs)
+        return ManifestBuildResult(rows=(), metadata={})
+
+    monkeypatch.setattr(manifest_module, "load_config", fake_load_config)
+    monkeypatch.setattr(
+        manifest_module,
+        "build_dataset_manifest",
+        fake_build_dataset_manifest,
+    )
+    monkeypatch.setattr(manifest_module, "write_manifest_artifacts", lambda *args: None)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "manifest",
+            "--project-root",
+            str(tmp_path),
+            "--dataset-root",
+            "dataset",
+            "--uninfected-mapping",
+            "uninfected.csv",
+            "--parasitized-mapping",
+            "parasitized.csv",
+            "--manifest-output",
+            "manifest.csv",
+            "--metadata-output",
+            "manifest.json",
+            "--verified-baseline-commit",
+            "baseline-sha",
+        ],
+    )
+
+    manifest_module.main()
+
+    assert captured_build_arguments["fractions"] == {
+        "train": 0.60,
+        "validation": 0.20,
+        "test": 0.20,
+    }
+    assert captured_build_arguments["random_seed"] == 17
 
 
 def test_assert_partition_disjointness_rejects_patient_crossing() -> None:

@@ -4,7 +4,9 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation Phase 1 contract migration is complete. Configuration and validation now cover the four-model identity allowlist, leakage-safe grouping, separate preprocessing, classical feature/search and native-score semantics, trusted artifact routing, compatibility fingerprints, and a one-model dashboard selector. The next implementation phase is dataset identity and leakage-safe partition work; do not access held-out test data while establishing that foundation.
+The post-consultation Phase 2 dataset-identity and leakage-safe partition gate
+is complete. The next implementation phase is the shared preprocessing
+foundation. Keep the fixed held-out test partition sealed.
 
 ## Dataset
 
@@ -55,6 +57,40 @@ python -m malaria_detection.environment_report --output "reports/environment.$wo
 ```
 
 The `--output` argument is required, and its parent directory must already exist. Workstation-qualified reports are ignored by Git through `reports/environment.*.json`; the tracked `reports/environment.json` reference report is not overwritten.
+
+## Dataset manifest
+
+Obtain the two official NLM patient-to-cell mapping CSVs separately and keep
+the raw dataset immutable. Then generate the ignored local manifest and audit
+sidecar from the repository root:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+$mappingRoot = "C:\path\to\official-nlm-mappings"
+python -m malaria_detection.manifest `
+  --project-root . `
+  --dataset-root data/raw/cell_images `
+  --uninfected-mapping "$mappingRoot\patientid_cellmapping_uninfected.csv" `
+  --parasitized-mapping "$mappingRoot\patientid_cellmapping_parasitized.csv" `
+  --manifest-output data/interim/dataset_manifest.csv `
+  --metadata-output data/interim/dataset_manifest.json `
+  --verified-baseline-commit <full-commit-sha>
+```
+
+The command loads and validates `configs/pipeline.json`, enforces its configured
+expected image count and exact mapping coverage, records SHA-256 identities,
+merges patient and exact-duplicate relationships, creates the configured grouped
+assignment using the configured random seed, and verifies that no patient,
+duplicate group, or merged component crosses partitions. Treat the assigned test
+partition as sealed. Use `--config` to select a different configuration path
+relative to `--project-root`. Mapping row counts are recorded for auditing but
+are not a separate acceptance constraint; exact filename coverage is decisive.
+If the output manifest and sidecar already exist, regeneration is allowed only
+when fingerprints recomputed from the existing manifest identity and
+path-to-partition assignments match both the sidecar and the new result. A
+changed manifest or split requires a separate controlled migration; the command
+will not overwrite it. The CSV and JSON outputs must resolve to distinct,
+non-nested filesystem paths.
 
 The future dashboard launch command will be:
 

@@ -1,6 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 1 contract migration complete; Phase 2 is next
+Status: Phase 2 dataset identity and leakage-safe partition gate complete;
+Phase 3 is next
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -63,45 +64,57 @@ configuration.
 Current gate status: **met**. Configuration, validators, tests, and
 documentation agree on the four approved model keys, trusted artifact routing,
 family-specific compatibility identities, and one-model dashboard behavior.
-Phase 2 dataset identity and leakage-safe partition work is next.
+Phase 2 subsequently met its gate; Phase 3 is next.
 
 ## Phase 2 — Establish dataset identity and leakage-safe partitions
 
 Purpose: create the trusted data foundation used by every later experiment.
 
-1. Preserve the existing recursive discovery and image-validation work.
-2. Ingest and validate the two official patient-to-cell mapping files.
-3. Canonicalize patient identifiers using the prefix before case-insensitive
+- [x] Preserve the existing recursive discovery and image-validation work.
+- [x] Ingest and validate the two official patient-to-cell mapping files.
+- [x] Canonicalize patient identifiers using the prefix before case-insensitive
    `thin`, including the two `C47P8` acquisition keys as one patient.
-4. Compute SHA-256 checksums and identify exact-duplicate groups.
-5. Derive `leakage_group_id` from connected same-patient and exact-duplicate
+- [x] Compute SHA-256 checksums and identify exact-duplicate groups.
+- [x] Derive `leakage_group_id` from connected same-patient and exact-duplicate
    relationships so no component can cross partitions or CV folds.
-6. Produce a manifest covering all 27,558 images and reporting corrupt,
+- [x] Produce a manifest covering all 27,558 images and reporting corrupt,
    missing, extra, and duplicate files.
-7. Generate the fixed leakage-component-grouped 70/15/15
+- [x] Generate the fixed leakage-component-grouped 70/15/15
    train/validation/test assignment, preserving infected-patient and healthy-
    control representation.
-8. Save split and manifest fingerprints and prove partition disjointness in
+- [x] Save split and manifest fingerprints and prove partition disjointness in
    tests.
+- [x] Protect an existing sealed assignment from replacement unless its
+  persisted split fingerprint matches the newly computed assignment.
 
 Gate: every image has a canonical patient and fixed partition; no patient or
 duplicate group crosses a boundary.
+
+Current gate status: **met**. The official mappings cover all 27,558 images;
+all images decoded; 200 canonical patients formed 200 leakage components; and
+no exact-byte duplicate group was present. The fixed assignment contains
+19,305 train, 4,157 validation, and 4,096 sealed test images. The manifest
+fingerprint is `88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f`
+and the split fingerprint is
+`ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320`.
+Focused tests and the generated-manifest audit verify that canonical patients,
+SHA-256 groups, and merged leakage components cross no partition boundary.
 
 ## Phase 3 — Build shared preprocessing foundations
 
 Purpose: guarantee parity between training, evaluation, and uploaded-image
 inference.
 
-1. Centralize safe decoding, EXIF orientation, RGB conversion, validation, and
+- [ ] Centralize safe decoding, EXIF orientation, RGB conversion, validation, and
    error handling.
-2. Implement the classical 64 by 64 preprocessing path.
-3. Implement and audit the shared foreground-mask rule used by global/spatial
+- [ ] Implement the classical 64 by 64 preprocessing path.
+- [ ] Implement and audit the shared foreground-mask rule used by global/spatial
    histograms, morphology, and masked GLCM.
-4. Implement the CNN 128 by 128 aspect-preserving black-padding path with the
+- [ ] Implement the CNN 128 by 128 aspect-preserving black-padding path with the
    selected Torchvision weight normalization.
-5. Audit source dimensions, aspect ratios, and CNN padding fractions by class
+- [ ] Audit source dimensions, aspect ratios, and CNN padding fractions by class
    and patient cohort.
-6. Add deterministic parity tests showing that batch and single-image inference
+- [ ] Add deterministic parity tests showing that batch and single-image inference
    use identical non-augmentation transforms.
 
 Gate: both preprocessing branches are deterministic, tested, and callable from
@@ -111,13 +124,13 @@ training and inference code.
 
 Purpose: create the common input used for fair classical-model comparison.
 
-1. Implement the locked HOG, global LBP, and global HSV extractors.
-2. Enforce foreground-only normalized LBP/HSV histograms and fixed concatenation
+- [ ] Implement the locked HOG, global LBP, and global HSV extractors.
+- [ ] Enforce foreground-only normalized LBP/HSV histograms and fixed concatenation
    order.
-3. Assert exactly 1,838 finite values per image.
-4. Create feature and source fingerprints and a cache keyed to the immutable
+- [ ] Assert exactly 1,838 finite values per image.
+- [ ] Create feature and source fingerprints and a cache keyed to the immutable
    manifest.
-5. Test normalization, dimensionality, repeatability, empty-mask handling, and
+- [ ] Test normalization, dimensionality, repeatability, empty-mask handling, and
    cache invalidation.
 
 Gate: the complete dataset can be converted reproducibly into the baseline
@@ -128,16 +141,16 @@ feature cache without accessing validation/test labels during fitting.
 Purpose: complete the equal baseline comparison and select the optional
 ablation reference.
 
-1. Implement the three-model registry and model-specific preprocessing:
+- [ ] Implement the three-model registry and model-specific preprocessing:
    scaled GNB, unscaled Random Forest, and scaled SVM.
-2. Run the locked grouped searches on the same five training folds: 7 GNB,
+- [ ] Run the locked grouped searches on the same five training folds: 7 GNB,
    30 seeded Random Forest, and 21 SVM candidates.
-3. Save every candidate, fold score, selected parameters, duration, and
+- [ ] Save every candidate, fold score, selected parameters, duration, and
    convergence/error record.
-4. Select the SVM kernel/configuration under its locked rule.
-5. Select one advancing classical classifier under the locked recall-first
+- [ ] Select the SVM kernel/configuration under its locked rule.
+- [ ] Select one advancing classical classifier under the locked recall-first
    grouped-CV rule; do not use validation or test performance for advancement.
-6. Produce validation reports for the frozen classical baselines without
+- [ ] Produce validation reports for the frozen classical baselines without
    opening the test set.
 
 Gate: three reproducible baseline classical pipelines exist, and exactly one
@@ -147,16 +160,16 @@ advancing classifier is recorded for possible ablation.
 
 Purpose: produce one reproducible CNN pipeline for the main four-model study.
 
-1. Run the training-only RX 6600 feasibility check for EfficientNetB0 and
+- [ ] Run the training-only RX 6600 feasibility check for EfficientNetB0 and
    ResNet50; record device, errors, memory, and time per batch.
-2. Lock compatible PyTorch/Torchvision/DirectML versions and batch size from
+- [ ] Lock compatible PyTorch/Torchvision/DirectML versions and batch size from
    measured feasibility rather than assumption.
-3. Implement CNN-only flips and 90-degree rotations for training data.
-4. Implement the one-logit head, two-stage freeze/fine-tune schedule,
+- [ ] Implement CNN-only flips and 90-degree rotations for training data.
+- [ ] Implement the one-logit head, two-stage freeze/fine-tune schedule,
    `BCEWithLogitsLoss`, AdamW, and validation-loss early stopping.
-5. If both backbones are feasible, train seeds 42, 43, and 44 and apply the
+- [ ] If both backbones are feasible, train seeds 42, 43, and 44 and apply the
    locked recall/F1/variability/efficiency selection rule.
-6. Save trusted weights-only checkpoints, metadata, training history, and
+- [ ] Save trusted weights-only checkpoints, metadata, training history, and
    transformation fingerprints.
 
 Gate: one backbone and training protocol are frozen using non-test evidence.
@@ -165,16 +178,16 @@ Gate: one backbone and training protocol are frozen using non-test evidence.
 
 Purpose: obtain a complete fallback capstone before optional expansion.
 
-1. Implement the allowlisted artifact registry for three joblib pipelines and
+- [ ] Implement the allowlisted artifact registry for three joblib pipelines and
    one CNN state dictionary.
-2. Implement framework-independent single-image inference with native model
+- [ ] Implement framework-independent single-image inference with native model
    scores and decision boundaries.
-3. Verify offline CNN reconstruction and CPU inference without network access.
-4. Build the one-model-at-a-time Streamlit selector, result display, expandable
+- [ ] Verify offline CNN reconstruction and CPU inference without network access.
+- [ ] Build the one-model-at-a-time Streamlit selector, result display, expandable
    details, feature/configuration identity, and educational disclaimer.
-5. Add parity, cache-invalidation, corrupt-artifact, missing-artifact, and
+- [ ] Add parity, cache-invalidation, corrupt-artifact, missing-artifact, and
    dashboard smoke tests.
-6. Demonstrate the entire project using development/validation evidence only;
+- [ ] Demonstrate the entire project using development/validation evidence only;
    do not publish final-test metrics yet.
 
 Gate: dataset-to-dashboard behavior works for all four model families and the
@@ -184,28 +197,26 @@ baseline project could be submitted if optional work is declined.
 
 Purpose: protect completion and the held-out test.
 
-Review actual remaining time, training cost, defects, documentation status,
-and adviser expectations.
-
-- If the baseline needs stabilization, skip ablation and freeze it.
-- If the baseline is stable and capacity remains, authorize Phase 9.
-- Do not open the test partition at this gate.
-
-Record the decision and rationale in the experiment log.
+- [ ] Review actual remaining time, training cost, defects, documentation
+  status, and adviser expectations.
+- [ ] If the baseline needs stabilization, skip ablation and freeze it.
+- [ ] If the baseline is stable and capacity remains, authorize Phase 9.
+- [ ] Keep the test partition sealed at this gate.
+- [ ] Record the decision and rationale in the experiment log.
 
 ## Phase 9 — Optional selected-classical feature ablation
 
 Purpose: test whether additional handcrafted information improves the strongest
 baseline classical pipeline.
 
-1. Perform the training-only mask audit and freeze candidate-region thresholds.
-2. Independently test 2 by 2 spatial LBP/HSV, the 11-value morphology block,
+- [ ] Perform the training-only mask audit and freeze candidate-region thresholds.
+- [ ] Independently test 2 by 2 spatial LBP/HSV, the 11-value morphology block,
    and the 15-value masked GLCM block.
-3. Apply the locked grouped-CV and validation retention rule to each addition.
-4. If multiple additions pass, test exactly one all-retained combination.
-5. Freeze the resulting selected-classical representation and update its
+- [ ] Apply the locked grouped-CV and validation retention rule to each addition.
+- [ ] If multiple additions pass, test exactly one all-retained combination.
+- [ ] Freeze the resulting selected-classical representation and update its
    metadata and dashboard details.
-6. Report conclusions only for the advancing classifier.
+- [ ] Report conclusions only for the advancing classifier.
 
 Gate: final feature scope is frozen without test evidence.
 
@@ -213,15 +224,15 @@ Gate: final feature scope is frozen without test evidence.
 
 Purpose: obtain the final unbiased comparison.
 
-1. Freeze every final preprocessing, feature, model, and decision contract.
-2. Refit each final pipeline on training plus validation under its locked
+- [ ] Freeze every final preprocessing, feature, model, and decision contract.
+- [ ] Refit each final pipeline on training plus validation under its locked
    protocol.
-3. Evaluate each final pipeline once on the held-out test partition.
-4. Save per-image predictions, confusion matrices, recall, precision, F1,
+- [ ] Evaluate each final pipeline once on the held-out test partition.
+- [ ] Save per-image predictions, confusion matrices, recall, precision, F1,
    balanced accuracy, ROC-AUC, false negatives, latency, and artifact size.
-5. If time remains, perform the patient-cluster bootstrap on the fixed test
+- [ ] If time remains, perform the patient-cluster bootstrap on the fixed test
    predictions without retraining or reselection.
-6. Reload every artifact in a fresh process and reproduce saved predictions.
+- [ ] Reload every artifact in a fresh process and reproduce saved predictions.
 
 Gate: final results are complete, reproducible, and no test result has been
 used to revise a pipeline.
@@ -230,16 +241,16 @@ used to revise a pipeline.
 
 Purpose: make the work explainable, reproducible, and defensible.
 
-1. Complete dataset and model cards, methodology diagrams, experiment tables,
+- [ ] Complete dataset and model cards, methodology diagrams, experiment tables,
    limitations, and leakage-prevention explanation.
-2. Clearly distinguish the common baseline comparison from any selected-
+- [ ] Clearly distinguish the common baseline comparison from any selected-
    classical optimization.
-3. State that scores are uncalibrated and the application is educational, not
+- [ ] State that scores are uncalibrated and the application is educational, not
    diagnostic.
-4. Run the full automated suite and a clean-environment/offline-dashboard test.
-5. Verify that all 27,558 images are accounted for and generated data/model
+- [ ] Run the full automated suite and a clean-environment/offline-dashboard test.
+- [ ] Verify that all 27,558 images are accounted for and generated data/model
    binaries remain excluded from Git.
-6. Archive the final configurations, fingerprints, environment report, and
+- [ ] Archive the final configurations, fingerprints, environment report, and
    capstone-ready figures.
 
 Gate: the repository, report, and demonstration tell the same methodological
@@ -299,12 +310,5 @@ measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
 
 ## Next phase
 
-Phase 1 is complete. Begin Phase 2 dataset identity and leakage-safe partition
-work:
-
-1. validate the official patient mappings and canonical patient IDs;
-2. compute SHA-256 duplicate relationships and merged `leakage_group_id`
-   components; and
-3. generate and test the fixed leakage-safe 70/15/15 partition assignment.
-
-Keep raw data immutable and keep the held-out test partition sealed.
+Phase 2 is complete. Begin Phase 3 shared preprocessing foundations while
+keeping raw data immutable and the held-out test partition sealed.

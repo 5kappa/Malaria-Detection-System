@@ -96,6 +96,7 @@ Malaria Detection System/
 |       |-- config.py
 |       |-- environment_report.py
 |       |-- data.py
+|       |-- manifest.py
 |       |-- features.py
 |       |-- registry.py
 |       |-- train.py
@@ -106,6 +107,7 @@ Malaria Detection System/
 |   |-- test_config.py
 |   |-- test_environment_report.py
 |   |-- test_data.py
+|   |-- test_manifest.py
 |   |-- test_features.py
 |   |-- test_registry.py
 |   |-- test_artifacts.py
@@ -143,8 +145,18 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 - Decode images safely and collect dimensions/channel information.
 - Compute canonical patient identity, content checksum, and duplicate-group identity.
 - Derive `leakage_group_id` as the connected component of same-patient and exact-duplicate relationships.
-- Build the dataset manifest and approximately stratified 70/15/15 split without separating any leakage component.
 - Keep raw files read-only.
+
+### `manifest.py`
+
+- Require exact agreement between discovered images and the two official
+  patient-to-cell mappings.
+- Build the dataset manifest and approximately stratified 70/15/15 split without separating any leakage component.
+- Record immutable manifest and split fingerprints plus a JSON audit sidecar.
+- Prove canonical-patient, SHA-256 duplicate, and merged-component partition
+  disjointness before writing generated artifacts.
+- Refuse to overwrite an existing sealed assignment unless the manifest,
+  sidecar, and newly computed split fingerprints all match.
 
 ### `features.py`
 

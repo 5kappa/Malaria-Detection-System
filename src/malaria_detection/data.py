@@ -105,7 +105,10 @@ def load_patient_mapping(mapping_path: Path) -> dict[str, tuple[str, ...]]:
                 )
 
             patient_key = row[0].strip()
-            serialized_cells = ",".join(value for value in row[1:] if value)
+            last_cell_field = len(row)
+            while last_cell_field > 1 and row[last_cell_field - 1] == "":
+                last_cell_field -= 1
+            serialized_cells = ",".join(row[1:last_cell_field])
 
             try:
                 parsed_cells = ast.literal_eval(serialized_cells)

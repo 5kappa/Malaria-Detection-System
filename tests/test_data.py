@@ -177,6 +177,19 @@ def test_load_patient_mapping_parses_official_padded_rows(tmp_path: Path) -> Non
     }
 
 
+def test_load_patient_mapping_rejects_interior_empty_cell_column(
+    tmp_path: Path,
+) -> None:
+    mapping_path = tmp_path / "patient_mapping.csv"
+    mapping_path.write_text(
+        "C1P1ThinF,['C1P1ThinF_a.png',, 'C1P1ThinF_b.png'],,,\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="invalid cell list"):
+        load_patient_mapping(mapping_path)
+
+
 @pytest.mark.parametrize(
     ("source", "expected"),
     [

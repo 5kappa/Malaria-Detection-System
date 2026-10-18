@@ -11,7 +11,7 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Active branch: `codex/phase2-dataset-partitions`.
 - Verified implementation baseline before the current slice:
   `590d7574a659fd5fa65d0e82f953262d4b3214b9`, the merge commit for PR #8.
-- Latest measured full suite: 1,521 passed and 1 skipped on 2026-10-18. Ruff
+- Latest measured full suite: 1,524 passed and 1 skipped on 2026-10-18. Ruff
   lint and `ruff format --check` were not run because Ruff is not installed in
   the project environment.
 - The post-consultation Phase 1 contract migration is complete.
@@ -36,6 +36,9 @@ tracked specifications; phase history and gates belong in the roadmap.
   `88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f`;
   the split fingerprint is
   `ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320`.
+- Manifest artifact writes fail closed when an existing CSV/sidecar pair is
+  incomplete, internally inconsistent, or has a different split fingerprint;
+  only idempotent same-split regeneration is allowed.
 
 ## Immediate next slice
 

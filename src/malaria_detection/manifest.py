@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import random
+import tempfile
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -544,19 +545,100 @@ def write_manifest_artifacts(
     manifest_path: Path,
     metadata_path: Path,
 ) -> None:
-    """Write the source-of-truth CSV and its reproducibility sidecar."""
+    """Write artifacts without silently redefining an existing sealed split."""
+    new_split_fingerprint = result.metadata.get("split_fingerprint")
+    row_split_fingerprints = {
+        row.get("split_fingerprint") for row in result.rows
+    }
+    if (
+        not isinstance(new_split_fingerprint, str)
+        or not new_split_fingerprint
+        or row_split_fingerprints != {new_split_fingerprint}
+    ):
+        raise ValueError(
+            "New manifest rows and metadata must share one split fingerprint"
+        )
+
+    manifest_exists = manifest_path.exists()
+    metadata_exists = metadata_path.exists()
+    if manifest_exists != metadata_exists:
+        raise ValueError(
+            "Sealed manifest and metadata outputs must both exist or both be absent"
+        )
+
+    if manifest_exists:
+        try:
+            existing_metadata = json.loads(
+                metadata_path.read_text(encoding="utf-8")
+            )
+            existing_split_fingerprint = existing_metadata["split_fingerprint"]
+            with manifest_path.open(
+                encoding="utf-8",
+                newline="",
+            ) as existing_manifest_file:
+                existing_rows = csv.DictReader(existing_manifest_file)
+                existing_row_fingerprints = {
+                    row["split_fingerprint"] for row in existing_rows
+                }
+        except (csv.Error, KeyError, OSError, TypeError, json.JSONDecodeError) as error:
+            raise ValueError(
+                "Cannot verify the existing sealed split fingerprint"
+            ) from error
+
+        if existing_row_fingerprints != {existing_split_fingerprint}:
+            raise ValueError(
+                "Existing manifest and metadata disagree on the sealed split "
+                "fingerprint"
+            )
+        if existing_split_fingerprint != new_split_fingerprint:
+            raise ValueError(
+                "Refusing to replace sealed split fingerprint "
+                f"{existing_split_fingerprint!r} with {new_split_fingerprint!r}"
+            )
+
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     metadata_path.parent.mkdir(parents=True, exist_ok=True)
 
-    with manifest_path.open("w", encoding="utf-8", newline="") as manifest_file:
-        writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
-        writer.writeheader()
-        writer.writerows(result.rows)
+    manifest_temporary_path: Path | None = None
+    metadata_temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=manifest_path.parent,
+            prefix=f".{manifest_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as manifest_file:
+            manifest_temporary_path = Path(manifest_file.name)
+            writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
+            writer.writeheader()
+            writer.writerows(result.rows)
 
-    metadata_path.write_text(
-        json.dumps(result.metadata, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=metadata_path.parent,
+            prefix=f".{metadata_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as metadata_file:
+            metadata_temporary_path = Path(metadata_file.name)
+            metadata_file.write(
+                json.dumps(result.metadata, indent=2, sort_keys=True) + "\n"
+            )
+
+        manifest_temporary_path.replace(manifest_path)
+        metadata_temporary_path.replace(metadata_path)
+    finally:
+        for temporary_path in (
+            manifest_temporary_path,
+            metadata_temporary_path,
+        ):
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
 
 def main() -> None:

@@ -4,7 +4,9 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation Phase 1 contract migration is complete. Configuration and validation now cover the four-model identity allowlist, leakage-safe grouping, separate preprocessing, classical feature/search and native-score semantics, trusted artifact routing, compatibility fingerprints, and a one-model dashboard selector. The next implementation phase is dataset identity and leakage-safe partition work; do not access held-out test data while establishing that foundation.
+The post-consultation Phase 2 dataset-identity and leakage-safe partition gate
+is complete. The next implementation phase is the shared preprocessing
+foundation. Keep the fixed held-out test partition sealed.
 
 ## Dataset
 
@@ -79,6 +81,10 @@ The command validates exact mapping coverage, records SHA-256 identities,
 merges patient and exact-duplicate relationships, creates the fixed grouped
 70/15/15 assignment, and verifies that no patient, duplicate group, or merged
 component crosses partitions. Treat the assigned test partition as sealed.
+If the output manifest and sidecar already exist, regeneration is allowed only
+when their existing split fingerprint is internally consistent and matches the
+new split fingerprint. A changed split requires a separate controlled migration;
+the command will not overwrite it.
 
 The future dashboard launch command will be:
 

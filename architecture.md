@@ -155,6 +155,8 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 - Record immutable manifest and split fingerprints plus a JSON audit sidecar.
 - Prove canonical-patient, SHA-256 duplicate, and merged-component partition
   disjointness before writing generated artifacts.
+- Refuse to overwrite an existing sealed assignment unless the manifest,
+  sidecar, and newly computed split fingerprints all match.
 
 ### `features.py`
 

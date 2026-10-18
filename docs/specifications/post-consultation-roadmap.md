@@ -84,6 +84,8 @@ Purpose: create the trusted data foundation used by every later experiment.
    control representation.
 - [x] Save split and manifest fingerprints and prove partition disjointness in
    tests.
+- [x] Protect an existing sealed assignment from replacement unless its
+  persisted split fingerprint matches the newly computed assignment.
 
 Gate: every image has a canonical patient and fixed partition; no patient or
 duplicate group crosses a boundary.

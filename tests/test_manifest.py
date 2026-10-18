@@ -6,6 +6,8 @@ from PIL import Image
 
 from malaria_detection.data import DatasetImageIdentity
 from malaria_detection.manifest import (
+    MANIFEST_FIELDS,
+    ManifestBuildResult,
     assign_leakage_safe_partitions,
     assert_partition_disjointness,
     build_dataset_manifest,
@@ -13,6 +15,34 @@ from malaria_detection.manifest import (
     fingerprint_split_assignments,
     write_manifest_artifacts,
 )
+
+
+def _manifest_result(split_fingerprint: str, partition: str) -> ManifestBuildResult:
+    row = {
+        "relative_path": "data/raw/cell_images/Uninfected/example.png",
+        "class_name": "Uninfected",
+        "label": 0,
+        "canonical_patient_id": "C1P1",
+        "sha256": "image-sha256",
+        "duplicate_group_size": 1,
+        "leakage_group_id": "leakage-group",
+        "is_readable": True,
+        "width": 4,
+        "height": 4,
+        "color_mode": "RGB",
+        "partition": partition,
+        "manifest_fingerprint": "manifest-fingerprint",
+        "split_fingerprint": split_fingerprint,
+    }
+    assert set(row) == set(MANIFEST_FIELDS)
+    return ManifestBuildResult(
+        rows=(row,),
+        metadata={
+            "manifest_fingerprint": "manifest-fingerprint",
+            "split_fingerprint": split_fingerprint,
+            "test_partition_sealed": True,
+        },
+    )
 
 
 def _partition_fixture() -> tuple[
@@ -238,3 +268,57 @@ def test_assert_partition_disjointness_rejects_patient_crossing() -> None:
 
     with pytest.raises(ValueError, match="canonical_patient_id"):
         assert_partition_disjointness(rows)
+
+
+def test_write_manifest_artifacts_refuses_to_replace_different_sealed_split(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    original_result = _manifest_result("original-split", "train")
+    write_manifest_artifacts(original_result, manifest_path, metadata_path)
+    original_manifest = manifest_path.read_bytes()
+    original_metadata = metadata_path.read_bytes()
+
+    with pytest.raises(ValueError, match="sealed split fingerprint"):
+        write_manifest_artifacts(
+            _manifest_result("different-split", "test"),
+            manifest_path,
+            metadata_path,
+        )
+
+    assert manifest_path.read_bytes() == original_manifest
+    assert metadata_path.read_bytes() == original_metadata
+
+
+def test_write_manifest_artifacts_allows_matching_sealed_split(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    result = _manifest_result("same-split", "train")
+
+    write_manifest_artifacts(result, manifest_path, metadata_path)
+    write_manifest_artifacts(result, manifest_path, metadata_path)
+
+    with manifest_path.open(encoding="utf-8", newline="") as manifest_file:
+        rows = list(csv.DictReader(manifest_file))
+    assert rows[0]["split_fingerprint"] == "same-split"
+
+
+def test_write_manifest_artifacts_refuses_incomplete_existing_outputs(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    manifest_path.write_text("existing sealed content\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="both exist or both be absent"):
+        write_manifest_artifacts(
+            _manifest_result("new-split", "train"),
+            manifest_path,
+            metadata_path,
+        )
+
+    assert manifest_path.read_text(encoding="utf-8") == "existing sealed content\n"
+    assert not metadata_path.exists()

@@ -43,6 +43,7 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 - [x] Generate `data/interim/dataset_manifest.csv` using paths relative to the project root.
 - [x] Implement approximately stratified 70/15/15 split assignment grouped by `leakage_group_id` with a fixed seed.
 - [x] Save split assignments and a split fingerprint in the manifest.
+- [x] Refuse incompatible replacement of an existing sealed split assignment.
 - [x] Assert that partitions are disjoint and neither patients nor duplicate-group components cross partitions.
 - [x] Add unit tests using a small synthetic image fixture set.
 

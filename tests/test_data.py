@@ -23,18 +23,15 @@ def test_discover_images_recursively_finds_only_supported_class_images(
     parasitized_dir = tmp_path / "Parasitized"
     uninfected_dir = tmp_path / "Uninfected"
     uninfected_nested_dir = uninfected_dir / "nested"
-    other_dir = tmp_path / "Other"
 
     parasitized_dir.mkdir()
     uninfected_dir.mkdir()
     uninfected_nested_dir.mkdir()
-    other_dir.mkdir()
 
     (parasitized_dir / "cell_c.jpeg").write_bytes(b"fixture")
     (uninfected_dir / "cell_a.png").write_bytes(b"fixture")
     (uninfected_dir / "notes.txt").write_bytes(b"fixture")
     (uninfected_nested_dir / "cell_b.JPG").write_bytes(b"fixture")
-    (other_dir / "cell_d.png").write_bytes(b"fixture")
 
     discovered_images = discover_images(tmp_path)
     assert discovered_images == [
@@ -42,6 +39,19 @@ def test_discover_images_recursively_finds_only_supported_class_images(
         (uninfected_dir / "cell_a.png", 0),
         (uninfected_nested_dir / "cell_b.JPG", 0),
     ]
+
+
+def test_discover_images_rejects_unexpected_class_directory(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "Parasitized").mkdir()
+    (tmp_path / "Uninfected").mkdir()
+    unexpected_dir = tmp_path / "Other"
+    unexpected_dir.mkdir()
+    (unexpected_dir / "cell_d.png").write_bytes(b"fixture")
+
+    with pytest.raises(ValueError, match="Unexpected class directories.*Other"):
+        discover_images(tmp_path)
 
 
 def test_discover_images_excludes_symlinks_that_escape_class_directories(

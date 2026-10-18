@@ -33,6 +33,15 @@ class DatasetImageIdentity:
 def discover_images(dataset_root: Path) -> list[tuple[Path, int]]:
     discovered_images: list[tuple[Path, int]] = []
     resolved_dataset_root = dataset_root.resolve()
+    unexpected_class_directories = sorted(
+        path.name
+        for path in dataset_root.iterdir()
+        if path.is_dir() and path.name not in EXPECTED_CLASS_MAPPING
+    )
+    if unexpected_class_directories:
+        raise ValueError(
+            f"Unexpected class directories: {unexpected_class_directories}"
+        )
 
     for class_name, label in EXPECTED_CLASS_MAPPING.items():
         class_directory = dataset_root / class_name

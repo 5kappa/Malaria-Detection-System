@@ -6,7 +6,11 @@ import pytest
 from PIL import Image
 
 from malaria_detection import preprocessing
-from malaria_detection.preprocessing import ImageDecodingError, decode_image
+from malaria_detection.preprocessing import (
+    ImageDecodingError,
+    decode_image,
+    preprocess_classical_image,
+)
 
 SHARED_CONFIG = {
     "exif_transpose": True,
@@ -15,6 +19,14 @@ SHARED_CONFIG = {
     "minimum_source_width": 2,
     "minimum_source_height": 2,
     "maximum_source_pixels": 100,
+}
+CLASSICAL_CONFIG = {
+    "width": 64,
+    "height": 64,
+    "resize_interpolation": "bilinear",
+    "preserve_aspect_ratio": True,
+    "padding_mode": "center_square",
+    "padding_color": [0, 0, 0],
 }
 
 
@@ -160,3 +172,79 @@ def test_decode_image_rejects_oversized_opencv_before_converting(
 
     with pytest.raises(ImageDecodingError, match="maximum is 100"):
         decode_image(np.zeros((11, 10, 3), dtype=np.uint8), SHARED_CONFIG)
+
+
+def test_preprocess_classical_image_preserves_aspect_ratio_with_black_padding() -> None:
+    source_image = Image.new("RGB", (4, 2), color=(200, 100, 50))
+    expected_square = Image.new("RGB", (4, 4), color=(0, 0, 0))
+    expected_square.paste(source_image, (0, 1))
+    expected_image = expected_square.resize((64, 64), Image.Resampling.BILINEAR)
+
+    preprocessed_image = preprocess_classical_image(
+        source_image,
+        SHARED_CONFIG,
+        CLASSICAL_CONFIG,
+    )
+
+    assert preprocessed_image.size == (64, 64)
+    assert preprocessed_image.mode == "RGB"
+    assert np.array_equal(np.asarray(preprocessed_image), np.asarray(expected_image))
+    assert source_image.size == (4, 2)
+
+
+def test_preprocess_classical_image_places_odd_extra_padding_on_bottom() -> None:
+    source_image = Image.new("RGB", (3, 2), color=(200, 100, 50))
+    expected_square = Image.new("RGB", (3, 3), color=(0, 0, 0))
+    expected_square.paste(source_image, (0, 0))
+    expected_image = expected_square.resize((64, 64), Image.Resampling.BILINEAR)
+
+    preprocessed_image = preprocess_classical_image(
+        source_image,
+        SHARED_CONFIG,
+        CLASSICAL_CONFIG,
+    )
+
+    assert np.array_equal(np.asarray(preprocessed_image), np.asarray(expected_image))
+
+
+def test_preprocess_classical_image_rejects_oversized_square_before_allocating(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source_image = Image.new("RGB", (2, 10))
+    limited_config = {**SHARED_CONFIG, "maximum_source_pixels": 20}
+
+    def fail_if_called(*_args: object, **_kwargs: object) -> Image.Image:
+        raise AssertionError("Oversized padded square was allocated")
+
+    monkeypatch.setattr(preprocessing.Image, "new", fail_if_called)
+
+    with pytest.raises(
+        ImageDecodingError,
+        match=r"Padded square would contain 100 pixels; maximum is 20",
+    ):
+        preprocess_classical_image(
+            source_image,
+            limited_config,
+            CLASSICAL_CONFIG,
+        )
+
+
+def test_preprocess_classical_image_uses_bilinear_interpolation() -> None:
+    source_image = Image.new("RGB", (2, 2))
+    source_image.putdata(
+        [
+            (0, 0, 0),
+            (255, 0, 0),
+            (0, 255, 0),
+            (0, 0, 255),
+        ]
+    )
+    expected_image = source_image.resize((64, 64), Image.Resampling.BILINEAR)
+
+    preprocessed_image = preprocess_classical_image(
+        source_image,
+        SHARED_CONFIG,
+        CLASSICAL_CONFIG,
+    )
+
+    assert np.array_equal(np.asarray(preprocessed_image), np.asarray(expected_image))

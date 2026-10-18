@@ -38,8 +38,9 @@ identity controls grouping only and is never a model input feature.
 ## Model paths
 
 - The three classical models consume the same locked 1,838-value HOG/LBP/HSV
-  baseline extracted from 64 by 64 RGB images. GNB and SVM use fold-local
-  scaling; Random Forest remains unscaled; PCA is not part of the baseline.
+  baseline extracted from aspect-preserving, black-padded 64 by 64 RGB images.
+  GNB and SVM use fold-local scaling; Random Forest remains unscaled; PCA is not
+  part of the baseline.
 - The CNN consumes a separate 128 by 128 aspect-preserving, black-padded RGB
   tensor using the normalization associated with its selected official
   Torchvision pretrained weights.

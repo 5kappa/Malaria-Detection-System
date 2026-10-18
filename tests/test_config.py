@@ -20,7 +20,7 @@ def valid_config() -> dict:
 
 
 def test_load_config_returns_supported_config_version(valid_config: dict) -> None:
-    assert valid_config["config_version"] == 1, "config_version must be 1"
+    assert valid_config["config_version"] == 2, "config_version must be 2"
 
 
 @pytest.mark.parametrize(
@@ -29,7 +29,7 @@ def test_load_config_returns_supported_config_version(valid_config: dict) -> Non
         (None, "integer"),
         (True, "integer"),
         ("1", "integer"),
-        (2, "version"),
+        (1, "version"),
     ],
 )
 def test_validate_config_rejects_invalid_config_version(
@@ -745,17 +745,13 @@ def test_validate_config_rejects_non_boolean_aspect_ratio_settings(
         validate_config(valid_config)
 
 
-@pytest.mark.parametrize(
-    ("family", "invalid_value"),
-    [("classical", True), ("cnn", False)],
-)
+@pytest.mark.parametrize("family", ["classical", "cnn"])
 def test_validate_config_rejects_cross_wired_aspect_ratio_contracts(
     family: str,
-    invalid_value: bool,
     valid_config: dict,
 ) -> None:
     valid_config["image_preprocessing"][family]["preserve_aspect_ratio"] = (
-        invalid_value
+        False
     )
 
     with pytest.raises(ValueError, match="preserve aspect ratio"):
@@ -844,29 +840,33 @@ def test_validate_config_requires_model_family_image_dimensions(
         validate_config(valid_config)
 
 
+@pytest.mark.parametrize("family", ["classical", "cnn"])
 @pytest.mark.parametrize(
     "invalid_value",
     ["square", "", None, True, 1, [], {}],
 )
-def test_validate_config_requires_center_square_cnn_padding(
+def test_validate_config_requires_center_square_padding(
+    family: str,
     invalid_value: object,
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"]["cnn"]["padding_mode"] = invalid_value
+    valid_config["image_preprocessing"][family]["padding_mode"] = invalid_value
 
     with pytest.raises(ValueError, match="center_square|string"):
         validate_config(valid_config)
 
 
+@pytest.mark.parametrize("family", ["classical", "cnn"])
 @pytest.mark.parametrize(
     "invalid_value",
     [None, [0, 0], [0, 0, 0.0], [255, 0, 0]],
 )
-def test_validate_config_requires_black_rgb_cnn_padding(
+def test_validate_config_requires_black_rgb_padding(
+    family: str,
     invalid_value: object,
     valid_config: dict,
 ) -> None:
-    valid_config["image_preprocessing"]["cnn"]["padding_color"] = invalid_value
+    valid_config["image_preprocessing"][family]["padding_color"] = invalid_value
 
     with pytest.raises(ValueError, match="list|three RGB|integer|black RGB"):
         validate_config(valid_config)
@@ -906,17 +906,6 @@ def test_validate_config_requires_weight_derived_cnn_normalization(
         ValueError,
         match="torchvision_weight_normalization|string",
     ):
-        validate_config(valid_config)
-
-
-def test_validate_config_rejects_cnn_only_setting_in_classical_contract(
-    valid_config: dict,
-) -> None:
-    valid_config["image_preprocessing"]["classical"]["padding_mode"] = (
-        "center_square"
-    )
-
-    with pytest.raises(ValueError, match="unknown key.*padding_mode"):
         validate_config(valid_config)
 
 

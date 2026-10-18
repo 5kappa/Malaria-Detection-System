@@ -107,7 +107,7 @@ inference.
 
 - [x] Centralize safe decoding, EXIF orientation, RGB conversion, validation, and
    error handling.
-- [ ] Implement the classical 64 by 64 preprocessing path.
+- [x] Implement the classical 64 by 64 aspect-preserving black-padding path.
 - [ ] Implement and audit the shared foreground-mask rule used by global/spatial
    histograms, morphology, and masked GLCM.
 - [ ] Implement the CNN 128 by 128 aspect-preserving black-padding path with the
@@ -277,12 +277,12 @@ training or feature extraction:
    instructions, file map, and manual-QA guide, leaving only personal learning
    evidence under ignored `learning/`; and
 7. replaced the single image-preprocessing contract with exact shared,
-   classical, and CNN sections: the classical branch is 64 by 64 RGB without
-   aspect preservation, while the CNN branch is 128 by 128 RGB with
-   aspect-preserving centered black square padding and normalization identified
-   by the approved Torchvision weight for each candidate backbone. Focused
-   validation rejects missing, extra, cross-wired, and unsupported settings;
-   and
+   classical, and CNN sections. Both model-family branches now preserve aspect
+   ratio with centered black square padding and bilinear resizing: classical to
+   64 by 64 RGB and CNN to 128 by 128 RGB. The CNN additionally uses
+   normalization identified by the approved Torchvision weight for each
+   candidate backbone. Focused validation rejects missing, extra, cross-wired,
+   and unsupported settings; and
 8. locked the 1,838-value HOG-LBP-HSV classical feature contract, model-specific
    scaling without PCA, the 7/30/21 grouped-fold search contracts, and each
    model family's native score type and decision boundary. Configuration

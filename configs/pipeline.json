@@ -1,5 +1,5 @@
 {
-  "config_version": 1,
+  "config_version": 2,
   "project": {
     "name": "Malaria Detection System",
     "environment": "local",
@@ -63,7 +63,13 @@
       "width": 64,
       "height": 64,
       "resize_interpolation": "bilinear",
-      "preserve_aspect_ratio": false
+      "preserve_aspect_ratio": true,
+      "padding_mode": "center_square",
+      "padding_color": [
+        0,
+        0,
+        0
+      ]
     },
     "cnn": {
       "width": 128,

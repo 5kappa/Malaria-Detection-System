@@ -41,7 +41,8 @@ files. Update it after structural changes.
   readability, dimension, color-mode, official mapping, checksum, and connected
   leakage-identity validation.
 - `src/malaria_detection/preprocessing.py`: shared deterministic image decoding
-  and preprocessing foundations for training, evaluation, and inference.
+  plus the aspect-preserving, black-padded 64 by 64 bilinear classical
+  preprocessing path for training, evaluation, and inference.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
@@ -49,8 +50,8 @@ files. Update it after structural changes.
 - `app/`: planned Streamlit presentation layer.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
-- `tests/test_preprocessing.py`: synthetic shared image-decoding and
-  preprocessing tests.
+- `tests/test_preprocessing.py`: synthetic shared image-decoding and classical
+  resize-preprocessing tests.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.

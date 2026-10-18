@@ -49,11 +49,11 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 
 ## Phase 3 — Shared image preprocessing
 
-- [ ] Implement safe byte/PIL/OpenCV decoding with EXIF-orientation correction.
-- [ ] Normalize all decoded inputs to RGB.
+- [x] Implement safe byte/PIL/OpenCV decoding with EXIF-orientation correction.
+- [x] Normalize all decoded inputs to RGB.
 - [ ] Implement the classical 64 by 64 resize path.
 - [ ] Implement the CNN 128 by 128 aspect-preserving square black-padding and bilinear-resize path.
-- [ ] Validate empty, corrupt, unsupported, and oversized inputs.
+- [x] Validate empty, corrupt, unsupported, and oversized inputs.
 - [ ] Ensure batch preprocessing and uploaded-image preprocessing call the same function.
 - [ ] Add deterministic preprocessing tests for RGB, grayscale, and RGBA inputs.
 

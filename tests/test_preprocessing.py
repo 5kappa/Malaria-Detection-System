@@ -1,0 +1,137 @@
+from io import BytesIO
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from malaria_detection.preprocessing import ImageDecodingError, decode_image
+
+SHARED_CONFIG = {
+    "exif_transpose": True,
+    "output_color_mode": "RGB",
+    "reject_empty_files": True,
+    "minimum_source_width": 2,
+    "minimum_source_height": 2,
+    "maximum_source_pixels": 100,
+}
+
+
+def encode_image(image: Image.Image, *, image_format: str = "PNG") -> bytes:
+    encoded_image = BytesIO()
+    image.save(encoded_image, format=image_format)
+    return encoded_image.getvalue()
+
+
+def test_decode_image_bytes_applies_exif_orientation_and_normalizes_rgb() -> None:
+    source_image = Image.new("L", (3, 2))
+    source_image.putdata([10, 20, 30, 40, 50, 60])
+    exif = Image.Exif()
+    exif[274] = 6
+    encoded_image = BytesIO()
+    source_image.save(encoded_image, format="JPEG", exif=exif)
+
+    decoded_image = decode_image(encoded_image.getvalue(), SHARED_CONFIG)
+
+    assert decoded_image.size == (2, 3)
+    assert decoded_image.mode == "RGB"
+    assert decoded_image.getexif().get(274) is None
+
+
+def test_decode_image_applies_exif_orientation_to_pillow_input() -> None:
+    source_image = Image.new("RGB", (3, 2))
+    exif = Image.Exif()
+    exif[274] = 6
+    source_image.info["exif"] = exif.tobytes()
+
+    decoded_image = decode_image(source_image, SHARED_CONFIG)
+
+    assert decoded_image.size == (2, 3)
+    assert decoded_image.getexif().get(274) is None
+    assert source_image.size == (3, 2)
+    assert source_image.getexif().get(274) == 6
+
+
+@pytest.mark.parametrize("source_mode", ["RGB", "L", "RGBA"])
+def test_decode_image_normalizes_supported_pillow_modes_to_rgb(
+    source_mode: str,
+) -> None:
+    source_image = Image.new(source_mode, (2, 2))
+
+    decoded_image = decode_image(source_image, SHARED_CONFIG)
+
+    assert decoded_image.mode == "RGB"
+    assert source_image.mode == source_mode
+
+
+@pytest.mark.parametrize(
+    ("opencv_image", "expected_pixel"),
+    [
+        (np.full((2, 2), 25, dtype=np.uint8), (25, 25, 25)),
+        (np.full((2, 2, 3), (10, 20, 30), dtype=np.uint8), (30, 20, 10)),
+        (np.full((2, 2, 4), (10, 20, 30, 40), dtype=np.uint8), (30, 20, 10)),
+    ],
+)
+def test_decode_image_converts_opencv_channel_layouts_to_rgb(
+    opencv_image: np.ndarray,
+    expected_pixel: tuple[int, int, int],
+) -> None:
+    decoded_image = decode_image(opencv_image, SHARED_CONFIG)
+
+    assert decoded_image.mode == "RGB"
+    assert decoded_image.getpixel((0, 0)) == expected_pixel
+
+
+def test_decode_image_returns_image_detached_from_internal_stream() -> None:
+    image_bytes = encode_image(Image.new("L", (2, 2), color=127))
+
+    decoded_image = decode_image(image_bytes, SHARED_CONFIG)
+
+    assert decoded_image.getpixel((0, 0)) == (127, 127, 127)
+
+
+@pytest.mark.parametrize("invalid_bytes", [b"", b"not an image"])
+def test_decode_image_rejects_empty_and_corrupt_bytes(invalid_bytes: bytes) -> None:
+    with pytest.raises(ImageDecodingError, match="empty|could not be decoded"):
+        decode_image(invalid_bytes, SHARED_CONFIG)
+
+
+def test_decode_image_rejects_unsupported_input_type() -> None:
+    with pytest.raises(ImageDecodingError, match="Unsupported image input type"):
+        decode_image(Path("cell.png"), SHARED_CONFIG)  # type: ignore[arg-type]
+
+
+def test_decode_image_rejects_unsupported_pillow_mode() -> None:
+    with pytest.raises(ImageDecodingError, match="Unsupported Pillow image mode: F"):
+        decode_image(Image.new("F", (2, 2)), SHARED_CONFIG)
+
+
+@pytest.mark.parametrize(
+    ("opencv_image", "expected_message"),
+    [
+        (np.empty((0, 0), dtype=np.uint8), "empty"),
+        (np.zeros((2, 2), dtype=np.float32), "uint8"),
+        (np.zeros((2, 2, 2), dtype=np.uint8), "shape"),
+    ],
+)
+def test_decode_image_rejects_invalid_opencv_inputs(
+    opencv_image: np.ndarray,
+    expected_message: str,
+) -> None:
+    with pytest.raises(ImageDecodingError, match=expected_message):
+        decode_image(opencv_image, SHARED_CONFIG)
+
+
+@pytest.mark.parametrize(
+    ("image_size", "expected_message"),
+    [
+        ((1, 2), "below the minimum"),
+        ((10, 11), "maximum is 100"),
+    ],
+)
+def test_decode_image_enforces_configured_dimension_limits(
+    image_size: tuple[int, int],
+    expected_message: str,
+) -> None:
+    with pytest.raises(ImageDecodingError, match=expected_message):
+        decode_image(Image.new("RGB", image_size), SHARED_CONFIG)

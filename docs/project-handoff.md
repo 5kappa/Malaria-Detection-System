@@ -11,9 +11,8 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Active branch: `codex/phase2-dataset-partitions`.
 - Verified implementation baseline before the current slice:
   `590d7574a659fd5fa65d0e82f953262d4b3214b9`, the merge commit for PR #8.
-- Latest measured full suite: 1,527 passed and 1 skipped on 2026-10-18. Ruff
-  lint and `ruff format --check` were not run because Ruff is not installed in
-  the project environment.
+- Latest measured full suite: 1,529 passed and 1 skipped on 2026-10-18. Ruff
+  was run separately by the user; its exact output was not captured here.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -37,8 +36,9 @@ tracked specifications; phase history and gates belong in the roadmap.
   the split fingerprint is
   `ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320`.
 - Manifest artifact writes fail closed when an existing CSV/sidecar pair is
-  incomplete, internally inconsistent, or has a different split fingerprint;
-  only idempotent same-split regeneration is allowed.
+  incomplete, internally inconsistent, or has a different split fingerprint.
+  The writer recomputes the persisted path-to-partition fingerprint and permits
+  only idempotent same-split regeneration.
 - Official patient-mapping parsing discards only trailing CSV padding; omitted
   list elements and other interior empty columns are rejected as malformed.
 - Dataset discovery fails on unexpected top-level class directories before

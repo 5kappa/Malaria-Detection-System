@@ -23,7 +23,6 @@ from .data import (
     validate_image,
 )
 
-
 MANIFEST_IDENTITY_FIELDS = (
     "relative_path",
     "label",
@@ -576,10 +575,25 @@ def write_manifest_artifacts(
                 encoding="utf-8",
                 newline="",
             ) as existing_manifest_file:
-                existing_rows = csv.DictReader(existing_manifest_file)
+                existing_rows = list(csv.DictReader(existing_manifest_file))
                 existing_row_fingerprints = {
                     row["split_fingerprint"] for row in existing_rows
                 }
+                existing_paths = [
+                    Path(row["relative_path"]) for row in existing_rows
+                ]
+                existing_assignments = {
+                    Path(row["relative_path"]): row["partition"]
+                    for row in existing_rows
+                    if row["partition"] != "excluded"
+                }
+                if len(set(existing_paths)) != len(existing_paths):
+                    raise ValueError(
+                        "Existing manifest contains duplicate relative paths"
+                    )
+                recomputed_existing_split_fingerprint = (
+                    fingerprint_split_assignments(existing_assignments)
+                )
         except (csv.Error, KeyError, OSError, TypeError, json.JSONDecodeError) as error:
             raise ValueError(
                 "Cannot verify the existing sealed split fingerprint"
@@ -590,10 +604,16 @@ def write_manifest_artifacts(
                 "Existing manifest and metadata disagree on the sealed split "
                 "fingerprint"
             )
-        if existing_split_fingerprint != new_split_fingerprint:
+        if recomputed_existing_split_fingerprint != existing_split_fingerprint:
+            raise ValueError(
+                "Existing manifest assignments do not match the sealed split "
+                "fingerprint"
+            )
+        if recomputed_existing_split_fingerprint != new_split_fingerprint:
             raise ValueError(
                 "Refusing to replace sealed split fingerprint "
-                f"{existing_split_fingerprint!r} with {new_split_fingerprint!r}"
+                f"{recomputed_existing_split_fingerprint!r} with "
+                f"{new_split_fingerprint!r}"
             )
 
     manifest_path.parent.mkdir(parents=True, exist_ok=True)

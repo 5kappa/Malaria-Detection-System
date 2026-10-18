@@ -10,8 +10,8 @@ from malaria_detection.data import DatasetImageIdentity
 from malaria_detection.manifest import (
     MANIFEST_FIELDS,
     ManifestBuildResult,
-    assign_leakage_safe_partitions,
     assert_partition_disjointness,
+    assign_leakage_safe_partitions,
     build_dataset_manifest,
     fingerprint_manifest,
     fingerprint_split_assignments,
@@ -19,9 +19,13 @@ from malaria_detection.manifest import (
 )
 
 
-def _manifest_result(split_fingerprint: str, partition: str) -> ManifestBuildResult:
+def _manifest_result(partition: str) -> ManifestBuildResult:
+    relative_path = "data/raw/cell_images/Uninfected/example.png"
+    split_fingerprint = fingerprint_split_assignments(
+        {Path(relative_path): partition}
+    )
     row = {
-        "relative_path": "data/raw/cell_images/Uninfected/example.png",
+        "relative_path": relative_path,
         "class_name": "Uninfected",
         "label": 0,
         "canonical_patient_id": "C1P1",
@@ -340,14 +344,14 @@ def test_write_manifest_artifacts_refuses_to_replace_different_sealed_split(
 ) -> None:
     manifest_path = tmp_path / "dataset_manifest.csv"
     metadata_path = tmp_path / "dataset_manifest.json"
-    original_result = _manifest_result("original-split", "train")
+    original_result = _manifest_result("train")
     write_manifest_artifacts(original_result, manifest_path, metadata_path)
     original_manifest = manifest_path.read_bytes()
     original_metadata = metadata_path.read_bytes()
 
     with pytest.raises(ValueError, match="sealed split fingerprint"):
         write_manifest_artifacts(
-            _manifest_result("different-split", "test"),
+            _manifest_result("test"),
             manifest_path,
             metadata_path,
         )
@@ -361,14 +365,59 @@ def test_write_manifest_artifacts_allows_matching_sealed_split(
 ) -> None:
     manifest_path = tmp_path / "dataset_manifest.csv"
     metadata_path = tmp_path / "dataset_manifest.json"
-    result = _manifest_result("same-split", "train")
+    result = _manifest_result("train")
 
     write_manifest_artifacts(result, manifest_path, metadata_path)
     write_manifest_artifacts(result, manifest_path, metadata_path)
 
     with manifest_path.open(encoding="utf-8", newline="") as manifest_file:
         rows = list(csv.DictReader(manifest_file))
-    assert rows[0]["split_fingerprint"] == "same-split"
+    assert rows[0]["split_fingerprint"] == result.metadata["split_fingerprint"]
+
+
+def test_write_manifest_artifacts_recomputes_existing_split_fingerprint(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    result = _manifest_result("train")
+    write_manifest_artifacts(result, manifest_path, metadata_path)
+
+    with manifest_path.open(encoding="utf-8", newline="") as manifest_file:
+        rows = list(csv.DictReader(manifest_file))
+    rows[0]["partition"] = "test"
+    with manifest_path.open("w", encoding="utf-8", newline="") as manifest_file:
+        writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    tampered_manifest = manifest_path.read_bytes()
+    original_metadata = metadata_path.read_bytes()
+
+    with pytest.raises(ValueError, match="assignments.*split fingerprint"):
+        write_manifest_artifacts(result, manifest_path, metadata_path)
+
+    assert manifest_path.read_bytes() == tampered_manifest
+    assert metadata_path.read_bytes() == original_metadata
+
+
+def test_write_manifest_artifacts_ignores_excluded_rows_in_split_fingerprint(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    base_result = _manifest_result("train")
+    excluded_row = dict(base_result.rows[0])
+    excluded_row["relative_path"] = (
+        "data/raw/cell_images/Uninfected/corrupt.png"
+    )
+    excluded_row["partition"] = "excluded"
+    result = ManifestBuildResult(
+        rows=(*base_result.rows, excluded_row),
+        metadata=base_result.metadata,
+    )
+
+    write_manifest_artifacts(result, manifest_path, metadata_path)
+    write_manifest_artifacts(result, manifest_path, metadata_path)
 
 
 def test_write_manifest_artifacts_refuses_incomplete_existing_outputs(
@@ -380,7 +429,7 @@ def test_write_manifest_artifacts_refuses_incomplete_existing_outputs(
 
     with pytest.raises(ValueError, match="both exist or both be absent"):
         write_manifest_artifacts(
-            _manifest_result("new-split", "train"),
+            _manifest_result("train"),
             manifest_path,
             metadata_path,
         )

@@ -84,9 +84,9 @@ random seed, and verifies that no patient, duplicate group, or merged component
 crosses partitions. Treat the assigned test partition as sealed. Use `--config`
 to select a different configuration path relative to `--project-root`.
 If the output manifest and sidecar already exist, regeneration is allowed only
-when their existing split fingerprint is internally consistent and matches the
-new split fingerprint. A changed split requires a separate controlled migration;
-the command will not overwrite it.
+when the fingerprint recomputed from the existing path-to-partition assignments
+matches both the sidecar and the new split fingerprint. A changed split requires
+a separate controlled migration; the command will not overwrite it.
 
 The future dashboard launch command will be:
 

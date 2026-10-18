@@ -105,7 +105,7 @@ SHA-256 groups, and merged leakage components cross no partition boundary.
 Purpose: guarantee parity between training, evaluation, and uploaded-image
 inference.
 
-- [ ] Centralize safe decoding, EXIF orientation, RGB conversion, validation, and
+- [x] Centralize safe decoding, EXIF orientation, RGB conversion, validation, and
    error handling.
 - [ ] Implement the classical 64 by 64 preprocessing path.
 - [ ] Implement and audit the shared foreground-mask rule used by global/spatial

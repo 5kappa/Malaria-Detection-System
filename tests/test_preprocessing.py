@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from malaria_detection import preprocessing
 from malaria_detection.preprocessing import ImageDecodingError, decode_image
 
 SHARED_CONFIG = {
@@ -135,3 +136,27 @@ def test_decode_image_enforces_configured_dimension_limits(
 ) -> None:
     with pytest.raises(ImageDecodingError, match=expected_message):
         decode_image(Image.new("RGB", image_size), SHARED_CONFIG)
+
+
+def test_decode_image_rejects_oversized_pillow_before_copying(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_if_called(_image: Image.Image) -> Image.Image:
+        raise AssertionError("Oversized Pillow image was copied")
+
+    monkeypatch.setattr(preprocessing, "_copy_pillow_image", fail_if_called)
+
+    with pytest.raises(ImageDecodingError, match="maximum is 100"):
+        decode_image(Image.new("RGB", (10, 11)), SHARED_CONFIG)
+
+
+def test_decode_image_rejects_oversized_opencv_before_converting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_if_called(_image: np.ndarray, _code: int) -> np.ndarray:
+        raise AssertionError("Oversized OpenCV image was converted")
+
+    monkeypatch.setattr(preprocessing.cv2, "cvtColor", fail_if_called)
+
+    with pytest.raises(ImageDecodingError, match="maximum is 100"):
+        decode_image(np.zeros((11, 10, 3), dtype=np.uint8), SHARED_CONFIG)

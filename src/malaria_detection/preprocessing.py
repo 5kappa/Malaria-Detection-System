@@ -27,12 +27,12 @@ class ImageDecodingError(ValueError):
 
 
 def _validate_dimensions(
-    image: Image.Image,
+    width: int,
+    height: int,
     shared_config: Mapping[str, object],
     *,
     enforce_minimum: bool,
 ) -> None:
-    width, height = image.size
     maximum_pixels = cast(int, shared_config["maximum_source_pixels"])
 
     if width <= 0 or height <= 0:
@@ -63,7 +63,7 @@ def _decode_bytes(
 
     try:
         with Image.open(BytesIO(bytes(image_bytes))) as image:
-            _validate_dimensions(image, shared_config, enforce_minimum=False)
+            _validate_dimensions(*image.size, shared_config, enforce_minimum=False)
             image.load()
             return image.copy()
     except ImageDecodingError:
@@ -80,23 +80,31 @@ def _copy_pillow_image(image: Image.Image) -> Image.Image:
         raise ImageDecodingError("Pillow image could not be decoded") from error
 
 
-def _decode_opencv_image(image: np.ndarray) -> Image.Image:
+def _decode_opencv_image(
+    image: np.ndarray,
+    shared_config: Mapping[str, object],
+) -> Image.Image:
     if image.size == 0:
         raise ImageDecodingError("OpenCV image input is empty")
     if image.dtype != np.uint8:
         raise ImageDecodingError("OpenCV image pixels must use uint8 values")
 
+    if image.ndim == 2:
+        conversion_code = cv2.COLOR_GRAY2RGB
+    elif image.ndim == 3 and image.shape[2] == 3:
+        conversion_code = cv2.COLOR_BGR2RGB
+    elif image.ndim == 3 and image.shape[2] == 4:
+        conversion_code = cv2.COLOR_BGRA2RGB
+    else:
+        raise ImageDecodingError(
+            "OpenCV image must have shape HxW, HxWx3, or HxWx4"
+        )
+
+    height, width = image.shape[:2]
+    _validate_dimensions(width, height, shared_config, enforce_minimum=False)
+
     try:
-        if image.ndim == 2:
-            rgb_image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
-        elif image.ndim == 3 and image.shape[2] == 3:
-            rgb_image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        elif image.ndim == 3 and image.shape[2] == 4:
-            rgb_image = cv2.cvtColor(image, cv2.COLOR_BGRA2RGB)
-        else:
-            raise ImageDecodingError(
-                "OpenCV image must have shape HxW, HxWx3, or HxWx4"
-            )
+        rgb_image = cv2.cvtColor(image, conversion_code)
     except cv2.error as error:
         raise ImageDecodingError("OpenCV image could not be decoded") from error
 
@@ -111,11 +119,14 @@ def decode_image(
     if isinstance(image_input, (bytes, bytearray, memoryview)):
         decoded_image = _decode_bytes(image_input, shared_config)
     elif isinstance(image_input, Image.Image):
+        _validate_dimensions(
+            *image_input.size,
+            shared_config,
+            enforce_minimum=False,
+        )
         decoded_image = _copy_pillow_image(image_input)
-        _validate_dimensions(decoded_image, shared_config, enforce_minimum=False)
     elif isinstance(image_input, np.ndarray):
-        decoded_image = _decode_opencv_image(image_input)
-        _validate_dimensions(decoded_image, shared_config, enforce_minimum=False)
+        decoded_image = _decode_opencv_image(image_input, shared_config)
     else:
         raise ImageDecodingError(
             f"Unsupported image input type: {type(image_input).__name__}"
@@ -127,7 +138,7 @@ def decode_image(
         except (OSError, ValueError) as error:
             raise ImageDecodingError("Image EXIF orientation is invalid") from error
 
-    _validate_dimensions(decoded_image, shared_config, enforce_minimum=True)
+    _validate_dimensions(*decoded_image.size, shared_config, enforce_minimum=True)
 
     if decoded_image.mode not in SUPPORTED_PIL_MODES:
         raise ImageDecodingError(

@@ -43,6 +43,7 @@ tracked specifications; phase history and gates belong in the roadmap.
   writing.
 - Official patient-mapping parsing discards only trailing CSV padding; omitted
   list elements and other interior empty columns are rejected as malformed.
+  Exact filename coverage is enforced without hard-coded patient-row counts.
 - Dataset discovery fails on unexpected top-level class directories before
   mapping validation, hashing, or partition assignment begins.
 - The manifest command reads its expected per-class image count, split

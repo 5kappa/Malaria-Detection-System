@@ -284,7 +284,6 @@ def build_dataset_manifest(
     fractions: Mapping[str, float],
     random_seed: int,
     verified_baseline_commit: str,
-    expected_mapping_entries_by_label: Mapping[int, int] | None = None,
     candidate_count: int = 5000,
 ) -> ManifestBuildResult:
     """Build the immutable dataset identity and leakage-safe split manifest."""
@@ -310,16 +309,6 @@ def build_dataset_manifest(
         label: load_patient_mapping(path)
         for label, path in mapping_paths.items()
     }
-    if expected_mapping_entries_by_label is not None:
-        observed_mapping_entries = {
-            label: len(mapping) for label, mapping in loaded_mappings.items()
-        }
-        if observed_mapping_entries != dict(expected_mapping_entries_by_label):
-            raise ValueError(
-                "Patient mapping entry counts do not match the official files: "
-                f"observed={observed_mapping_entries}, "
-                f"expected={dict(expected_mapping_entries_by_label)}"
-            )
 
     patient_indexes = {
         label: index_patient_mapping(mapping)
@@ -771,7 +760,6 @@ def main() -> None:
             label: expected_images_per_class
             for label in EXPECTED_CLASS_MAPPING.values()
         },
-        expected_mapping_entries_by_label={0: 201, 1: 151},
         fractions={
             "train": split_config["train_fraction"],
             "validation": split_config["validation_fraction"],

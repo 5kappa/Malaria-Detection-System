@@ -323,6 +323,7 @@ def test_manifest_command_reads_dataset_settings_from_validated_config(
     }
     assert captured_build_arguments["random_seed"] == 17
     assert captured_build_arguments["expected_images_by_label"] == {0: 12, 1: 12}
+    assert "expected_mapping_entries_by_label" not in captured_build_arguments
 
 
 def test_assert_partition_disjointness_rejects_patient_crossing() -> None:

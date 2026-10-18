@@ -360,6 +360,28 @@ def test_write_manifest_artifacts_refuses_to_replace_different_sealed_split(
     assert metadata_path.read_bytes() == original_metadata
 
 
+@pytest.mark.parametrize(
+    "metadata_path_parts",
+    [(), ("nested", "..")],
+    ids=["identical", "normalized-equivalent"],
+)
+def test_write_manifest_artifacts_rejects_colliding_output_paths(
+    tmp_path: Path,
+    metadata_path_parts: tuple[str, ...],
+) -> None:
+    artifact_path = tmp_path / "dataset_manifest"
+    metadata_path = tmp_path.joinpath(*metadata_path_parts, artifact_path.name)
+
+    with pytest.raises(ValueError, match="distinct output paths"):
+        write_manifest_artifacts(
+            _manifest_result("train"),
+            artifact_path,
+            metadata_path,
+        )
+
+    assert not artifact_path.exists()
+
+
 def test_write_manifest_artifacts_allows_matching_sealed_split(
     tmp_path: Path,
 ) -> None:

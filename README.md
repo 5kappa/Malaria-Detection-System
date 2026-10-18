@@ -86,7 +86,8 @@ to select a different configuration path relative to `--project-root`.
 If the output manifest and sidecar already exist, regeneration is allowed only
 when the fingerprint recomputed from the existing path-to-partition assignments
 matches both the sidecar and the new split fingerprint. A changed split requires
-a separate controlled migration; the command will not overwrite it.
+a separate controlled migration; the command will not overwrite it. The CSV and
+JSON outputs must resolve to distinct filesystem paths.
 
 The future dashboard launch command will be:
 

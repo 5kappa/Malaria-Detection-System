@@ -545,6 +545,18 @@ def write_manifest_artifacts(
     metadata_path: Path,
 ) -> None:
     """Write artifacts without silently redefining an existing sealed split."""
+    output_paths_collide = manifest_path.resolve() == metadata_path.resolve()
+    if (
+        not output_paths_collide
+        and manifest_path.exists()
+        and metadata_path.exists()
+    ):
+        output_paths_collide = manifest_path.samefile(metadata_path)
+    if output_paths_collide:
+        raise ValueError(
+            "Manifest and metadata must use distinct output paths"
+        )
+
     new_split_fingerprint = result.metadata.get("split_fingerprint")
     row_split_fingerprints = {
         row.get("split_fingerprint") for row in result.rows

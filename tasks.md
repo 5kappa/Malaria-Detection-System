@@ -31,7 +31,7 @@
 
 ## Phase 2 — Dataset audit and manifest
 
-Do not resume Phase 2 implementation until every Phase 1 migration item above is complete.
+Phase 2 began only after every Phase 1 migration item above was complete.
 
 - [x] Implement recursive discovery limited to the two expected class folders and supported image extensions.
 - [x] Encode `Uninfected = 0` and `Parasitized = 1` in one shared constant.

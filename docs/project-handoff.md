@@ -53,7 +53,7 @@ not open or evaluate the sealed test partition.
   workstation-specific ignored output, run `pip check`, and rerun the full test
   suite before implementation.
 - Raw data is read-only and excluded from Git. Confirm its expected local path
-  before Phase 2 work.
+  before any data-dependent work.
 - `learning/plan.md` and `learning/knowledge-graph.md` remain optional private
   learning records and must be transferred separately if desired.
 

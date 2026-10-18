@@ -563,7 +563,7 @@ feature-set fingerprint source alongside the locked preprocessing/split/package
 identities, while CNN artifacts identify
 the deterministic transform, split/package identities, and an allowlisted
 backbone. `docs/specifications/post-consultation-roadmap.md` records the
-completed Phase 1 gate and owns Phase 2 progress.
+completed Phase 1 gate and owns implementation-phase progress.
 
-The next work is dataset identity and leakage-safe partitions. No legacy
-executable assumption may be treated as current modeling authority.
+The next work is the shared preprocessing foundation. No legacy executable
+assumption may be treated as current modeling authority.

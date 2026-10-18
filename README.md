@@ -56,6 +56,30 @@ python -m malaria_detection.environment_report --output "reports/environment.$wo
 
 The `--output` argument is required, and its parent directory must already exist. Workstation-qualified reports are ignored by Git through `reports/environment.*.json`; the tracked `reports/environment.json` reference report is not overwritten.
 
+## Dataset manifest
+
+Obtain the two official NLM patient-to-cell mapping CSVs separately and keep
+the raw dataset immutable. Then generate the ignored local manifest and audit
+sidecar from the repository root:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+$mappingRoot = "C:\path\to\official-nlm-mappings"
+python -m malaria_detection.manifest `
+  --project-root . `
+  --dataset-root data/raw/cell_images `
+  --uninfected-mapping "$mappingRoot\patientid_cellmapping_uninfected.csv" `
+  --parasitized-mapping "$mappingRoot\patientid_cellmapping_parasitized.csv" `
+  --manifest-output data/interim/dataset_manifest.csv `
+  --metadata-output data/interim/dataset_manifest.json `
+  --verified-baseline-commit <full-commit-sha>
+```
+
+The command validates exact mapping coverage, records SHA-256 identities,
+merges patient and exact-duplicate relationships, creates the fixed grouped
+70/15/15 assignment, and verifies that no patient, duplicate group, or merged
+component crosses partitions. Treat the assigned test partition as sealed.
+
 The future dashboard launch command will be:
 
 ```powershell

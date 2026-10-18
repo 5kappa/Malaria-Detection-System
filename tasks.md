@@ -36,15 +36,15 @@ Do not resume Phase 2 implementation until every Phase 1 migration item above is
 - [x] Implement recursive discovery limited to the two expected class folders and supported image extensions.
 - [x] Encode `Uninfected = 0` and `Parasitized = 1` in one shared constant.
 - [x] Validate image readability, dimensions, channels, and file extension.
-- [ ] Derive and validate canonical patient IDs without treating patient identity as a model feature.
-- [ ] Compute SHA-256 checksums and identify exact duplicate groups separately from patient groups.
-- [ ] Derive `leakage_group_id` from connected same-patient and exact-duplicate relationships.
-- [ ] Summarize class balance, image dimensions, corrupt files, and duplicates.
-- [ ] Generate `data/interim/dataset_manifest.csv` using paths relative to the project root.
-- [ ] Implement approximately stratified 70/15/15 split assignment grouped by `leakage_group_id` with a fixed seed.
-- [ ] Save split assignments and a split fingerprint in the manifest.
-- [ ] Assert that partitions are disjoint and neither patients nor duplicate-group components cross partitions.
-- [ ] Add unit tests using a small synthetic image fixture set.
+- [x] Derive and validate canonical patient IDs without treating patient identity as a model feature.
+- [x] Compute SHA-256 checksums and identify exact duplicate groups separately from patient groups.
+- [x] Derive `leakage_group_id` from connected same-patient and exact-duplicate relationships.
+- [x] Summarize class balance, image dimensions, corrupt files, and duplicates.
+- [x] Generate `data/interim/dataset_manifest.csv` using paths relative to the project root.
+- [x] Implement approximately stratified 70/15/15 split assignment grouped by `leakage_group_id` with a fixed seed.
+- [x] Save split assignments and a split fingerprint in the manifest.
+- [x] Assert that partitions are disjoint and neither patients nor duplicate-group components cross partitions.
+- [x] Add unit tests using a small synthetic image fixture set.
 
 ## Phase 3 — Shared image preprocessing
 

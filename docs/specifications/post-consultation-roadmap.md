@@ -1,6 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 1 contract migration complete; Phase 2 is next
+Status: Phase 2 dataset identity and leakage-safe partition gate complete;
+Phase 3 is next
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -86,6 +87,16 @@ Purpose: create the trusted data foundation used by every later experiment.
 
 Gate: every image has a canonical patient and fixed partition; no patient or
 duplicate group crosses a boundary.
+
+Current gate status: **met**. The official mappings cover all 27,558 images;
+all images decoded; 200 canonical patients formed 200 leakage components; and
+no exact-byte duplicate group was present. The fixed assignment contains
+19,305 train, 4,157 validation, and 4,096 sealed test images. The manifest
+fingerprint is `88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f`
+and the split fingerprint is
+`ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320`.
+Focused tests and the generated-manifest audit verify that canonical patients,
+SHA-256 groups, and merged leakage components cross no partition boundary.
 
 ## Phase 3 — Build shared preprocessing foundations
 
@@ -299,12 +310,5 @@ measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
 
 ## Next phase
 
-Phase 1 is complete. Begin Phase 2 dataset identity and leakage-safe partition
-work:
-
-1. validate the official patient mappings and canonical patient IDs;
-2. compute SHA-256 duplicate relationships and merged `leakage_group_id`
-   components; and
-3. generate and test the fixed leakage-safe 70/15/15 partition assignment.
-
-Keep raw data immutable and keep the held-out test partition sealed.
+Phase 2 is complete. Begin Phase 3 shared preprocessing foundations while
+keeping raw data immutable and the held-out test partition sealed.

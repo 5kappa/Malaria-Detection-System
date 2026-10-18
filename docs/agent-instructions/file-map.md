@@ -38,19 +38,27 @@ files. Update it after structural changes.
 - `configs/pipeline.json`: executable configuration contracts.
 - `src/malaria_detection/config.py`: configuration loading and validation.
 - `src/malaria_detection/data.py`: recursive image discovery and Pillow-based
-  readability, dimension, and color-mode validation.
+  readability, dimension, color-mode, official mapping, checksum, and connected
+  leakage-identity validation.
+- `src/malaria_detection/manifest.py`: deterministic leakage-component split,
+  manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
   and command-line entry point.
 - `app/`: planned Streamlit presentation layer.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
+- `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
+  partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.
 - `notebooks/`: exploration only; production logic belongs in `src/`.
 
 ## Local and generated paths
 
 - `data/raw/`: immutable local source data; excluded from Git.
-- `data/interim/`: generated manifest and partition assignment.
+- `data/interim/dataset_manifest.csv`: ignored generated source-of-truth image
+  identities and fixed partition assignments.
+- `data/interim/dataset_manifest.json`: ignored generated audit summary,
+  official-mapping fingerprints, and manifest/split fingerprints.
 - `data/processed/`: generated feature cache and metadata.
 - `models/`: trusted locally generated model artifacts and metadata.
 - `reports/environment.json`: tracked reference environment report.

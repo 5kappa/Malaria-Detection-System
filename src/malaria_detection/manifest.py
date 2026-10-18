@@ -583,13 +583,26 @@ def write_manifest_artifacts(
     row_split_fingerprints = {
         row.get("split_fingerprint") for row in result.rows
     }
+    new_paths = [Path(str(row["relative_path"])) for row in result.rows]
+    if len(set(new_paths)) != len(new_paths):
+        raise ValueError("New manifest contains duplicate relative paths")
+    new_assignments = {
+        Path(str(row["relative_path"])): str(row["partition"])
+        for row in result.rows
+        if row["partition"] != "excluded"
+    }
+    recomputed_new_split_fingerprint = fingerprint_split_assignments(
+        new_assignments
+    )
     if (
         not isinstance(new_split_fingerprint, str)
         or not new_split_fingerprint
         or row_split_fingerprints != {new_split_fingerprint}
+        or recomputed_new_split_fingerprint != new_split_fingerprint
     ):
         raise ValueError(
-            "New manifest rows and metadata must share one split fingerprint"
+            "New manifest incoming assignments and metadata must share their "
+            "recomputed split fingerprint"
         )
 
     manifest_exists = manifest_path.exists()
@@ -743,7 +756,9 @@ def main() -> None:
     if not config_path.is_absolute():
         config_path = args.project_root / config_path
     config = load_config(config_path)
-    split_config = config["data"]["split"]
+    data_config = config["data"]
+    split_config = data_config["split"]
+    expected_images_per_class = data_config["expected_images_per_class"]
 
     result = build_dataset_manifest(
         project_root=args.project_root,
@@ -752,7 +767,10 @@ def main() -> None:
             0: args.uninfected_mapping,
             1: args.parasitized_mapping,
         },
-        expected_images_by_label={0: 13779, 1: 13779},
+        expected_images_by_label={
+            label: expected_images_per_class
+            for label in EXPECTED_CLASS_MAPPING.values()
+        },
         expected_mapping_entries_by_label={0: 201, 1: 151},
         fractions={
             "train": split_config["train_fraction"],

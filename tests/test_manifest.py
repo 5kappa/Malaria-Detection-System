@@ -260,7 +260,7 @@ def test_build_dataset_manifest_writes_fingerprinted_disjoint_source_of_truth(
     ]
 
 
-def test_manifest_command_reads_split_settings_from_validated_config(
+def test_manifest_command_reads_dataset_settings_from_validated_config(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -271,6 +271,7 @@ def test_manifest_command_reads_split_settings_from_validated_config(
         assert path == config_path
         return {
             "data": {
+                "expected_images_per_class": 12,
                 "split": {
                     "train_fraction": 0.60,
                     "validation_fraction": 0.20,
@@ -321,6 +322,7 @@ def test_manifest_command_reads_split_settings_from_validated_config(
         "test": 0.20,
     }
     assert captured_build_arguments["random_seed"] == 17
+    assert captured_build_arguments["expected_images_by_label"] == {0: 12, 1: 12}
 
 
 def test_assert_partition_disjointness_rejects_patient_crossing() -> None:
@@ -442,6 +444,33 @@ def test_write_manifest_artifacts_refuses_changed_manifest_identity(
     with pytest.raises(ValueError, match="sealed manifest fingerprint"):
         write_manifest_artifacts(
             _manifest_result("train", sha256="changed-image-sha256"),
+            manifest_path,
+            metadata_path,
+        )
+
+    assert manifest_path.read_bytes() == original_manifest
+    assert metadata_path.read_bytes() == original_metadata
+
+
+def test_write_manifest_artifacts_recomputes_incoming_split_fingerprint(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    metadata_path = tmp_path / "dataset_manifest.json"
+    original_result = _manifest_result("train")
+    write_manifest_artifacts(original_result, manifest_path, metadata_path)
+    original_manifest = manifest_path.read_bytes()
+    original_metadata = metadata_path.read_bytes()
+    changed_row = dict(original_result.rows[0])
+    changed_row["partition"] = "test"
+    changed_result = ManifestBuildResult(
+        rows=(changed_row,),
+        metadata=original_result.metadata,
+    )
+
+    with pytest.raises(ValueError, match="incoming assignments.*split fingerprint"):
+        write_manifest_artifacts(
+            changed_result,
             manifest_path,
             metadata_path,
         )

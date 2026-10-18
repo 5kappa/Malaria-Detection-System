@@ -11,7 +11,7 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Active branch: `codex/phase2-dataset-partitions`.
 - Verified implementation baseline before the current slice:
   `590d7574a659fd5fa65d0e82f953262d4b3214b9`, the merge commit for PR #8.
-- Latest measured full suite: 1,535 passed and 1 skipped on 2026-10-18. Ruff
+- Latest measured full suite: 1,536 passed and 1 skipped on 2026-10-18. Ruff
   was run separately by the user; its exact output was not captured here.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -37,15 +37,17 @@ tracked specifications; phase history and gates belong in the roadmap.
   `ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320`.
 - Manifest artifact writes fail closed when an existing CSV/sidecar pair is
   incomplete, internally inconsistent, or has a different manifest or split
-  fingerprint. The writer recomputes both persisted fingerprints and permits
-  only identity-preserving, same-split regeneration. It also rejects identical,
-  filesystem-equivalent, or nested CSV and JSON output paths before writing.
+  fingerprint. The writer recomputes incoming and persisted fingerprints and
+  permits only identity-preserving, same-split regeneration. It also rejects
+  identical, filesystem-equivalent, or nested CSV and JSON output paths before
+  writing.
 - Official patient-mapping parsing discards only trailing CSV padding; omitted
   list elements and other interior empty columns are rejected as malformed.
 - Dataset discovery fails on unexpected top-level class directories before
   mapping validation, hashing, or partition assignment begins.
-- The manifest command reads its split fractions and random seed from the
-  validated pipeline configuration rather than duplicating those values.
+- The manifest command reads its expected per-class image count, split
+  fractions, and random seed from the validated pipeline configuration rather
+  than duplicating those values.
 
 ## Immediate next slice
 

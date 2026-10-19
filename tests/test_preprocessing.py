@@ -11,6 +11,7 @@ from malaria_detection.preprocessing import (
     create_foreground_mask,
     decode_image,
     preprocess_classical_image,
+    preprocess_cnn_image,
 )
 
 SHARED_CONFIG = {
@@ -28,6 +29,21 @@ CLASSICAL_CONFIG = {
     "preserve_aspect_ratio": True,
     "padding_mode": "center_square",
     "padding_color": [0, 0, 0],
+}
+CNN_CONFIG = {
+    "width": 128,
+    "height": 128,
+    "resize_interpolation": "bilinear",
+    "preserve_aspect_ratio": True,
+    "padding_mode": "center_square",
+    "padding_color": [0, 0, 0],
+    "normalization": {
+        "source": "torchvision_weight_normalization",
+        "weight_identifier_by_backbone": {
+            "efficientnet_b0": "EfficientNet_B0_Weights.IMAGENET1K_V1",
+            "resnet50": "ResNet50_Weights.IMAGENET1K_V2",
+        },
+    },
 }
 
 
@@ -249,6 +265,94 @@ def test_preprocess_classical_image_uses_bilinear_interpolation() -> None:
     )
 
     assert np.array_equal(np.asarray(preprocessed_image), np.asarray(expected_image))
+
+
+@pytest.mark.parametrize(
+    ("source_mode", "source_color"),
+    [
+        ("RGB", (128, 128, 128)),
+        ("L", 128),
+        ("RGBA", (128, 128, 128, 255)),
+    ],
+)
+def test_preprocess_cnn_image_returns_deterministic_chw_float32(
+    source_mode: str,
+    source_color: int | tuple[int, ...],
+) -> None:
+    source_image = Image.new(source_mode, (2, 2), color=source_color)
+
+    preprocessed_image = preprocess_cnn_image(
+        source_image,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        "efficientnet_b0",
+    )
+
+    expected_rgb = np.full((128, 128, 3), 128, dtype=np.float32) / 255.0
+    expected_image = (
+        expected_rgb - np.asarray([0.485, 0.456, 0.406], dtype=np.float32)
+    ) / np.asarray([0.229, 0.224, 0.225], dtype=np.float32)
+    assert preprocessed_image.shape == (3, 128, 128)
+    assert preprocessed_image.dtype == np.float32
+    assert preprocessed_image.flags.c_contiguous
+    assert np.array_equal(preprocessed_image, expected_image.transpose(2, 0, 1))
+
+
+@pytest.mark.parametrize("backbone", ["efficientnet_b0", "resnet50"])
+def test_preprocess_cnn_image_preserves_aspect_ratio_with_black_padding(
+    backbone: str,
+) -> None:
+    source_image = Image.new("RGB", (4, 2), color=(200, 100, 50))
+    expected_square = Image.new("RGB", (4, 4), color=(0, 0, 0))
+    expected_square.paste(source_image, (0, 1))
+    expected_rgb = np.asarray(
+        expected_square.resize((128, 128), Image.Resampling.BILINEAR),
+        dtype=np.float32,
+    ) / 255.0
+    expected_image = (
+        expected_rgb - np.asarray([0.485, 0.456, 0.406], dtype=np.float32)
+    ) / np.asarray([0.229, 0.224, 0.225], dtype=np.float32)
+
+    preprocessed_image = preprocess_cnn_image(
+        source_image,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        backbone,
+    )
+
+    assert np.array_equal(preprocessed_image, expected_image.transpose(2, 0, 1))
+    assert np.all(preprocessed_image[:, 0, 0] < 0.0)
+    assert source_image.size == (4, 2)
+
+
+def test_preprocess_cnn_image_rejects_unknown_backbone() -> None:
+    with pytest.raises(ValueError, match="Unsupported CNN backbone"):
+        preprocess_cnn_image(
+            Image.new("RGB", (2, 2)),
+            SHARED_CONFIG,
+            CNN_CONFIG,
+            "unknown_backbone",
+        )
+
+
+def test_preprocess_cnn_image_rejects_unknown_weight_identifier() -> None:
+    cnn_config = {
+        **CNN_CONFIG,
+        "normalization": {
+            **CNN_CONFIG["normalization"],
+            "weight_identifier_by_backbone": {
+                "efficientnet_b0": "Unknown_Weights.DEFAULT",
+            },
+        },
+    }
+
+    with pytest.raises(ValueError, match="Unsupported Torchvision weight identifier"):
+        preprocess_cnn_image(
+            Image.new("RGB", (2, 2)),
+            SHARED_CONFIG,
+            cnn_config,
+            "efficientnet_b0",
+        )
 
 
 def test_create_foreground_mask_excludes_only_exact_padding_color() -> None:

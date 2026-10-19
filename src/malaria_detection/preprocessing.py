@@ -23,6 +23,16 @@ SUPPORTED_PIL_MODES = frozenset(
 RESAMPLING_METHODS = {
     "bilinear": Image.Resampling.BILINEAR,
 }
+TORCHVISION_NORMALIZATION_BY_WEIGHT_IDENTIFIER = {
+    "EfficientNet_B0_Weights.IMAGENET1K_V1": (
+        (0.485, 0.456, 0.406),
+        (0.229, 0.224, 0.225),
+    ),
+    "ResNet50_Weights.IMAGENET1K_V2": (
+        (0.485, 0.456, 0.406),
+        (0.229, 0.224, 0.225),
+    ),
+}
 
 
 class ImageDecodingError(ValueError):
@@ -174,28 +184,30 @@ def _validated_square_size(
     return square_size
 
 
-def preprocess_classical_image(
+def _preprocess_spatial_image(
     image_input: ImageInput,
     shared_config: Mapping[str, object],
-    classical_config: Mapping[str, object],
+    family_config: Mapping[str, object],
+    *,
+    family_name: str,
 ) -> Image.Image:
-    """Decode, square-pad, and resize one image for classical feature extraction."""
+    """Decode, square-pad, and resize one image for a model family."""
     decoded_image = decode_image(image_input, shared_config)
-    width = cast(int, classical_config["width"])
-    height = cast(int, classical_config["height"])
-    interpolation_name = cast(str, classical_config["resize_interpolation"])
-    padding_mode = cast(str, classical_config["padding_mode"])
-    padding_color = tuple(cast(list[int], classical_config["padding_color"]))
+    width = cast(int, family_config["width"])
+    height = cast(int, family_config["height"])
+    interpolation_name = cast(str, family_config["resize_interpolation"])
+    padding_mode = cast(str, family_config["padding_mode"])
+    padding_color = tuple(cast(list[int], family_config["padding_color"]))
 
     try:
         resampling_method = RESAMPLING_METHODS[interpolation_name]
     except KeyError as error:
         raise ValueError(
-            f"Unsupported classical resize interpolation: {interpolation_name}"
+            f"Unsupported {family_name} resize interpolation: {interpolation_name}"
         ) from error
 
     if padding_mode != "center_square":
-        raise ValueError(f"Unsupported classical padding mode: {padding_mode}")
+        raise ValueError(f"Unsupported {family_name} padding mode: {padding_mode}")
 
     source_width, source_height = decoded_image.size
     square_size = _validated_square_size(
@@ -209,6 +221,72 @@ def preprocess_classical_image(
     padded_image.paste(decoded_image, (horizontal_offset, vertical_offset))
 
     return padded_image.resize((width, height), resample=resampling_method)
+
+
+def preprocess_classical_image(
+    image_input: ImageInput,
+    shared_config: Mapping[str, object],
+    classical_config: Mapping[str, object],
+) -> Image.Image:
+    """Decode, square-pad, and resize one image for classical feature extraction."""
+    return _preprocess_spatial_image(
+        image_input,
+        shared_config,
+        classical_config,
+        family_name="classical",
+    )
+
+
+def preprocess_cnn_image(
+    image_input: ImageInput,
+    shared_config: Mapping[str, object],
+    cnn_config: Mapping[str, object],
+    backbone: str,
+) -> np.ndarray:
+    """Return one normalized CHW float32 image for the selected CNN backbone."""
+    spatial_image = _preprocess_spatial_image(
+        image_input,
+        shared_config,
+        cnn_config,
+        family_name="CNN",
+    )
+
+    normalization_config = cast(
+        Mapping[str, object],
+        cnn_config["normalization"],
+    )
+    normalization_source = cast(str, normalization_config["source"])
+    if normalization_source != "torchvision_weight_normalization":
+        raise ValueError(
+            f"Unsupported CNN normalization source: {normalization_source}"
+        )
+
+    weight_identifiers = cast(
+        Mapping[str, object],
+        normalization_config["weight_identifier_by_backbone"],
+    )
+    try:
+        weight_identifier = cast(str, weight_identifiers[backbone])
+    except KeyError as error:
+        raise ValueError(f"Unsupported CNN backbone: {backbone}") from error
+
+    try:
+        channel_mean, channel_standard_deviation = (
+            TORCHVISION_NORMALIZATION_BY_WEIGHT_IDENTIFIER[weight_identifier]
+        )
+    except KeyError as error:
+        raise ValueError(
+            f"Unsupported Torchvision weight identifier: {weight_identifier}"
+        ) from error
+
+    scaled_pixels = np.asarray(spatial_image, dtype=np.float32) / np.float32(255.0)
+    mean = np.asarray(channel_mean, dtype=np.float32)
+    standard_deviation = np.asarray(
+        channel_standard_deviation,
+        dtype=np.float32,
+    )
+    normalized_pixels = (scaled_pixels - mean) / standard_deviation
+    return np.ascontiguousarray(normalized_pixels.transpose(2, 0, 1))
 
 
 def create_foreground_mask(

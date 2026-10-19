@@ -47,6 +47,8 @@ files. Update it after structural changes.
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
   and command-line entry point.
+- `src/malaria_detection/foreground_mask_audit.py`: reproducible training-only
+  foreground-mask audit driver and JSON evidence writer.
 - `app/`: planned Streamlit presentation layer.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
@@ -55,6 +57,8 @@ files. Update it after structural changes.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.
+- `tests/test_foreground_mask_audit.py`: synthetic proof that foreground-mask
+  auditing opens training images only and records stable evidence.
 - `notebooks/`: exploration only; production logic belongs in `src/`.
 
 ## Local and generated paths
@@ -68,5 +72,7 @@ files. Update it after structural changes.
 - `models/`: trusted locally generated model artifacts and metadata.
 - `reports/environment.json`: tracked reference environment report.
 - `reports/environment.*.json`: ignored workstation-specific reports.
+- `reports/foreground_mask_audit.json`: tracked reproducible evidence from the
+  sealed-manifest training-only foreground-mask audit.
 - `reports/figures/`: generated evaluation figures.
 

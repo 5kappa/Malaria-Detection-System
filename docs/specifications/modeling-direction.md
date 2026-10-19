@@ -278,7 +278,13 @@ The audit used `configs/pipeline.json` SHA-256
 `19fe07c2ca22062cc67af5a3a05f144d221e694e2e685bd656764ea780f1f5f6`,
 Python 3.11.15, NumPy 2.4.6, and Pillow 12.3.0. It read only manifest rows whose
 partition was `train`, computed aggregates without displaying images, and did
-not access validation or held-out test image files.
+not access validation or held-out test image files. The executable audit driver
+is `src/malaria_detection/foreground_mask_audit.py`, and the tracked evidence is
+`reports/foreground_mask_audit.json`. The evidence distinguishes mask
+implementation revision `4f82172` from the later audit-driver revision and
+records the exact rerun command for both. Synthetic tests inject an image reader
+that raises if any validation or test path reaches file access, and the saved
+evidence records zero image reads for both partitions.
 
 ### CNN representation
 

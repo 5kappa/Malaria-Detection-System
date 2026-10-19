@@ -1,0 +1,109 @@
+{
+  "by_class": {
+    "Parasitized": {
+      "coverage": {
+        "max": 0.872314453125,
+        "mean": 0.6875890851414242,
+        "median": 0.703369140625,
+        "min": 0.293212890625,
+        "p01": 0.4362548828125,
+        "p99": 0.8200805664062498
+      },
+      "coverage_minus_geometric_fraction": {
+        "max": -0.04506987734779794,
+        "mean": -0.21234990224891126,
+        "median": -0.20504446769911205,
+        "min": -0.5065594603683775,
+        "p01": -0.37649327736748855,
+        "p99": -0.12419509771973192
+      },
+      "empty_masks": 0,
+      "images": 9696,
+      "patients": 105
+    },
+    "Uninfected": {
+      "coverage": {
+        "max": 0.855224609375,
+        "mean": 0.6993030012553335,
+        "median": 0.718017578125,
+        "min": 0.24755859375,
+        "p01": 0.4492578125,
+        "p99": 0.82177734375
+      },
+      "coverage_minus_geometric_fraction": {
+        "max": -0.05555516524280579,
+        "mean": -0.2059285119016485,
+        "median": -0.1979487707855505,
+        "min": -0.5922792733433735,
+        "p01": -0.3659807300711643,
+        "p99": -0.11896728371305419
+      },
+      "empty_masks": 0,
+      "images": 9609,
+      "patients": 140
+    }
+  },
+  "class_names_authenticated_by_label": true,
+  "environment": {
+    "Pillow": "12.3.0",
+    "numpy": "2.4.6",
+    "python": "3.11.15"
+  },
+  "expected_manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+  "expected_split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+  "image_reads_by_partition": {
+    "test": 0,
+    "train": 19305,
+    "validation": 0
+  },
+  "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+  "manifest_fingerprint_recomputed": true,
+  "mask_rule": "foreground iff any RGB channel differs from configured padding_color [0, 0, 0]",
+  "opened_relative_paths_sha256": "9e17cf9002c9a7d3ebc33fd3c4e00799b11a5ac25f873d6196e085f91de62ca2",
+  "overall": {
+    "coverage": {
+      "max": 0.872314453125,
+      "mean": 0.6934196482048045,
+      "median": 0.7109375,
+      "min": 0.24755859375,
+      "p01": 0.4419140625,
+      "p99": 0.82080078125
+    },
+    "coverage_minus_geometric_fraction": {
+      "max": -0.04506987734779794,
+      "mean": -0.2091536764086187,
+      "median": -0.20151229643485913,
+      "min": -0.5922792733433735,
+      "p01": -0.3730972093106408,
+      "p99": -0.1216992488092879
+    },
+    "empty_masks": 0,
+    "images": 19305,
+    "patients": 140
+  },
+  "partition": "train",
+  "partition_row_counts": {
+    "test": 4096,
+    "train": 19305,
+    "validation": 4157
+  },
+  "provenance": {
+    "audit_driver": "src\\malaria_detection\\foreground_mask_audit.py",
+    "audit_driver_lf_normalized_sha256": "8242b12a5be7c9910f9c08962cfd987e34af7fc3be06468408583b4d79522a1e",
+    "audit_revision": "d4dce8d0ab6f9c27a4ce4b47a8238c1231dae0d7",
+    "command": "$env:PYTHONPATH = \"$PWD\\src\"; python -m malaria_detection.foreground_mask_audit --project-root . --config configs/pipeline.json --manifest data/interim/dataset_manifest.csv --output reports/foreground_mask_audit.json --source-revision d4dce8d0ab6f9c27a4ce4b47a8238c1231dae0d7 --mask-implementation-revision 4f8217272f19d5734d3abb7611136cdfc646acb1 --expected-manifest-fingerprint 88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f --expected-split-fingerprint ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+    "config_lf_normalized_sha256": "bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa",
+    "config_path": "configs\\pipeline.json",
+    "manifest_path": "data\\interim\\dataset_manifest.csv",
+    "manifest_raw_sha256": "a3904850ed5f7a45954cc7f111808e517b204f6415207d467498d828846e2bba",
+    "mask_implementation_revision": "4f8217272f19d5734d3abb7611136cdfc646acb1",
+    "output_path": "reports\\foreground_mask_audit.json",
+    "preprocessing_lf_normalized_sha256": "dee9dd0ba79638881903999a433883a1aae618fce72b5f22d236d8d4f4514f90",
+    "preprocessing_source": "src\\malaria_detection\\preprocessing.py"
+  },
+  "schema_version": 4,
+  "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+  "split_fingerprint_recomputed": true,
+  "training_image_dimensions_verified": true,
+  "training_image_sha256_verified": true
+}

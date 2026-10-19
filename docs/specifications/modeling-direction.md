@@ -254,10 +254,48 @@ unstandardized concatenated vector because tree splits do not require feature
 scaling. Any other learned transformation must likewise be fitted without
 access to validation or test patients.
 
-The foreground-mask rule must be deterministic, centralized, and reused by
-batch training and single-image inference. Its exact threshold and edge-case
-handling remain implementation details to validate without consulting the
-held-out test set.
+The foreground mask is computed from the canonical 64 by 64 RGB classical
+image after padding and resizing. A pixel is foreground when any RGB channel
+differs from the configured black padding color `[0, 0, 0]`; therefore only an
+exact-black pixel is background. The centralized rule returns a boolean mask
+with the same spatial shape as the classical image. An all-black canonical
+image deterministically produces an all-false mask. This is a nonblack-content
+mask for excluding padding and other exact-black pixels, not a biological cell
+segmentation. Global and spatial histograms, candidate-region morphology, and
+masked GLCM must reuse this function rather than reimplementing the rule.
+
+A training-only aggregate audit used all 19,305 training images from manifest
+fingerprint `88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f`
+and split fingerprint
+`ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320`.
+No image produced an empty mask. Overall foreground coverage ranged from
+0.2476 to 0.8723, with mean 0.6934 and median 0.7109. Mean coverage was 0.6876
+for 9,696 Parasitized images and 0.6993 for 9,609 Uninfected images. Coverage
+averaged 0.2092 below the source bounding-rectangle area fraction because
+source crops themselves contain exact-black pixels; the geometric fraction is
+therefore only a padding-support upper comparison, not expected cell area.
+The audit used the LF-normalized `configs/pipeline.json` SHA-256
+`bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa`,
+Python 3.11.15, NumPy 2.4.6, and Pillow 12.3.0. Before opening any image, it
+recomputed both the complete manifest identity fingerprint and the
+path-to-partition split fingerprint, then compared both recomputed values with
+their independently supplied frozen fingerprints above. It also validated each
+class name against the manifest-fingerprinted numeric label. It then read only
+authenticated manifest rows whose partition was `train`, verified each image's
+SHA-256 against its row, and validated the recorded dimensions against the
+decoded source before using them in geometric aggregates. It computed
+aggregates without displaying images and did not access validation or held-out
+test image files. The executable audit driver is
+`src/malaria_detection/foreground_mask_audit.py`, and the tracked evidence is
+`reports/foreground_mask_audit.json`. The evidence distinguishes mask
+implementation revision `4f82172` from the later audit-driver revision and
+records the exact rerun command for both. Provenance hashes for tracked text
+files normalize line endings to LF before SHA-256 hashing so they are stable
+across Git checkout settings; the ignored generated manifest retains a clearly
+named raw-byte SHA-256 alongside its logical manifest and split fingerprints.
+Synthetic tests inject an image reader that raises if any validation or test
+path reaches file access, and the saved evidence records zero image reads for
+both partitions.
 
 ### CNN representation
 

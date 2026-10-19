@@ -40,21 +40,25 @@ files. Update it after structural changes.
 - `src/malaria_detection/data.py`: recursive image discovery and Pillow-based
   readability, dimension, color-mode, official mapping, checksum, and connected
   leakage-identity validation.
-- `src/malaria_detection/preprocessing.py`: shared deterministic image decoding
-  plus the aspect-preserving, black-padded 64 by 64 bilinear classical
-  preprocessing path for training, evaluation, and inference.
+- `src/malaria_detection/preprocessing.py`: shared deterministic image decoding,
+  the aspect-preserving black-padded 64 by 64 bilinear classical preprocessing
+  path, and its exact-black foreground-mask rule.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
   and command-line entry point.
+- `src/malaria_detection/foreground_mask_audit.py`: reproducible training-only
+  foreground-mask audit driver and JSON evidence writer.
 - `app/`: planned Streamlit presentation layer.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
-- `tests/test_preprocessing.py`: synthetic shared image-decoding and classical
-  resize-preprocessing tests.
+- `tests/test_preprocessing.py`: synthetic shared image-decoding, classical
+  resize-preprocessing, and foreground-mask contract tests.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.
+- `tests/test_foreground_mask_audit.py`: synthetic proof that foreground-mask
+  auditing opens training images only and records stable evidence.
 - `notebooks/`: exploration only; production logic belongs in `src/`.
 
 ## Local and generated paths
@@ -68,5 +72,7 @@ files. Update it after structural changes.
 - `models/`: trusted locally generated model artifacts and metadata.
 - `reports/environment.json`: tracked reference environment report.
 - `reports/environment.*.json`: ignored workstation-specific reports.
+- `reports/foreground_mask_audit.json`: tracked reproducible evidence from the
+  sealed-manifest training-only foreground-mask audit.
 - `reports/figures/`: generated evaluation figures.
 

@@ -282,9 +282,13 @@ not access validation or held-out test image files. The executable audit driver
 is `src/malaria_detection/foreground_mask_audit.py`, and the tracked evidence is
 `reports/foreground_mask_audit.json`. The evidence distinguishes mask
 implementation revision `4f82172` from the later audit-driver revision and
-records the exact rerun command for both. Synthetic tests inject an image reader
-that raises if any validation or test path reaches file access, and the saved
-evidence records zero image reads for both partitions.
+records the exact rerun command for both. Provenance hashes for tracked text
+files normalize line endings to LF before SHA-256 hashing so they are stable
+across Git checkout settings; the ignored generated manifest retains a clearly
+named raw-byte SHA-256 alongside its logical manifest and split fingerprints.
+Synthetic tests inject an image reader that raises if any validation or test
+path reaches file access, and the saved evidence records zero image reads for
+both partitions.
 
 ### CNN representation
 

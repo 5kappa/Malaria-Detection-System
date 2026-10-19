@@ -3,7 +3,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from malaria_detection.foreground_mask_audit import audit_foreground_masks
+from malaria_detection.foreground_mask_audit import (
+    _sha256_lf_normalized_text_file,
+    audit_foreground_masks,
+)
 
 SHARED_CONFIG = {
     "exif_transpose": True,
@@ -101,3 +104,16 @@ def test_audit_foreground_masks_records_stable_opened_path_fingerprint(
         first_report["opened_relative_paths_sha256"]
         == second_report["opened_relative_paths_sha256"]
     )
+
+
+def test_lf_normalized_source_hash_is_independent_of_checkout_line_endings(
+    tmp_path: Path,
+) -> None:
+    lf_path = tmp_path / "lf.json"
+    crlf_path = tmp_path / "crlf.json"
+    lf_path.write_bytes(b'{\n  "value": 1\n}\n')
+    crlf_path.write_bytes(b'{\r\n  "value": 1\r\n}\r\n')
+
+    assert _sha256_lf_normalized_text_file(
+        lf_path
+    ) == _sha256_lf_normalized_text_file(crlf_path)

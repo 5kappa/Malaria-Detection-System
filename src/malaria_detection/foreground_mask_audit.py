@@ -34,8 +34,17 @@ REQUIRED_MANIFEST_COLUMNS = frozenset(
 ImageReader = Callable[[Path], bytes]
 
 
-def _sha256_file(path: Path) -> str:
+def _sha256_raw_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _sha256_lf_normalized_text_file(path: Path) -> str:
+    normalized_text = (
+        path.read_text(encoding="utf-8")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+    )
+    return hashlib.sha256(normalized_text.encode("utf-8")).hexdigest()
 
 
 def _summarize_rows(
@@ -202,15 +211,21 @@ def build_foreground_mask_audit_report(
                 "audit_revision": audit_revision,
                 "mask_implementation_revision": mask_implementation_revision,
                 "audit_driver": str(driver_path.relative_to(project_root.resolve())),
-                "audit_driver_sha256": _sha256_file(driver_path),
+                "audit_driver_lf_normalized_sha256": (
+                    _sha256_lf_normalized_text_file(driver_path)
+                ),
                 "preprocessing_source": str(
                     preprocessing_path.relative_to(project_root.resolve())
                 ),
-                "preprocessing_sha256": _sha256_file(preprocessing_path),
+                "preprocessing_lf_normalized_sha256": (
+                    _sha256_lf_normalized_text_file(preprocessing_path)
+                ),
                 "config_path": str(config_path.relative_to(project_root)),
-                "config_sha256": _sha256_file(config_path),
+                "config_lf_normalized_sha256": (
+                    _sha256_lf_normalized_text_file(config_path)
+                ),
                 "manifest_path": str(manifest_path.relative_to(project_root)),
-                "manifest_sha256": _sha256_file(manifest_path),
+                "manifest_raw_sha256": _sha256_raw_file(manifest_path),
                 "output_path": str(output_path.relative_to(project_root)),
                 "command": (
                     "$env:PYTHONPATH = \"$PWD\\src\"; python -m "

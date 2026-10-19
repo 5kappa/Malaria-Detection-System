@@ -23,7 +23,7 @@ from .preprocessing import (
 )
 
 AUDIT_PARTITION = "train"
-AUDIT_SCHEMA_VERSION = 3
+AUDIT_SCHEMA_VERSION = 4
 REQUIRED_MANIFEST_COLUMNS = frozenset(
     {
         "relative_path",
@@ -87,6 +87,7 @@ def audit_foreground_masks(
     project_root: Path,
     shared_config: Mapping[str, object],
     classical_config: Mapping[str, object],
+    expected_manifest_fingerprint: str,
     expected_split_fingerprint: str,
     *,
     image_reader: ImageReader = Path.read_bytes,
@@ -128,6 +129,13 @@ def audit_foreground_masks(
     if recomputed_manifest_fingerprint != declared_manifest_fingerprint:
         raise ValueError(
             "Dataset manifest identity does not match its declared manifest fingerprint"
+        )
+    if not hmac.compare_digest(
+        recomputed_manifest_fingerprint,
+        expected_manifest_fingerprint,
+    ):
+        raise ValueError(
+            "Dataset manifest identity does not match the trusted expected fingerprint"
         )
 
     relative_paths = [Path(row["relative_path"]) for row in rows]
@@ -238,6 +246,7 @@ def audit_foreground_masks(
         },
         "opened_relative_paths_sha256": opened_path_fingerprint,
         "manifest_fingerprint": declared_manifest_fingerprint,
+        "expected_manifest_fingerprint": expected_manifest_fingerprint,
         "split_fingerprint": declared_split_fingerprint,
         "expected_split_fingerprint": expected_split_fingerprint,
         "manifest_fingerprint_recomputed": True,
@@ -262,6 +271,7 @@ def build_foreground_mask_audit_report(
     output_path: Path,
     audit_revision: str,
     mask_implementation_revision: str,
+    expected_manifest_fingerprint: str,
     expected_split_fingerprint: str,
 ) -> dict[str, object]:
     """Build the complete reproducible foreground-mask audit report."""
@@ -279,6 +289,7 @@ def build_foreground_mask_audit_report(
         project_root,
         shared_config,
         classical_config,
+        expected_manifest_fingerprint,
         expected_split_fingerprint,
     )
     driver_path = Path(__file__).resolve()
@@ -318,7 +329,8 @@ def build_foreground_mask_audit_report(
                     "data/interim/dataset_manifest.csv --output "
                     "reports/foreground_mask_audit.json --source-revision "
                     f"{audit_revision} --mask-implementation-revision "
-                    f"{mask_implementation_revision} --expected-split-fingerprint "
+                    f"{mask_implementation_revision} --expected-manifest-fingerprint "
+                    f"{expected_manifest_fingerprint} --expected-split-fingerprint "
                     f"{expected_split_fingerprint}"
                 ),
             },
@@ -352,6 +364,7 @@ def main() -> None:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--source-revision", required=True, dest="audit_revision")
     parser.add_argument("--mask-implementation-revision", required=True)
+    parser.add_argument("--expected-manifest-fingerprint", required=True)
     parser.add_argument("--expected-split-fingerprint", required=True)
     args = parser.parse_args()
 
@@ -366,6 +379,7 @@ def main() -> None:
         output_path,
         args.audit_revision,
         args.mask_implementation_revision,
+        args.expected_manifest_fingerprint,
         args.expected_split_fingerprint,
     )
     write_foreground_mask_audit(report, output_path)

@@ -97,6 +97,10 @@ def _declared_split_fingerprint(rows: list[dict[str, object]]) -> str:
     return str(rows[0]["split_fingerprint"])
 
 
+def _declared_manifest_fingerprint(rows: list[dict[str, object]]) -> str:
+    return str(rows[0]["manifest_fingerprint"])
+
+
 def test_audit_foreground_masks_opens_only_training_partition_images(
     tmp_path: Path,
 ) -> None:
@@ -116,6 +120,7 @@ def test_audit_foreground_masks_opens_only_training_partition_images(
         tmp_path,
         SHARED_CONFIG,
         CLASSICAL_CONFIG,
+        _declared_manifest_fingerprint(rows),
         _declared_split_fingerprint(rows),
         image_reader=training_only_reader,
     )
@@ -133,6 +138,9 @@ def test_audit_foreground_masks_opens_only_training_partition_images(
     }
     assert report["overall"]["images"] == 1  # type: ignore[index]
     assert report["overall"]["empty_masks"] == 0  # type: ignore[index]
+    assert report["expected_manifest_fingerprint"] == (
+        _declared_manifest_fingerprint(rows)
+    )
     assert report["expected_split_fingerprint"] == _declared_split_fingerprint(rows)
     assert report["class_names_authenticated_by_label"] is True
     assert report["training_image_dimensions_verified"] is True
@@ -150,6 +158,7 @@ def test_audit_foreground_masks_records_stable_opened_path_fingerprint(
         tmp_path,
         SHARED_CONFIG,
         CLASSICAL_CONFIG,
+        _declared_manifest_fingerprint(rows),
         _declared_split_fingerprint(rows),
         image_reader=lambda _path: _image_bytes(),
     )
@@ -158,6 +167,7 @@ def test_audit_foreground_masks_records_stable_opened_path_fingerprint(
         tmp_path,
         SHARED_CONFIG,
         CLASSICAL_CONFIG,
+        _declared_manifest_fingerprint(rows),
         _declared_split_fingerprint(rows),
         image_reader=lambda _path: _image_bytes(),
     )
@@ -173,6 +183,7 @@ def test_audit_rejects_tampered_split_before_opening_any_image(
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
     rows = _manifest_rows()
+    expected_manifest_fingerprint = _declared_manifest_fingerprint(rows)
     expected_split_fingerprint = _declared_split_fingerprint(rows)
     rows[1]["partition"] = "train"
     _write_manifest(manifest_path, rows)
@@ -184,6 +195,7 @@ def test_audit_rejects_tampered_split_before_opening_any_image(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            expected_manifest_fingerprint,
             expected_split_fingerprint,
             image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
         )
@@ -196,6 +208,7 @@ def test_audit_rejects_tampered_manifest_identity_before_opening_any_image(
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
     rows = _manifest_rows()
+    expected_manifest_fingerprint = _declared_manifest_fingerprint(rows)
     expected_split_fingerprint = _declared_split_fingerprint(rows)
     rows[0]["sha256"] = "0" * 64
     _write_manifest(manifest_path, rows)
@@ -207,6 +220,7 @@ def test_audit_rejects_tampered_manifest_identity_before_opening_any_image(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            expected_manifest_fingerprint,
             expected_split_fingerprint,
             image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
         )
@@ -227,6 +241,7 @@ def test_audit_rejects_changed_training_image_bytes_before_preprocessing(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            _declared_manifest_fingerprint(rows),
             _declared_split_fingerprint(rows),
             image_reader=lambda _path: _image_bytes(color=(30, 20, 10)),
         )
@@ -237,6 +252,7 @@ def test_audit_rejects_internally_consistent_alternate_split_before_image_read(
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
     rows = _manifest_rows()
+    expected_manifest_fingerprint = _declared_manifest_fingerprint(rows)
     expected_split_fingerprint = _declared_split_fingerprint(rows)
     rows[1]["partition"] = "train"
     alternate_split_fingerprint = fingerprint_split_assignments(
@@ -253,6 +269,7 @@ def test_audit_rejects_internally_consistent_alternate_split_before_image_read(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            expected_manifest_fingerprint,
             expected_split_fingerprint,
             image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
         )
@@ -275,6 +292,7 @@ def test_audit_rejects_class_name_that_disagrees_with_authenticated_label(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            _declared_manifest_fingerprint(rows),
             _declared_split_fingerprint(rows),
             image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
         )
@@ -296,9 +314,48 @@ def test_audit_rejects_dimensions_that_disagree_with_decoded_image(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            _declared_manifest_fingerprint(rows),
             _declared_split_fingerprint(rows),
             image_reader=lambda _path: _image_bytes(),
         )
+
+
+def test_audit_rejects_internally_consistent_alternate_manifest_before_image_read(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "manifest.csv"
+    rows = _manifest_rows()
+    expected_manifest_fingerprint = _declared_manifest_fingerprint(rows)
+    expected_split_fingerprint = _declared_split_fingerprint(rows)
+    alternate_image_bytes = _image_bytes(color=(30, 20, 10))
+    rows[0].update(
+        {
+            "class_name": "Uninfected",
+            "label": 0,
+            "canonical_patient_id": "alternate-patient",
+            "sha256": hashlib.sha256(alternate_image_bytes).hexdigest(),
+            "leakage_group_id": "alternate-group",
+        }
+    )
+    alternate_manifest_fingerprint = fingerprint_manifest(rows)
+    for row in rows:
+        row["manifest_fingerprint"] = alternate_manifest_fingerprint
+    _write_manifest(manifest_path, rows)
+    opened_paths: list[Path] = []
+
+    with pytest.raises(ValueError, match="identity.*trusted expected fingerprint"):
+        audit_foreground_masks(
+            manifest_path,
+            tmp_path,
+            SHARED_CONFIG,
+            CLASSICAL_CONFIG,
+            expected_manifest_fingerprint,
+            expected_split_fingerprint,
+            image_reader=lambda path: opened_paths.append(path)
+            or alternate_image_bytes,
+        )
+
+    assert opened_paths == []
 
 
 def test_lf_normalized_source_hash_is_independent_of_checkout_line_endings(

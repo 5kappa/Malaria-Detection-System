@@ -278,9 +278,9 @@ The audit used the LF-normalized `configs/pipeline.json` SHA-256
 `bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa`,
 Python 3.11.15, NumPy 2.4.6, and Pillow 12.3.0. Before opening any image, it
 recomputed both the complete manifest identity fingerprint and the
-path-to-partition split fingerprint, then compared the recomputed split with the
-independently supplied frozen fingerprint above. It also validated each class
-name against the manifest-fingerprinted numeric label. It then read only
+path-to-partition split fingerprint, then compared both recomputed values with
+their independently supplied frozen fingerprints above. It also validated each
+class name against the manifest-fingerprinted numeric label. It then read only
 authenticated manifest rows whose partition was `train`, verified each image's
 SHA-256 against its row, and validated the recorded dimensions against the
 decoded source before using them in geometric aggregates. It computed

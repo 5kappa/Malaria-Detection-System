@@ -55,7 +55,7 @@ Phase 2 began only after every Phase 1 migration item above was complete.
   and bilinear-resize path.
 - [x] Implement the CNN 128 by 128 aspect-preserving square black-padding and bilinear-resize path.
 - [x] Validate empty, corrupt, unsupported, and oversized inputs.
-- [ ] Ensure batch preprocessing and uploaded-image preprocessing call the same function.
+- [x] Ensure batch preprocessing and uploaded-image preprocessing call the same function.
 - [x] Add deterministic preprocessing tests for RGB, grayscale, and RGBA inputs.
 
 ## Phase 4 — Feature extraction and cache

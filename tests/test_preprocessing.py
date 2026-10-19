@@ -11,6 +11,7 @@ from malaria_detection.preprocessing import (
     create_foreground_mask,
     decode_image,
     preprocess_classical_image,
+    preprocess_cnn_batch,
     preprocess_cnn_image,
 )
 
@@ -351,6 +352,82 @@ def test_preprocess_cnn_image_rejects_unknown_weight_identifier() -> None:
             Image.new("RGB", (2, 2)),
             SHARED_CONFIG,
             cnn_config,
+            "efficientnet_b0",
+        )
+
+
+@pytest.mark.parametrize("backbone", ["efficientnet_b0", "resnet50"])
+def test_preprocess_cnn_batch_matches_single_image_transform(backbone: str) -> None:
+    source_image = Image.new("L", (4, 2))
+    source_image.putdata([10, 40, 70, 100, 130, 160, 190, 220])
+    exif = Image.Exif()
+    exif[274] = 6
+    encoded_image = BytesIO()
+    source_image.save(encoded_image, format="JPEG", exif=exif)
+    image_bytes = encoded_image.getvalue()
+
+    single_image = preprocess_cnn_image(
+        image_bytes,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        backbone,
+    )
+    batch = preprocess_cnn_batch(
+        [image_bytes],
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        backbone,
+    )
+
+    assert batch.shape == (1, 3, 128, 128)
+    assert batch.dtype == np.float32
+    assert batch.flags.c_contiguous
+    assert batch[0].flags.c_contiguous
+    assert np.array_equal(batch[0], single_image)
+
+
+def test_preprocess_cnn_batch_delegates_each_image_to_canonical_transform(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image_inputs = [Image.new("RGB", (2, 2)), Image.new("L", (2, 2))]
+    calls: list[Image.Image] = []
+
+    def fake_preprocess_cnn_image(
+        image_input: Image.Image,
+        shared_config: object,
+        cnn_config: object,
+        backbone: str,
+    ) -> np.ndarray:
+        calls.append(image_input)
+        assert shared_config is SHARED_CONFIG
+        assert cnn_config is CNN_CONFIG
+        assert backbone == "efficientnet_b0"
+        return np.full((3, 128, 128), len(calls), dtype=np.float32)
+
+    monkeypatch.setattr(
+        preprocessing,
+        "preprocess_cnn_image",
+        fake_preprocess_cnn_image,
+    )
+
+    batch = preprocess_cnn_batch(
+        image_inputs,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        "efficientnet_b0",
+    )
+
+    assert calls == image_inputs
+    assert np.all(batch[0] == np.float32(1.0))
+    assert np.all(batch[1] == np.float32(2.0))
+
+
+def test_preprocess_cnn_batch_rejects_empty_input() -> None:
+    with pytest.raises(ValueError, match="at least one image"):
+        preprocess_cnn_batch(
+            [],
+            SHARED_CONFIG,
+            CNN_CONFIG,
             "efficientnet_b0",
         )
 

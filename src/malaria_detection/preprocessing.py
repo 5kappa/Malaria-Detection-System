@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from io import BytesIO
 from typing import TypeAlias, cast
 
@@ -287,6 +287,27 @@ def preprocess_cnn_image(
     )
     normalized_pixels = (scaled_pixels - mean) / standard_deviation
     return np.ascontiguousarray(normalized_pixels.transpose(2, 0, 1))
+
+
+def preprocess_cnn_batch(
+    image_inputs: Iterable[ImageInput],
+    shared_config: Mapping[str, object],
+    cnn_config: Mapping[str, object],
+    backbone: str,
+) -> np.ndarray:
+    """Stack canonical deterministic CNN transforms into one NCHW batch."""
+    preprocessed_images = [
+        preprocess_cnn_image(
+            image_input,
+            shared_config,
+            cnn_config,
+            backbone,
+        )
+        for image_input in image_inputs
+    ]
+    if not preprocessed_images:
+        raise ValueError("CNN batch must contain at least one image")
+    return np.ascontiguousarray(np.stack(preprocessed_images, axis=0))
 
 
 def create_foreground_mask(

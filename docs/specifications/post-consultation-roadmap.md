@@ -114,7 +114,7 @@ inference.
    selected Torchvision weight normalization.
 - [x] Audit source dimensions, aspect ratios, and CNN padding fractions by class
    and patient cohort.
-- [ ] Add deterministic parity tests showing that batch and single-image inference
+- [x] Add deterministic parity tests showing that batch and single-image inference
    use identical non-augmentation transforms.
 
 Gate: both preprocessing branches are deterministic, tested, and callable from

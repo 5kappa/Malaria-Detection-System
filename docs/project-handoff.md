@@ -9,9 +9,9 @@ tracked specifications; phase history and gates belong in the roadmap.
 ## Current position
 
 - Active branch: `codex/phase3-cnn-preprocessing`.
-- Latest committed implementation baseline: `fc5d9a3`, which implements the
-  128 by 128 CNN preprocessing path.
-- Latest measured full suite: 1,609 passed on 2026-10-19. Repository-wide Ruff
+- Latest committed implementation baseline: `e35536d`, which hardens CNN
+  geometry-audit output handling.
+- Latest measured full suite: 1,613 passed on 2026-10-19. Repository-wide Ruff
   passed on the same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -49,15 +49,20 @@ tracked specifications; phase history and gates belong in the roadmap.
 - The manifest command reads its expected per-class image count, split
   fractions, and random seed from the validated pipeline configuration rather
   than duplicating those values.
-- The current working slice centralizes model-family square padding and
-  bilinear resizing, preserves the 64 by 64 RGB classical output, and adds one
-  canonical CNN preprocessing function. The CNN path returns a contiguous
+- The completed Phase 3 implementation centralizes model-family square padding
+  and bilinear resizing, preserves the 64 by 64 RGB classical output, and uses
+  one canonical CNN preprocessing function. The CNN path returns a contiguous
   float32 CHW array at 128 by 128 after selecting the normalization tied to the
-  configured EfficientNetB0 or ResNet50 Torchvision weight identifier. It does
-  not add PyTorch/Torchvision package pins before the planned hardware check.
+  configured EfficientNetB0 or ResNet50 Torchvision weight identifier. The
+  batch adapter only stacks calls to that one-image transform and adds no
+  augmentation. This phase does not add PyTorch/Torchvision package pins before
+  the planned hardware check.
 - Synthetic tests cover RGB, grayscale, and RGBA inputs; both approved weight
   identifiers; aspect-preserving black padding; bilinear resizing; output
-  layout and dtype; and rejection of unknown backbones and weight identifiers.
+  layout and dtype; rejection of unknown backbones and weight identifiers; and
+  exact batch-versus-single-image parity across the complete non-augmentation
+  transform. A delegation test prevents the batch path from bypassing the
+  canonical one-image transform.
 - The training-only CNN geometry audit authenticated the complete frozen
   manifest and split before image access, then verified the SHA-256, dimensions,
   and class identity of all 19,305 opened training images. It opened zero
@@ -72,9 +77,9 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Continue Phase 3 with the batch-versus-single-image parity layer. It must call
-the same deterministic CNN preprocessing function without inference-time
-augmentation.
+Begin Phase 4 with the locked classical HOG, foreground-only uniform-LBP, and
+foreground-only HSV feature extractors while preserving the fixed 1,838-value
+concatenation contract.
 
 ## Workstation setup
 

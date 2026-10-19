@@ -1,11 +1,18 @@
+import csv
+import hashlib
 from io import BytesIO
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from malaria_detection.foreground_mask_audit import (
     _sha256_lf_normalized_text_file,
     audit_foreground_masks,
+)
+from malaria_detection.manifest import (
+    fingerprint_manifest,
+    fingerprint_split_assignments,
 )
 
 SHARED_CONFIG = {
@@ -26,28 +33,71 @@ CLASSICAL_CONFIG = {
 }
 
 
-def _image_bytes() -> bytes:
+def _image_bytes(*, color: tuple[int, int, int] = (10, 20, 30)) -> bytes:
     output = BytesIO()
-    Image.new("RGB", (2, 2), color=(10, 20, 30)).save(output, format="PNG")
+    Image.new("RGB", (2, 2), color=color).save(output, format="PNG")
     return output.getvalue()
 
 
-def _write_manifest(path: Path) -> None:
-    path.write_text(
-        "relative_path,class_name,canonical_patient_id,width,height,partition,"
-        "manifest_fingerprint,split_fingerprint\n"
-        "train.png,Parasitized,P1,2,2,train,manifest-a,split-a\n"
-        "validation.png,Uninfected,P2,2,2,validation,manifest-a,split-a\n"
-        "test.png,Parasitized,P3,2,2,test,manifest-a,split-a\n",
-        encoding="utf-8",
+def _manifest_rows() -> list[dict[str, object]]:
+    image_sha256 = hashlib.sha256(_image_bytes()).hexdigest()
+    rows: list[dict[str, object]] = [
+        {
+            "relative_path": "train.png",
+            "class_name": "Parasitized",
+            "label": 1,
+            "canonical_patient_id": "P1",
+            "sha256": image_sha256,
+            "leakage_group_id": "G1",
+            "width": 2,
+            "height": 2,
+            "partition": "train",
+        },
+        {
+            "relative_path": "validation.png",
+            "class_name": "Uninfected",
+            "label": 0,
+            "canonical_patient_id": "P2",
+            "sha256": image_sha256,
+            "leakage_group_id": "G2",
+            "width": 2,
+            "height": 2,
+            "partition": "validation",
+        },
+        {
+            "relative_path": "test.png",
+            "class_name": "Parasitized",
+            "label": 1,
+            "canonical_patient_id": "P3",
+            "sha256": image_sha256,
+            "leakage_group_id": "G3",
+            "width": 2,
+            "height": 2,
+            "partition": "test",
+        },
+    ]
+    manifest_fingerprint = fingerprint_manifest(rows)
+    split_fingerprint = fingerprint_split_assignments(
+        {Path(str(row["relative_path"])): str(row["partition"]) for row in rows}
     )
+    for row in rows:
+        row["manifest_fingerprint"] = manifest_fingerprint
+        row["split_fingerprint"] = split_fingerprint
+    return rows
+
+
+def _write_manifest(path: Path, rows: list[dict[str, object]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as manifest_file:
+        writer = csv.DictWriter(manifest_file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def test_audit_foreground_masks_opens_only_training_partition_images(
     tmp_path: Path,
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
-    _write_manifest(manifest_path)
+    _write_manifest(manifest_path, _manifest_rows())
     opened_paths: list[Path] = []
 
     def training_only_reader(path: Path) -> bytes:
@@ -83,7 +133,7 @@ def test_audit_foreground_masks_records_stable_opened_path_fingerprint(
     tmp_path: Path,
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
-    _write_manifest(manifest_path)
+    _write_manifest(manifest_path, _manifest_rows())
 
     first_report = audit_foreground_masks(
         manifest_path,
@@ -104,6 +154,64 @@ def test_audit_foreground_masks_records_stable_opened_path_fingerprint(
         first_report["opened_relative_paths_sha256"]
         == second_report["opened_relative_paths_sha256"]
     )
+
+
+def test_audit_rejects_tampered_split_before_opening_any_image(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "manifest.csv"
+    rows = _manifest_rows()
+    rows[1]["partition"] = "train"
+    _write_manifest(manifest_path, rows)
+    opened_paths: list[Path] = []
+
+    with pytest.raises(ValueError, match="assignments.*split fingerprint"):
+        audit_foreground_masks(
+            manifest_path,
+            tmp_path,
+            SHARED_CONFIG,
+            CLASSICAL_CONFIG,
+            image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
+        )
+
+    assert opened_paths == []
+
+
+def test_audit_rejects_tampered_manifest_identity_before_opening_any_image(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "manifest.csv"
+    rows = _manifest_rows()
+    rows[0]["sha256"] = "0" * 64
+    _write_manifest(manifest_path, rows)
+    opened_paths: list[Path] = []
+
+    with pytest.raises(ValueError, match="identity.*manifest fingerprint"):
+        audit_foreground_masks(
+            manifest_path,
+            tmp_path,
+            SHARED_CONFIG,
+            CLASSICAL_CONFIG,
+            image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
+        )
+
+    assert opened_paths == []
+
+
+def test_audit_rejects_changed_training_image_bytes_before_preprocessing(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "manifest.csv"
+    _write_manifest(manifest_path, _manifest_rows())
+
+    with pytest.raises(ValueError, match="checksum does not match manifest"):
+        audit_foreground_masks(
+            manifest_path,
+            tmp_path,
+            SHARED_CONFIG,
+            CLASSICAL_CONFIG,
+            image_reader=lambda _path: _image_bytes(color=(30, 20, 10)),
+        )
 
 
 def test_lf_normalized_source_hash_is_independent_of_checkout_line_endings(

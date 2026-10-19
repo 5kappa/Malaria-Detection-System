@@ -274,13 +274,16 @@ for 9,696 Parasitized images and 0.6993 for 9,609 Uninfected images. Coverage
 averaged 0.2092 below the source bounding-rectangle area fraction because
 source crops themselves contain exact-black pixels; the geometric fraction is
 therefore only a padding-support upper comparison, not expected cell area.
-The audit used `configs/pipeline.json` SHA-256
-`19fe07c2ca22062cc67af5a3a05f144d221e694e2e685bd656764ea780f1f5f6`,
-Python 3.11.15, NumPy 2.4.6, and Pillow 12.3.0. It read only manifest rows whose
-partition was `train`, computed aggregates without displaying images, and did
-not access validation or held-out test image files. The executable audit driver
-is `src/malaria_detection/foreground_mask_audit.py`, and the tracked evidence is
-`reports/foreground_mask_audit.json`. The evidence distinguishes mask
+The audit used the LF-normalized `configs/pipeline.json` SHA-256
+`bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa`,
+Python 3.11.15, NumPy 2.4.6, and Pillow 12.3.0. Before opening any image, it
+recomputed both the complete manifest identity fingerprint and the
+path-to-partition split fingerprint. It then read only authenticated manifest
+rows whose partition was `train` and verified each image's SHA-256 against its
+row before preprocessing. It computed aggregates without displaying images and
+did not access validation or held-out test image files. The executable audit
+driver is `src/malaria_detection/foreground_mask_audit.py`, and the tracked
+evidence is `reports/foreground_mask_audit.json`. The evidence distinguishes mask
 implementation revision `4f82172` from the later audit-driver revision and
 records the exact rerun command for both. Provenance hashes for tracked text
 files normalize line endings to LF before SHA-256 hashing so they are stable

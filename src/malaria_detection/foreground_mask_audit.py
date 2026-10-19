@@ -3,6 +3,7 @@
 import argparse
 import csv
 import hashlib
+import hmac
 import json
 import platform
 from collections import Counter
@@ -14,15 +15,19 @@ from typing import cast
 import numpy as np
 
 from .config import load_config
+from .manifest import fingerprint_manifest, fingerprint_split_assignments
 from .preprocessing import create_foreground_mask, preprocess_classical_image
 
 AUDIT_PARTITION = "train"
-AUDIT_SCHEMA_VERSION = 1
+AUDIT_SCHEMA_VERSION = 2
 REQUIRED_MANIFEST_COLUMNS = frozenset(
     {
         "relative_path",
         "class_name",
+        "label",
         "canonical_patient_id",
+        "sha256",
+        "leakage_group_id",
         "width",
         "height",
         "partition",
@@ -100,53 +105,86 @@ def audit_foreground_masks(
                 f"{sorted(missing_columns)}"
             )
 
-        for row in reader:
-            partition = row["partition"]
-            partition_row_counts[partition] += 1
-            manifest_fingerprints.add(row["manifest_fingerprint"])
-            split_fingerprints.add(row["split_fingerprint"])
+        rows = list(reader)
 
-            if partition != AUDIT_PARTITION:
-                continue
+    for row in rows:
+        partition = row["partition"]
+        partition_row_counts[partition] += 1
+        manifest_fingerprints.add(row["manifest_fingerprint"])
+        split_fingerprints.add(row["split_fingerprint"])
 
-            relative_path = Path(row["relative_path"])
-            image_path = (resolved_root / relative_path).resolve()
-            if not image_path.is_relative_to(resolved_root):
-                raise ValueError(
-                    f"Manifest image path escapes the project root: {relative_path}"
-                )
-
-            image_bytes = image_reader(image_path)
-            image_reads_by_partition[partition] += 1
-            opened_relative_paths.append(relative_path.as_posix())
-            classical_image = preprocess_classical_image(
-                image_bytes,
-                shared_config,
-                classical_config,
-            )
-            foreground_mask = create_foreground_mask(
-                classical_image,
-                classical_config,
-            )
-            width = int(row["width"])
-            height = int(row["height"])
-            geometric_fraction = (width * height) / (max(width, height) ** 2)
-            records.append(
-                (
-                    row["class_name"],
-                    row["canonical_patient_id"],
-                    float(foreground_mask.mean()),
-                    geometric_fraction,
-                    bool(foreground_mask.any()),
-                )
-            )
-
-    if not records:
-        raise ValueError("Dataset manifest contains no training-partition images")
     if len(manifest_fingerprints) != 1:
         raise ValueError("Dataset manifest contains inconsistent manifest fingerprints")
     if len(split_fingerprints) != 1:
         raise ValueError("Dataset manifest contains inconsistent split fingerprints")
+
+    declared_manifest_fingerprint = next(iter(manifest_fingerprints))
+    recomputed_manifest_fingerprint = fingerprint_manifest(rows)
+    if recomputed_manifest_fingerprint != declared_manifest_fingerprint:
+        raise ValueError(
+            "Dataset manifest identity does not match its declared manifest fingerprint"
+        )
+
+    relative_paths = [Path(row["relative_path"]) for row in rows]
+    if len(set(relative_paths)) != len(relative_paths):
+        raise ValueError("Dataset manifest contains duplicate relative paths")
+    split_assignments = {
+        Path(row["relative_path"]): row["partition"]
+        for row in rows
+        if row["partition"] != "excluded"
+    }
+    declared_split_fingerprint = next(iter(split_fingerprints))
+    recomputed_split_fingerprint = fingerprint_split_assignments(split_assignments)
+    if recomputed_split_fingerprint != declared_split_fingerprint:
+        raise ValueError(
+            "Dataset manifest assignments do not match the declared split fingerprint"
+        )
+
+    for row in rows:
+        partition = row["partition"]
+
+        if partition != AUDIT_PARTITION:
+            continue
+
+        relative_path = Path(row["relative_path"])
+        image_path = (resolved_root / relative_path).resolve()
+        if not image_path.is_relative_to(resolved_root):
+            raise ValueError(
+                f"Manifest image path escapes the project root: {relative_path}"
+            )
+
+        image_bytes = image_reader(image_path)
+        image_reads_by_partition[partition] += 1
+        actual_sha256 = hashlib.sha256(image_bytes).hexdigest()
+        if not hmac.compare_digest(actual_sha256, row["sha256"]):
+            raise ValueError(
+                f"Training image checksum does not match manifest: {relative_path}"
+            )
+        opened_relative_paths.append(relative_path.as_posix())
+        classical_image = preprocess_classical_image(
+            image_bytes,
+            shared_config,
+            classical_config,
+        )
+        foreground_mask = create_foreground_mask(
+            classical_image,
+            classical_config,
+        )
+        width = int(row["width"])
+        height = int(row["height"])
+        geometric_fraction = (width * height) / (max(width, height) ** 2)
+        records.append(
+            (
+                row["class_name"],
+                row["canonical_patient_id"],
+                float(foreground_mask.mean()),
+                geometric_fraction,
+                bool(foreground_mask.any()),
+            )
+        )
+
+    if not records:
+        raise ValueError("Dataset manifest contains no training-partition images")
 
     all_partitions = sorted(partition_row_counts)
     opened_path_fingerprint = hashlib.sha256(
@@ -161,8 +199,11 @@ def audit_foreground_masks(
             for partition in all_partitions
         },
         "opened_relative_paths_sha256": opened_path_fingerprint,
-        "manifest_fingerprint": next(iter(manifest_fingerprints)),
-        "split_fingerprint": next(iter(split_fingerprints)),
+        "manifest_fingerprint": declared_manifest_fingerprint,
+        "split_fingerprint": declared_split_fingerprint,
+        "manifest_fingerprint_recomputed": True,
+        "split_fingerprint_recomputed": True,
+        "training_image_sha256_verified": True,
         "overall": _summarize_rows(records),
         "by_class": {
             class_name: _summarize_rows(

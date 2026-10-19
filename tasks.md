@@ -53,10 +53,10 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 - [x] Normalize all decoded inputs to RGB.
 - [x] Implement the classical 64 by 64 aspect-preserving square black-padding
   and bilinear-resize path.
-- [ ] Implement the CNN 128 by 128 aspect-preserving square black-padding and bilinear-resize path.
+- [x] Implement the CNN 128 by 128 aspect-preserving square black-padding and bilinear-resize path.
 - [x] Validate empty, corrupt, unsupported, and oversized inputs.
 - [ ] Ensure batch preprocessing and uploaded-image preprocessing call the same function.
-- [ ] Add deterministic preprocessing tests for RGB, grayscale, and RGBA inputs.
+- [x] Add deterministic preprocessing tests for RGB, grayscale, and RGBA inputs.
 
 ## Phase 4 — Feature extraction and cache
 

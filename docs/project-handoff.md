@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-18
+Last updated: 2026-10-19
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -8,11 +8,11 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase2-dataset-partitions`.
+- Active branch: `codex/phase3-cnn-preprocessing`.
 - Verified implementation baseline before the current slice:
-  `590d7574a659fd5fa65d0e82f953262d4b3214b9`, the merge commit for PR #8.
-- Latest measured full suite: 1,536 passed and 1 skipped on 2026-10-18. Ruff
-  was run separately by the user; its exact output was not captured here.
+  `e516097`, the merge commit for PR #12.
+- Latest measured full suite: 1,592 passed on 2026-10-19. Repository-wide Ruff
+  passed on the same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -49,13 +49,24 @@ tracked specifications; phase history and gates belong in the roadmap.
 - The manifest command reads its expected per-class image count, split
   fractions, and random seed from the validated pipeline configuration rather
   than duplicating those values.
+- The current working slice centralizes model-family square padding and
+  bilinear resizing, preserves the 64 by 64 RGB classical output, and adds one
+  canonical CNN preprocessing function. The CNN path returns a contiguous
+  float32 CHW array at 128 by 128 after selecting the normalization tied to the
+  configured EfficientNetB0 or ResNet50 Torchvision weight identifier. It does
+  not add PyTorch/Torchvision package pins before the planned hardware check.
+- Synthetic tests cover RGB, grayscale, and RGBA inputs; both approved weight
+  identifiers; aspect-preserving black padding; bilinear resizing; output
+  layout and dtype; and rejection of unknown backbones and weight identifiers.
 
 ## Immediate next slice
 
-Begin Phase 3 shared preprocessing foundations. Centralize safe decoding and
-RGB normalization, then implement and test the separate classical 64 by 64 and
-CNN 128 by 128 aspect-preserving padded paths. Keep raw data read-only and do
-not open or evaluate the sealed test partition.
+Continue Phase 3 with the predeclared training-only audit of source dimensions,
+aspect ratios, and CNN padding fractions by class and patient cohort. Authenticate
+the frozen manifest and image bytes before aggregation, open only training rows,
+and keep validation and sealed-test images untouched. After that audit, add the
+batch-versus-single-image parity layer that calls the same deterministic CNN
+preprocessing function without inference-time augmentation.
 
 ## Workstation setup
 

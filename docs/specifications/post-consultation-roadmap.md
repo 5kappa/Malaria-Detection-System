@@ -110,7 +110,7 @@ inference.
 - [x] Implement the classical 64 by 64 aspect-preserving black-padding path.
 - [x] Implement and audit the shared foreground-mask rule used by global/spatial
    histograms, morphology, and masked GLCM.
-- [ ] Implement the CNN 128 by 128 aspect-preserving black-padding path with the
+- [x] Implement the CNN 128 by 128 aspect-preserving black-padding path with the
    selected Torchvision weight normalization.
 - [ ] Audit source dimensions, aspect ratios, and CNN padding fractions by class
    and patient cohort.

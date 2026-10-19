@@ -54,6 +54,7 @@
     "validation": 0
   },
   "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+  "manifest_fingerprint_recomputed": true,
   "mask_rule": "foreground iff any RGB channel differs from configured padding_color [0, 0, 0]",
   "opened_relative_paths_sha256": "9e17cf9002c9a7d3ebc33fd3c4e00799b11a5ac25f873d6196e085f91de62ca2",
   "overall": {
@@ -85,9 +86,9 @@
   },
   "provenance": {
     "audit_driver": "src\\malaria_detection\\foreground_mask_audit.py",
-    "audit_driver_lf_normalized_sha256": "0a2dadd759531395b7ffea5b5de87556d6020dcda25b5b02879c3e2d1b003df1",
-    "audit_revision": "93f0a502ad82ed2b199445dcd1a885a9fb53ed5a",
-    "command": "$env:PYTHONPATH = \"$PWD\\src\"; python -m malaria_detection.foreground_mask_audit --project-root . --config configs/pipeline.json --manifest data/interim/dataset_manifest.csv --output reports/foreground_mask_audit.json --source-revision 93f0a502ad82ed2b199445dcd1a885a9fb53ed5a --mask-implementation-revision 4f8217272f19d5734d3abb7611136cdfc646acb1",
+    "audit_driver_lf_normalized_sha256": "d21d5ccc12f51afa29ac1e9d79f4e72b5e79a2ac3fff8a878133a3c6d5626790",
+    "audit_revision": "0478f9e9a82eafb1e07b36edd7d6260548f885bb",
+    "command": "$env:PYTHONPATH = \"$PWD\\src\"; python -m malaria_detection.foreground_mask_audit --project-root . --config configs/pipeline.json --manifest data/interim/dataset_manifest.csv --output reports/foreground_mask_audit.json --source-revision 0478f9e9a82eafb1e07b36edd7d6260548f885bb --mask-implementation-revision 4f8217272f19d5734d3abb7611136cdfc646acb1",
     "config_lf_normalized_sha256": "bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa",
     "config_path": "configs\\pipeline.json",
     "manifest_path": "data\\interim\\dataset_manifest.csv",
@@ -97,6 +98,8 @@
     "preprocessing_lf_normalized_sha256": "dee9dd0ba79638881903999a433883a1aae618fce72b5f22d236d8d4f4514f90",
     "preprocessing_source": "src\\malaria_detection\\preprocessing.py"
   },
-  "schema_version": 1,
-  "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320"
+  "schema_version": 2,
+  "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+  "split_fingerprint_recomputed": true,
+  "training_image_sha256_verified": true
 }

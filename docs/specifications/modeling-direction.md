@@ -278,12 +278,16 @@ The audit used the LF-normalized `configs/pipeline.json` SHA-256
 `bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa`,
 Python 3.11.15, NumPy 2.4.6, and Pillow 12.3.0. Before opening any image, it
 recomputed both the complete manifest identity fingerprint and the
-path-to-partition split fingerprint. It then read only authenticated manifest
-rows whose partition was `train` and verified each image's SHA-256 against its
-row before preprocessing. It computed aggregates without displaying images and
-did not access validation or held-out test image files. The executable audit
-driver is `src/malaria_detection/foreground_mask_audit.py`, and the tracked
-evidence is `reports/foreground_mask_audit.json`. The evidence distinguishes mask
+path-to-partition split fingerprint, then compared the recomputed split with the
+independently supplied frozen fingerprint above. It also validated each class
+name against the manifest-fingerprinted numeric label. It then read only
+authenticated manifest rows whose partition was `train`, verified each image's
+SHA-256 against its row, and validated the recorded dimensions against the
+decoded source before using them in geometric aggregates. It computed
+aggregates without displaying images and did not access validation or held-out
+test image files. The executable audit driver is
+`src/malaria_detection/foreground_mask_audit.py`, and the tracked evidence is
+`reports/foreground_mask_audit.json`. The evidence distinguishes mask
 implementation revision `4f82172` from the later audit-driver revision and
 records the exact rerun command for both. Provenance hashes for tracked text
 files normalize line endings to LF before SHA-256 hashing so they are stable

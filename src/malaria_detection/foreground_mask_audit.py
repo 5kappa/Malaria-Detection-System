@@ -14,12 +14,16 @@ from typing import cast
 
 import numpy as np
 
-from .config import load_config
+from .config import EXPECTED_CLASS_MAPPING, load_config
 from .manifest import fingerprint_manifest, fingerprint_split_assignments
-from .preprocessing import create_foreground_mask, preprocess_classical_image
+from .preprocessing import (
+    create_foreground_mask,
+    decode_image,
+    preprocess_classical_image,
+)
 
 AUDIT_PARTITION = "train"
-AUDIT_SCHEMA_VERSION = 2
+AUDIT_SCHEMA_VERSION = 3
 REQUIRED_MANIFEST_COLUMNS = frozenset(
     {
         "relative_path",
@@ -83,6 +87,7 @@ def audit_foreground_masks(
     project_root: Path,
     shared_config: Mapping[str, object],
     classical_config: Mapping[str, object],
+    expected_split_fingerprint: str,
     *,
     image_reader: ImageReader = Path.read_bytes,
 ) -> dict[str, object]:
@@ -139,6 +144,33 @@ def audit_foreground_masks(
         raise ValueError(
             "Dataset manifest assignments do not match the declared split fingerprint"
         )
+    if not hmac.compare_digest(
+        recomputed_split_fingerprint,
+        expected_split_fingerprint,
+    ):
+        raise ValueError(
+            "Dataset manifest split does not match the trusted expected fingerprint"
+        )
+
+    class_names_by_label = {
+        label: class_name for class_name, label in EXPECTED_CLASS_MAPPING.items()
+    }
+    authenticated_class_names: dict[str, str] = {}
+    for row in rows:
+        relative_path = row["relative_path"]
+        label = int(row["label"])
+        try:
+            authenticated_class_name = class_names_by_label[label]
+        except KeyError as error:
+            raise ValueError(
+                f"Dataset manifest has an unsupported label for {relative_path}: {label}"
+            ) from error
+        if row["class_name"] != authenticated_class_name:
+            raise ValueError(
+                "Dataset manifest class name does not match its authenticated label: "
+                f"{relative_path}"
+            )
+        authenticated_class_names[relative_path] = authenticated_class_name
 
     for row in rows:
         partition = row["partition"]
@@ -160,9 +192,16 @@ def audit_foreground_masks(
             raise ValueError(
                 f"Training image checksum does not match manifest: {relative_path}"
             )
+        decoded_image = decode_image(image_bytes, shared_config)
+        recorded_size = (int(row["width"]), int(row["height"]))
+        if decoded_image.size != recorded_size:
+            raise ValueError(
+                "Training image dimensions do not match manifest: "
+                f"{relative_path}"
+            )
         opened_relative_paths.append(relative_path.as_posix())
         classical_image = preprocess_classical_image(
-            image_bytes,
+            decoded_image,
             shared_config,
             classical_config,
         )
@@ -170,12 +209,11 @@ def audit_foreground_masks(
             classical_image,
             classical_config,
         )
-        width = int(row["width"])
-        height = int(row["height"])
+        width, height = decoded_image.size
         geometric_fraction = (width * height) / (max(width, height) ** 2)
         records.append(
             (
-                row["class_name"],
+                authenticated_class_names[row["relative_path"]],
                 row["canonical_patient_id"],
                 float(foreground_mask.mean()),
                 geometric_fraction,
@@ -201,9 +239,12 @@ def audit_foreground_masks(
         "opened_relative_paths_sha256": opened_path_fingerprint,
         "manifest_fingerprint": declared_manifest_fingerprint,
         "split_fingerprint": declared_split_fingerprint,
+        "expected_split_fingerprint": expected_split_fingerprint,
         "manifest_fingerprint_recomputed": True,
         "split_fingerprint_recomputed": True,
         "training_image_sha256_verified": True,
+        "training_image_dimensions_verified": True,
+        "class_names_authenticated_by_label": True,
         "overall": _summarize_rows(records),
         "by_class": {
             class_name: _summarize_rows(
@@ -221,6 +262,7 @@ def build_foreground_mask_audit_report(
     output_path: Path,
     audit_revision: str,
     mask_implementation_revision: str,
+    expected_split_fingerprint: str,
 ) -> dict[str, object]:
     """Build the complete reproducible foreground-mask audit report."""
     if not audit_revision.strip():
@@ -237,6 +279,7 @@ def build_foreground_mask_audit_report(
         project_root,
         shared_config,
         classical_config,
+        expected_split_fingerprint,
     )
     driver_path = Path(__file__).resolve()
     preprocessing_path = driver_path.with_name("preprocessing.py")
@@ -275,7 +318,8 @@ def build_foreground_mask_audit_report(
                     "data/interim/dataset_manifest.csv --output "
                     "reports/foreground_mask_audit.json --source-revision "
                     f"{audit_revision} --mask-implementation-revision "
-                    f"{mask_implementation_revision}"
+                    f"{mask_implementation_revision} --expected-split-fingerprint "
+                    f"{expected_split_fingerprint}"
                 ),
             },
             "environment": {
@@ -308,6 +352,7 @@ def main() -> None:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--source-revision", required=True, dest="audit_revision")
     parser.add_argument("--mask-implementation-revision", required=True)
+    parser.add_argument("--expected-split-fingerprint", required=True)
     args = parser.parse_args()
 
     project_root = args.project_root.resolve()
@@ -321,6 +366,7 @@ def main() -> None:
         output_path,
         args.audit_revision,
         args.mask_implementation_revision,
+        args.expected_split_fingerprint,
     )
     write_foreground_mask_audit(report, output_path)
 

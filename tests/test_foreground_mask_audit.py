@@ -93,11 +93,16 @@ def _write_manifest(path: Path, rows: list[dict[str, object]]) -> None:
         writer.writerows(rows)
 
 
+def _declared_split_fingerprint(rows: list[dict[str, object]]) -> str:
+    return str(rows[0]["split_fingerprint"])
+
+
 def test_audit_foreground_masks_opens_only_training_partition_images(
     tmp_path: Path,
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
-    _write_manifest(manifest_path, _manifest_rows())
+    rows = _manifest_rows()
+    _write_manifest(manifest_path, rows)
     opened_paths: list[Path] = []
 
     def training_only_reader(path: Path) -> bytes:
@@ -111,6 +116,7 @@ def test_audit_foreground_masks_opens_only_training_partition_images(
         tmp_path,
         SHARED_CONFIG,
         CLASSICAL_CONFIG,
+        _declared_split_fingerprint(rows),
         image_reader=training_only_reader,
     )
 
@@ -127,19 +133,24 @@ def test_audit_foreground_masks_opens_only_training_partition_images(
     }
     assert report["overall"]["images"] == 1  # type: ignore[index]
     assert report["overall"]["empty_masks"] == 0  # type: ignore[index]
+    assert report["expected_split_fingerprint"] == _declared_split_fingerprint(rows)
+    assert report["class_names_authenticated_by_label"] is True
+    assert report["training_image_dimensions_verified"] is True
 
 
 def test_audit_foreground_masks_records_stable_opened_path_fingerprint(
     tmp_path: Path,
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
-    _write_manifest(manifest_path, _manifest_rows())
+    rows = _manifest_rows()
+    _write_manifest(manifest_path, rows)
 
     first_report = audit_foreground_masks(
         manifest_path,
         tmp_path,
         SHARED_CONFIG,
         CLASSICAL_CONFIG,
+        _declared_split_fingerprint(rows),
         image_reader=lambda _path: _image_bytes(),
     )
     second_report = audit_foreground_masks(
@@ -147,6 +158,7 @@ def test_audit_foreground_masks_records_stable_opened_path_fingerprint(
         tmp_path,
         SHARED_CONFIG,
         CLASSICAL_CONFIG,
+        _declared_split_fingerprint(rows),
         image_reader=lambda _path: _image_bytes(),
     )
 
@@ -161,6 +173,7 @@ def test_audit_rejects_tampered_split_before_opening_any_image(
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
     rows = _manifest_rows()
+    expected_split_fingerprint = _declared_split_fingerprint(rows)
     rows[1]["partition"] = "train"
     _write_manifest(manifest_path, rows)
     opened_paths: list[Path] = []
@@ -171,6 +184,7 @@ def test_audit_rejects_tampered_split_before_opening_any_image(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            expected_split_fingerprint,
             image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
         )
 
@@ -182,6 +196,7 @@ def test_audit_rejects_tampered_manifest_identity_before_opening_any_image(
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
     rows = _manifest_rows()
+    expected_split_fingerprint = _declared_split_fingerprint(rows)
     rows[0]["sha256"] = "0" * 64
     _write_manifest(manifest_path, rows)
     opened_paths: list[Path] = []
@@ -192,6 +207,7 @@ def test_audit_rejects_tampered_manifest_identity_before_opening_any_image(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            expected_split_fingerprint,
             image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
         )
 
@@ -202,7 +218,8 @@ def test_audit_rejects_changed_training_image_bytes_before_preprocessing(
     tmp_path: Path,
 ) -> None:
     manifest_path = tmp_path / "manifest.csv"
-    _write_manifest(manifest_path, _manifest_rows())
+    rows = _manifest_rows()
+    _write_manifest(manifest_path, rows)
 
     with pytest.raises(ValueError, match="checksum does not match manifest"):
         audit_foreground_masks(
@@ -210,7 +227,77 @@ def test_audit_rejects_changed_training_image_bytes_before_preprocessing(
             tmp_path,
             SHARED_CONFIG,
             CLASSICAL_CONFIG,
+            _declared_split_fingerprint(rows),
             image_reader=lambda _path: _image_bytes(color=(30, 20, 10)),
+        )
+
+
+def test_audit_rejects_internally_consistent_alternate_split_before_image_read(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "manifest.csv"
+    rows = _manifest_rows()
+    expected_split_fingerprint = _declared_split_fingerprint(rows)
+    rows[1]["partition"] = "train"
+    alternate_split_fingerprint = fingerprint_split_assignments(
+        {Path(str(row["relative_path"])): str(row["partition"]) for row in rows}
+    )
+    for row in rows:
+        row["split_fingerprint"] = alternate_split_fingerprint
+    _write_manifest(manifest_path, rows)
+    opened_paths: list[Path] = []
+
+    with pytest.raises(ValueError, match="trusted expected fingerprint"):
+        audit_foreground_masks(
+            manifest_path,
+            tmp_path,
+            SHARED_CONFIG,
+            CLASSICAL_CONFIG,
+            expected_split_fingerprint,
+            image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
+        )
+
+    assert opened_paths == []
+
+
+def test_audit_rejects_class_name_that_disagrees_with_authenticated_label(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "manifest.csv"
+    rows = _manifest_rows()
+    rows[0]["class_name"] = "Uninfected"
+    _write_manifest(manifest_path, rows)
+    opened_paths: list[Path] = []
+
+    with pytest.raises(ValueError, match="class name.*authenticated label"):
+        audit_foreground_masks(
+            manifest_path,
+            tmp_path,
+            SHARED_CONFIG,
+            CLASSICAL_CONFIG,
+            _declared_split_fingerprint(rows),
+            image_reader=lambda path: opened_paths.append(path) or _image_bytes(),
+        )
+
+    assert opened_paths == []
+
+
+def test_audit_rejects_dimensions_that_disagree_with_decoded_image(
+    tmp_path: Path,
+) -> None:
+    manifest_path = tmp_path / "manifest.csv"
+    rows = _manifest_rows()
+    rows[0]["width"] = 3
+    _write_manifest(manifest_path, rows)
+
+    with pytest.raises(ValueError, match="dimensions do not match manifest"):
+        audit_foreground_masks(
+            manifest_path,
+            tmp_path,
+            SHARED_CONFIG,
+            CLASSICAL_CONFIG,
+            _declared_split_fingerprint(rows),
+            image_reader=lambda _path: _image_bytes(),
         )
 
 

@@ -1,0 +1,328 @@
+{
+  "by_class": {
+    "Parasitized": {
+      "cnn_geometric_padding_fraction": {
+        "max": 0.6146341463414634,
+        "mean": 0.10006101260966443,
+        "median": 0.08108108108108103,
+        "min": 0.0,
+        "p01": 0.0,
+        "p99": 0.3550295857988166
+      },
+      "images": 9696,
+      "orientation_counts": {
+        "landscape": 4442,
+        "portrait": 4529,
+        "square": 725
+      },
+      "patients": 105,
+      "source_height_pixels": {
+        "max": 325.0,
+        "mean": 133.16862623762376,
+        "median": 133.0,
+        "min": 40.0,
+        "p01": 88.0,
+        "p99": 193.0
+      },
+      "source_width_pixels": {
+        "max": 244.0,
+        "mean": 132.56342821782178,
+        "median": 133.0,
+        "min": 46.0,
+        "p01": 88.0,
+        "p99": 187.0
+      },
+      "squareness_min_over_max": {
+        "max": 1.0,
+        "mean": 0.8999389873903354,
+        "median": 0.918918918918919,
+        "min": 0.3853658536585366,
+        "p01": 0.6449704142011834,
+        "p99": 1.0
+      },
+      "squareness_thresholds": {
+        "below_0_80_fraction": 0.11551155115511551,
+        "below_0_80_images": 1120,
+        "below_0_90_fraction": 0.4051155115511551,
+        "below_0_90_images": 3928
+      },
+      "width_to_height_aspect_ratio": {
+        "max": 2.5949367088607596,
+        "mean": 1.007329263602967,
+        "median": 1.0,
+        "min": 0.4578313253012048,
+        "p01": 0.6686046511627907,
+        "p99": 1.4404074473826223
+      }
+    },
+    "Uninfected": {
+      "cnn_geometric_padding_fraction": {
+        "max": 0.5204081632653061,
+        "mean": 0.09476848684301797,
+        "median": 0.07258064516129037,
+        "min": 0.0,
+        "p01": 0.0,
+        "p99": 0.35624999999999996
+      },
+      "images": 9609,
+      "orientation_counts": {
+        "landscape": 4445,
+        "portrait": 4352,
+        "square": 812
+      },
+      "patients": 140,
+      "source_height_pixels": {
+        "max": 235.0,
+        "mean": 131.46050577583514,
+        "median": 130.0,
+        "min": 49.0,
+        "p01": 91.0,
+        "p99": 187.0
+      },
+      "source_width_pixels": {
+        "max": 247.0,
+        "mean": 131.44832969091476,
+        "median": 130.0,
+        "min": 58.0,
+        "p01": 91.0,
+        "p99": 184.0
+      },
+      "squareness_min_over_max": {
+        "max": 1.0,
+        "mean": 0.9052315131569821,
+        "median": 0.9274193548387096,
+        "min": 0.47959183673469385,
+        "p01": 0.64375,
+        "p99": 1.0
+      },
+      "squareness_thresholds": {
+        "below_0_80_fraction": 0.11208242272869186,
+        "below_0_80_images": 1077,
+        "below_0_90_fraction": 0.3743365594754917,
+        "below_0_90_images": 3597
+      },
+      "width_to_height_aspect_ratio": {
+        "max": 2.0851063829787235,
+        "mean": 1.0100374690333713,
+        "median": 1.0,
+        "min": 0.4881516587677725,
+        "p01": 0.6842803140447805,
+        "p99": 1.4526037735849058
+      }
+    }
+  },
+  "by_patient_cohort": {
+    "healthy_control": {
+      "cnn_geometric_padding_fraction": {
+        "max": 0.46733668341708545,
+        "mean": 0.09084465961007472,
+        "median": 0.0692307692307692,
+        "min": 0.0,
+        "p01": 0.0,
+        "p99": 0.33769347133758093
+      },
+      "images": 2398,
+      "orientation_counts": {
+        "landscape": 1135,
+        "portrait": 1045,
+        "square": 218
+      },
+      "patients": 35,
+      "source_height_pixels": {
+        "max": 223.0,
+        "mean": 131.59883236030026,
+        "median": 130.0,
+        "min": 70.0,
+        "p01": 100.0,
+        "p99": 178.0
+      },
+      "source_width_pixels": {
+        "max": 226.0,
+        "mean": 131.95913261050876,
+        "median": 130.0,
+        "min": 70.0,
+        "p01": 97.0,
+        "p99": 178.0
+      },
+      "squareness_min_over_max": {
+        "max": 1.0,
+        "mean": 0.9091553403899253,
+        "median": 0.9307692307692308,
+        "min": 0.5326633165829145,
+        "p01": 0.6623065286624203,
+        "p99": 1.0
+      },
+      "squareness_thresholds": {
+        "below_0_80_fraction": 0.10884070058381985,
+        "below_0_80_images": 261,
+        "below_0_90_fraction": 0.3511259382819016,
+        "below_0_90_images": 842
+      },
+      "width_to_height_aspect_ratio": {
+        "max": 1.8773584905660377,
+        "mean": 1.0115389202799154,
+        "median": 1.0,
+        "min": 0.5766871165644172,
+        "p01": 0.6883116883116883,
+        "p99": 1.4555425824175836
+      }
+    },
+    "infected_patient": {
+      "cnn_geometric_padding_fraction": {
+        "max": 0.6146341463414634,
+        "mean": 0.09836023390269752,
+        "median": 0.07826086956521738,
+        "min": 0.0,
+        "p01": 0.0,
+        "p99": 0.3574371761658015
+      },
+      "images": 16907,
+      "orientation_counts": {
+        "landscape": 7752,
+        "portrait": 7836,
+        "square": 1319
+      },
+      "patients": 105,
+      "source_height_pixels": {
+        "max": 325.0,
+        "mean": 132.4204767256166,
+        "median": 130.0,
+        "min": 40.0,
+        "p01": 88.0,
+        "p99": 190.0
+      },
+      "source_width_pixels": {
+        "max": 247.0,
+        "mean": 132.01537824569704,
+        "median": 130.0,
+        "min": 46.0,
+        "p01": 88.0,
+        "p99": 187.0
+      },
+      "squareness_min_over_max": {
+        "max": 1.0,
+        "mean": 0.9016397660973026,
+        "median": 0.9217391304347826,
+        "min": 0.3853658536585366,
+        "p01": 0.6425628238341968,
+        "p99": 1.0
+      },
+      "squareness_thresholds": {
+        "below_0_80_fraction": 0.11450878334417697,
+        "below_0_80_images": 1936,
+        "below_0_90_fraction": 0.3952800615129828,
+        "below_0_90_images": 6683
+      },
+      "width_to_height_aspect_ratio": {
+        "max": 2.5949367088607596,
+        "mean": 1.0082713816173652,
+        "median": 1.0,
+        "min": 0.4578313253012048,
+        "p01": 0.6746987951807228,
+        "p99": 1.4434604743083002
+      }
+    }
+  },
+  "class_names_authenticated_by_label": true,
+  "cnn_output_size": [
+    128,
+    128
+  ],
+  "environment": {
+    "Pillow": "12.3.0",
+    "numpy": "2.4.6",
+    "python": "3.11.15"
+  },
+  "expected_manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+  "expected_split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+  "image_reads_by_partition": {
+    "test": 0,
+    "train": 19305,
+    "validation": 0
+  },
+  "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+  "manifest_fingerprint_recomputed": true,
+  "opened_relative_paths_sha256": "9e17cf9002c9a7d3ebc33fd3c4e00799b11a5ac25f873d6196e085f91de62ca2",
+  "overall": {
+    "cnn_geometric_padding_fraction": {
+      "max": 0.6146341463414634,
+      "mean": 0.09742667538657684,
+      "median": 0.07643312101910826,
+      "min": 0.0,
+      "p01": 0.0,
+      "p99": 0.35620118343195156
+    },
+    "images": 19305,
+    "orientation_counts": {
+      "landscape": 8887,
+      "portrait": 8881,
+      "square": 1537
+    },
+    "patients": 140,
+    "source_height_pixels": {
+      "max": 325.0,
+      "mean": 132.31841491841493,
+      "median": 130.0,
+      "min": 40.0,
+      "p01": 91.0,
+      "p99": 190.0
+    },
+    "source_width_pixels": {
+      "max": 247.0,
+      "mean": 132.0083916083916,
+      "median": 130.0,
+      "min": 46.0,
+      "p01": 91.0,
+      "p99": 187.0
+    },
+    "squareness_min_over_max": {
+      "max": 1.0,
+      "mean": 0.9025733246134231,
+      "median": 0.9235668789808917,
+      "min": 0.3853658536585366,
+      "p01": 0.6437988165680474,
+      "p99": 1.0
+    },
+    "squareness_thresholds": {
+      "below_0_80_fraction": 0.11380471380471381,
+      "below_0_80_images": 2197,
+      "below_0_90_fraction": 0.3897953897953898,
+      "below_0_90_images": 7525
+    },
+    "width_to_height_aspect_ratio": {
+      "max": 2.5949367088607596,
+      "mean": 1.0086772639127703,
+      "median": 1.0,
+      "min": 0.4578313253012048,
+      "p01": 0.6756756756756757,
+      "p99": 1.4462675899039532
+    }
+  },
+  "padding_fraction_definition": "1 - (source_width * source_height) / max(source_width, source_height)^2; equivalent to 1 - min(width, height) / max(width, height)",
+  "partition": "train",
+  "partition_row_counts": {
+    "test": 4096,
+    "train": 19305,
+    "validation": 4157
+  },
+  "patient_cohort_definition": "infected_patient iff the authenticated training rows for that canonical patient include label 1; otherwise healthy_control",
+  "provenance": {
+    "audit_driver": "src\\malaria_detection\\cnn_geometry_audit.py",
+    "audit_driver_lf_normalized_sha256": "b3b18e8868090e0e3615d27fa31fca9bd4a91a3f1e919b7fc6ca499af77dd346",
+    "audit_revision": "working-tree-based-on-fc5d9a3",
+    "command": "$env:PYTHONPATH = \"$PWD\\src\"; python -m malaria_detection.cnn_geometry_audit --project-root . --config configs/pipeline.json --manifest data/interim/dataset_manifest.csv --output reports/cnn_geometry_audit.json --source-revision working-tree-based-on-fc5d9a3 --preprocessing-implementation-revision fc5d9a3 --expected-manifest-fingerprint 88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f --expected-split-fingerprint ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+    "config_lf_normalized_sha256": "bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa",
+    "config_path": "configs\\pipeline.json",
+    "manifest_path": "data\\interim\\dataset_manifest.csv",
+    "manifest_raw_sha256": "a3904850ed5f7a45954cc7f111808e517b204f6415207d467498d828846e2bba",
+    "output_path": "reports\\cnn_geometry_audit.json",
+    "preprocessing_implementation_revision": "fc5d9a3",
+    "preprocessing_lf_normalized_sha256": "2fc447019c581843715fa094b8b8f012b497263d30f1e52ddbd7722ea5014fd3",
+    "preprocessing_source": "src\\malaria_detection\\preprocessing.py"
+  },
+  "schema_version": 1,
+  "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+  "split_fingerprint_recomputed": true,
+  "training_image_dimensions_verified": true,
+  "training_image_sha256_verified": true
+}

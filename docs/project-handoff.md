@@ -9,9 +9,9 @@ tracked specifications; phase history and gates belong in the roadmap.
 ## Current position
 
 - Active branch: `codex/phase3-cnn-preprocessing`.
-- Verified implementation baseline before the current slice:
-  `e516097`, the merge commit for PR #12.
-- Latest measured full suite: 1,592 passed on 2026-10-19. Repository-wide Ruff
+- Latest committed implementation baseline: `fc5d9a3`, which implements the
+  128 by 128 CNN preprocessing path.
+- Latest measured full suite: 1,601 passed on 2026-10-19. Repository-wide Ruff
   passed on the same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -58,15 +58,19 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Synthetic tests cover RGB, grayscale, and RGBA inputs; both approved weight
   identifiers; aspect-preserving black padding; bilinear resizing; output
   layout and dtype; and rejection of unknown backbones and weight identifiers.
+- The training-only CNN geometry audit authenticated the complete frozen
+  manifest and split before image access, then verified the SHA-256, dimensions,
+  and class identity of all 19,305 opened training images. It opened zero
+  validation or sealed-test images. Mean geometric padding fraction was 0.0974
+  overall, 0.1001 for Parasitized versus 0.0948 for Uninfected, and 0.0984 for
+  infected-patient images versus 0.0908 for healthy-control images. These are
+  descriptive differences and do not establish independence or causation.
 
 ## Immediate next slice
 
-Continue Phase 3 with the predeclared training-only audit of source dimensions,
-aspect ratios, and CNN padding fractions by class and patient cohort. Authenticate
-the frozen manifest and image bytes before aggregation, open only training rows,
-and keep validation and sealed-test images untouched. After that audit, add the
-batch-versus-single-image parity layer that calls the same deterministic CNN
-preprocessing function without inference-time augmentation.
+Continue Phase 3 with the batch-versus-single-image parity layer. It must call
+the same deterministic CNN preprocessing function without inference-time
+augmentation.
 
 ## Workstation setup
 

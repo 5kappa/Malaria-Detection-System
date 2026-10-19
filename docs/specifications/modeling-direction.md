@@ -368,6 +368,29 @@ choice.
   `43`, and `44` for backbone comparison; record package versions, weight
   identifier, transformations, split fingerprint, seed, and training history.
 
+The predeclared CNN geometry audit used all 19,305 training images and opened
+zero validation or held-out test images. Geometric padding fraction was defined
+as `1 - min(width, height) / max(width, height)`, which is the square-canvas
+area not occupied by the source bounding rectangle before the shared 128 by 128
+resize. Overall mean padding fraction was 0.0974 and median was 0.0764. The
+means were 0.1001 for 9,696 Parasitized images and 0.0948 for 9,609 Uninfected
+images, an absolute difference of 0.0053. Mean padding was 0.0984 for 16,907
+images from 105 infected patients and 0.0908 for 2,398 images from 35 healthy
+controls, an absolute difference of 0.0075. The fraction below 0.90 squareness
+was 40.5% versus 37.4% by class and 39.5% versus 35.1% by cohort. These are
+descriptive differences, not evidence of statistical independence or a causal
+biological effect; the padding remains a visible source-geometry signal that
+the CNN could learn.
+
+Before image access, the audit authenticated the complete frozen manifest and
+split identities, then authenticated each class name from its fingerprinted
+numeric label. It opened only training rows and verified every opened image's
+SHA-256 and decoded dimensions before aggregation. The executable driver is
+`src/malaria_detection/cnn_geometry_audit.py`, and the tracked evidence is
+`reports/cnn_geometry_audit.json`. The report records source/config hashes,
+the raw generated-manifest hash, Python and package versions, the preprocessing
+implementation revision, and the exact rerun command.
+
 If both backbones pass the hardware check, train each with all three seeds and
 select by highest mean validation Parasitized recall. If the recall difference
 is no more than `0.005`, select higher mean F1, then lower recall variability,

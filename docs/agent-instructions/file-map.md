@@ -51,6 +51,8 @@ files. Update it after structural changes.
   and command-line entry point.
 - `src/malaria_detection/foreground_mask_audit.py`: reproducible training-only
   foreground-mask audit driver and JSON evidence writer.
+- `src/malaria_detection/cnn_geometry_audit.py`: reproducible training-only
+  source-dimension, aspect-ratio, and CNN-padding audit driver.
 - `app/`: planned Streamlit presentation layer.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
@@ -61,6 +63,9 @@ files. Update it after structural changes.
 - `tests/test_environment_report.py`: environment-report tests.
 - `tests/test_foreground_mask_audit.py`: synthetic proof that foreground-mask
   auditing opens training images only and records stable evidence.
+- `tests/test_cnn_geometry_audit.py`: synthetic proof that CNN geometry auditing
+  authenticates the frozen identities before access and opens training images
+  only.
 - `notebooks/`: exploration only; production logic belongs in `src/`.
 
 ## Local and generated paths
@@ -76,5 +81,7 @@ files. Update it after structural changes.
 - `reports/environment.*.json`: ignored workstation-specific reports.
 - `reports/foreground_mask_audit.json`: tracked reproducible evidence from the
   sealed-manifest training-only foreground-mask audit.
+- `reports/cnn_geometry_audit.json`: tracked reproducible evidence from the
+  sealed-manifest training-only CNN source-geometry and padding audit.
 - `reports/figures/`: generated evaluation figures.
 

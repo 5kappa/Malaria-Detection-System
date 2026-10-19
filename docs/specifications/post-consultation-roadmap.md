@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 2 dataset identity and leakage-safe partition gate complete;
-Phase 3 is next
+Status: Phase 3 shared preprocessing foundations in progress; training-only CNN
+geometry audit complete
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -112,7 +112,7 @@ inference.
    histograms, morphology, and masked GLCM.
 - [x] Implement the CNN 128 by 128 aspect-preserving black-padding path with the
    selected Torchvision weight normalization.
-- [ ] Audit source dimensions, aspect ratios, and CNN padding fractions by class
+- [x] Audit source dimensions, aspect ratios, and CNN padding fractions by class
    and patient cohort.
 - [ ] Add deterministic parity tests showing that batch and single-image inference
    use identical non-augmentation transforms.

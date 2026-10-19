@@ -209,3 +209,28 @@ def preprocess_classical_image(
     padded_image.paste(decoded_image, (horizontal_offset, vertical_offset))
 
     return padded_image.resize((width, height), resample=resampling_method)
+
+
+def create_foreground_mask(
+    classical_image: Image.Image,
+    classical_config: Mapping[str, object],
+) -> np.ndarray:
+    """Return the shared foreground mask for one canonical classical image."""
+    expected_size = (
+        cast(int, classical_config["width"]),
+        cast(int, classical_config["height"]),
+    )
+    if classical_image.mode != "RGB":
+        raise ValueError("Foreground-mask input must use RGB mode")
+    if classical_image.size != expected_size:
+        raise ValueError(
+            "Foreground-mask input must match the configured classical image size "
+            f"{expected_size[0]}x{expected_size[1]}"
+        )
+
+    padding_color = np.asarray(
+        cast(list[int], classical_config["padding_color"]),
+        dtype=np.uint8,
+    )
+    rgb_pixels = np.asarray(classical_image, dtype=np.uint8)
+    return np.any(rgb_pixels != padding_color, axis=2)

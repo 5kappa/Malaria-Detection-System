@@ -8,6 +8,7 @@ from PIL import Image
 from malaria_detection import preprocessing
 from malaria_detection.preprocessing import (
     ImageDecodingError,
+    create_foreground_mask,
     decode_image,
     preprocess_classical_image,
 )
@@ -248,3 +249,40 @@ def test_preprocess_classical_image_uses_bilinear_interpolation() -> None:
     )
 
     assert np.array_equal(np.asarray(preprocessed_image), np.asarray(expected_image))
+
+
+def test_create_foreground_mask_excludes_only_exact_padding_color() -> None:
+    classical_image = Image.new("RGB", (64, 64), color=(0, 0, 0))
+    classical_image.putpixel((0, 0), (0, 0, 7))
+    classical_image.putpixel((1, 0), (1, 0, 0))
+    classical_image.putpixel((2, 0), (0, 1, 0))
+
+    foreground_mask = create_foreground_mask(classical_image, CLASSICAL_CONFIG)
+
+    assert foreground_mask.dtype == np.bool_
+    assert foreground_mask.shape == (64, 64)
+    assert foreground_mask[0, :4].tolist() == [True, True, True, False]
+    assert np.count_nonzero(foreground_mask) == 3
+
+
+def test_create_foreground_mask_returns_empty_mask_for_all_black_image() -> None:
+    classical_image = Image.new("RGB", (64, 64), color=(0, 0, 0))
+
+    foreground_mask = create_foreground_mask(classical_image, CLASSICAL_CONFIG)
+
+    assert not foreground_mask.any()
+
+
+@pytest.mark.parametrize(
+    ("classical_image", "expected_message"),
+    [
+        (Image.new("L", (64, 64)), "RGB mode"),
+        (Image.new("RGB", (32, 64)), "configured classical image size"),
+    ],
+)
+def test_create_foreground_mask_rejects_noncanonical_input(
+    classical_image: Image.Image,
+    expected_message: str,
+) -> None:
+    with pytest.raises(ValueError, match=expected_message):
+        create_foreground_mask(classical_image, CLASSICAL_CONFIG)

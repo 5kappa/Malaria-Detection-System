@@ -108,7 +108,7 @@ inference.
 - [x] Centralize safe decoding, EXIF orientation, RGB conversion, validation, and
    error handling.
 - [x] Implement the classical 64 by 64 aspect-preserving black-padding path.
-- [ ] Implement and audit the shared foreground-mask rule used by global/spatial
+- [x] Implement and audit the shared foreground-mask rule used by global/spatial
    histograms, morphology, and masked GLCM.
 - [ ] Implement the CNN 128 by 128 aspect-preserving black-padding path with the
    selected Torchvision weight normalization.

@@ -308,9 +308,9 @@
   "patient_cohort_definition": "infected_patient iff the authenticated training rows for that canonical patient include label 1; otherwise healthy_control",
   "provenance": {
     "audit_driver": "src\\malaria_detection\\cnn_geometry_audit.py",
-    "audit_driver_lf_normalized_sha256": "b3b18e8868090e0e3615d27fa31fca9bd4a91a3f1e919b7fc6ca499af77dd346",
-    "audit_revision": "working-tree-based-on-fc5d9a3",
-    "command": "$env:PYTHONPATH = \"$PWD\\src\"; python -m malaria_detection.cnn_geometry_audit --project-root . --config configs/pipeline.json --manifest data/interim/dataset_manifest.csv --output reports/cnn_geometry_audit.json --source-revision working-tree-based-on-fc5d9a3 --preprocessing-implementation-revision fc5d9a3 --expected-manifest-fingerprint 88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f --expected-split-fingerprint ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+    "audit_driver_lf_normalized_sha256": "91fbd8c368479e6afb317ce8bd0edde5ac29ffc718e6276e34d44968c0c8d812",
+    "audit_revision": "working-tree-based-on-1ef5319",
+    "command": "$env:PYTHONPATH = 'D:\\Coding\\ML\\Malaria Detection System\\src'; python -m malaria_detection.cnn_geometry_audit --project-root 'D:\\Coding\\ML\\Malaria Detection System' --config 'D:\\Coding\\ML\\Malaria Detection System\\configs\\pipeline.json' --manifest 'D:\\Coding\\ML\\Malaria Detection System\\data\\interim\\dataset_manifest.csv' --output 'D:\\Coding\\ML\\Malaria Detection System\\reports\\cnn_geometry_audit.json' --source-revision 'working-tree-based-on-1ef5319' --preprocessing-implementation-revision 'fc5d9a3' --expected-manifest-fingerprint '88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f' --expected-split-fingerprint 'ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320'",
     "config_lf_normalized_sha256": "bdcdd0e2891306e36ac3cec2d359e479751e9e27c9230ee29a0a5be1dd233baa",
     "config_path": "configs\\pipeline.json",
     "manifest_path": "data\\interim\\dataset_manifest.csv",
@@ -318,7 +318,8 @@
     "output_path": "reports\\cnn_geometry_audit.json",
     "preprocessing_implementation_revision": "fc5d9a3",
     "preprocessing_lf_normalized_sha256": "2fc447019c581843715fa094b8b8f012b497263d30f1e52ddbd7722ea5014fd3",
-    "preprocessing_source": "src\\malaria_detection\\preprocessing.py"
+    "preprocessing_source": "src\\malaria_detection\\preprocessing.py",
+    "project_root": "D:\\Coding\\ML\\Malaria Detection System"
   },
   "schema_version": 1,
   "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",

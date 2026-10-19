@@ -55,6 +55,109 @@ def _sha256_lf_normalized_text_file(path: Path) -> str:
     return hashlib.sha256(normalized_text.encode("utf-8")).hexdigest()
 
 
+def _filesystem_identity(path: Path) -> tuple[int, int] | None:
+    """Return a stable identity for one existing filesystem object."""
+    try:
+        path_stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return path_stat.st_dev, path_stat.st_ino
+
+
+def _validate_output_path(
+    project_root: Path,
+    config_path: Path,
+    manifest_path: Path,
+    output_path: Path,
+) -> None:
+    """Reject an output path that aliases any audit input."""
+    resolved_root = project_root.resolve()
+    resolved_output = output_path.resolve()
+    output_identity = _filesystem_identity(resolved_output)
+    driver_path = Path(__file__).resolve()
+    preprocessing_path = driver_path.with_name("preprocessing.py")
+    static_inputs = {
+        "configuration": config_path,
+        "manifest": manifest_path,
+        "audit driver": driver_path,
+        "preprocessing source": preprocessing_path,
+    }
+    for input_name, input_path in static_inputs.items():
+        resolved_input = input_path.resolve()
+        if (
+            resolved_output == resolved_input
+            or output_identity is not None
+            and output_identity == _filesystem_identity(resolved_input)
+        ):
+            raise ValueError(
+                f"Audit output path must be distinct from the {input_name} path"
+            )
+
+    with manifest_path.open(newline="", encoding="utf-8") as manifest_file:
+        reader = csv.DictReader(manifest_file)
+        if "relative_path" not in frozenset(reader.fieldnames or ()):
+            return
+        for row in reader:
+            image_path = (resolved_root / Path(row["relative_path"])).resolve()
+            if (
+                resolved_output == image_path
+                or output_identity is not None
+                and output_identity == _filesystem_identity(image_path)
+            ):
+                raise ValueError(
+                    "Audit output path must be distinct from every manifest image path"
+                )
+
+
+def _powershell_literal(value: object) -> str:
+    """Quote one value as a PowerShell single-quoted literal."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _build_rerun_command(
+    project_root: Path,
+    config_path: Path,
+    manifest_path: Path,
+    output_path: Path,
+    audit_revision: str,
+    preprocessing_implementation_revision: str,
+    expected_manifest_fingerprint: str,
+    expected_split_fingerprint: str,
+) -> str:
+    """Return a rerun command using the actual resolved audit arguments."""
+    resolved_root = project_root.resolve()
+    arguments = (
+        ("--project-root", resolved_root),
+        ("--config", config_path.resolve()),
+        ("--manifest", manifest_path.resolve()),
+        ("--output", output_path.resolve()),
+        ("--source-revision", audit_revision),
+        (
+            "--preprocessing-implementation-revision",
+            preprocessing_implementation_revision,
+        ),
+        ("--expected-manifest-fingerprint", expected_manifest_fingerprint),
+        ("--expected-split-fingerprint", expected_split_fingerprint),
+    )
+    serialized_arguments = " ".join(
+        f"{name} {_powershell_literal(value)}" for name, value in arguments
+    )
+    return (
+        f"$env:PYTHONPATH = {_powershell_literal(resolved_root / 'src')}; "
+        "python -m malaria_detection.cnn_geometry_audit "
+        f"{serialized_arguments}"
+    )
+
+
+def _provenance_path(path: Path, project_root: Path) -> str:
+    """Prefer a project-relative provenance path, otherwise retain absolute form."""
+    resolved_path = path.resolve()
+    try:
+        return str(resolved_path.relative_to(project_root.resolve()))
+    except ValueError:
+        return str(resolved_path)
+
+
 def _distribution(values: np.ndarray) -> dict[str, float]:
     return {
         "min": float(values.min()),
@@ -318,6 +421,13 @@ def build_cnn_geometry_audit_report(
     if not preprocessing_implementation_revision.strip():
         raise ValueError("Preprocessing implementation revision must not be empty")
 
+    _validate_output_path(
+        project_root,
+        config_path,
+        manifest_path,
+        output_path,
+    )
+
     config = load_config(config_path)
     image_config = cast(Mapping[str, object], config["image_preprocessing"])
     shared_config = cast(Mapping[str, object], image_config["shared"])
@@ -341,34 +451,34 @@ def build_cnn_geometry_audit_report(
                 "preprocessing_implementation_revision": (
                     preprocessing_implementation_revision
                 ),
-                "audit_driver": str(driver_path.relative_to(project_root.resolve())),
+                "project_root": str(project_root.resolve()),
+                "audit_driver": _provenance_path(driver_path, project_root),
                 "audit_driver_lf_normalized_sha256": (
                     _sha256_lf_normalized_text_file(driver_path)
                 ),
-                "preprocessing_source": str(
-                    preprocessing_path.relative_to(project_root.resolve())
+                "preprocessing_source": _provenance_path(
+                    preprocessing_path,
+                    project_root,
                 ),
                 "preprocessing_lf_normalized_sha256": (
                     _sha256_lf_normalized_text_file(preprocessing_path)
                 ),
-                "config_path": str(config_path.relative_to(project_root)),
+                "config_path": _provenance_path(config_path, project_root),
                 "config_lf_normalized_sha256": (
                     _sha256_lf_normalized_text_file(config_path)
                 ),
-                "manifest_path": str(manifest_path.relative_to(project_root)),
+                "manifest_path": _provenance_path(manifest_path, project_root),
                 "manifest_raw_sha256": _sha256_raw_file(manifest_path),
-                "output_path": str(output_path.relative_to(project_root)),
-                "command": (
-                    "$env:PYTHONPATH = \"$PWD\\src\"; python -m "
-                    "malaria_detection.cnn_geometry_audit --project-root . "
-                    "--config configs/pipeline.json --manifest "
-                    "data/interim/dataset_manifest.csv --output "
-                    "reports/cnn_geometry_audit.json --source-revision "
-                    f"{audit_revision} --preprocessing-implementation-revision "
-                    f"{preprocessing_implementation_revision} "
-                    "--expected-manifest-fingerprint "
-                    f"{expected_manifest_fingerprint} --expected-split-fingerprint "
-                    f"{expected_split_fingerprint}"
+                "output_path": _provenance_path(output_path, project_root),
+                "command": _build_rerun_command(
+                    project_root,
+                    config_path,
+                    manifest_path,
+                    output_path,
+                    audit_revision,
+                    preprocessing_implementation_revision,
+                    expected_manifest_fingerprint,
+                    expected_split_fingerprint,
                 ),
             },
             "environment": {

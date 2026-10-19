@@ -11,7 +11,7 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Active branch: `codex/phase3-cnn-preprocessing`.
 - Latest committed implementation baseline: `fc5d9a3`, which implements the
   128 by 128 CNN preprocessing path.
-- Latest measured full suite: 1,601 passed on 2026-10-19. Repository-wide Ruff
+- Latest measured full suite: 1,609 passed on 2026-10-19. Repository-wide Ruff
   passed on the same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -65,6 +65,10 @@ tracked specifications; phase history and gates belong in the roadmap.
   overall, 0.1001 for Parasitized versus 0.0948 for Uninfected, and 0.0984 for
   infected-patient images versus 0.0908 for healthy-control images. These are
   descriptive differences and do not establish independence or causation.
+- The audit now rejects output paths that resolve or are filesystem-equivalent
+  to its configuration, manifest, source files, or any manifest-listed image
+  before loading configuration or opening the output. Its saved rerun command
+  is built from the actual resolved CLI paths rather than fixed defaults.
 
 ## Immediate next slice
 

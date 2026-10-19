@@ -6,7 +6,13 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from malaria_detection.cnn_geometry_audit import audit_cnn_geometry
+from malaria_detection import cnn_geometry_audit
+from malaria_detection.cnn_geometry_audit import (
+    _build_rerun_command,
+    _validate_output_path,
+    audit_cnn_geometry,
+    build_cnn_geometry_audit_report,
+)
 from malaria_detection.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
@@ -402,3 +408,180 @@ def test_audit_rejects_dimensions_that_disagree_with_decoded_image(
             _declared_split_fingerprint(rows),
             image_reader=lambda path: image_bytes_by_path[path.name],
         )
+
+
+@pytest.mark.parametrize(
+    "protected_input_name",
+    ["configuration", "manifest", "audit_driver", "preprocessing_source"],
+)
+def test_output_path_must_not_alias_static_audit_input(
+    tmp_path: Path,
+    protected_input_name: str,
+) -> None:
+    config_path = tmp_path / "custom-config.json"
+    config_path.write_text("{}\n", encoding="utf-8")
+    manifest_path = tmp_path / "custom-manifest.csv"
+    manifest_path.write_text("relative_path\n", encoding="utf-8")
+    driver_path = Path(cnn_geometry_audit.__file__).resolve()
+    preprocessing_path = driver_path.with_name("preprocessing.py")
+    protected_paths = {
+        "configuration": config_path,
+        "manifest": manifest_path,
+        "audit_driver": driver_path,
+        "preprocessing_source": preprocessing_path,
+    }
+    output_path = protected_paths[protected_input_name]
+    original_bytes = output_path.read_bytes()
+
+    with pytest.raises(ValueError, match="output path must be distinct"):
+        _validate_output_path(
+            tmp_path,
+            config_path,
+            manifest_path,
+            output_path,
+        )
+
+    assert output_path.read_bytes() == original_bytes
+
+
+def test_output_path_must_not_alias_manifest_image_through_normalized_path(
+    tmp_path: Path,
+) -> None:
+    config_path = tmp_path / "custom-config.json"
+    config_path.write_text("{}\n", encoding="utf-8")
+    image_path = tmp_path / "image.png"
+    image_path.write_bytes(_image_bytes(2, 2))
+    manifest_path = tmp_path / "custom-manifest.csv"
+    manifest_path.write_text("relative_path\nimage.png\n", encoding="utf-8")
+    aliased_output_path = tmp_path / "nested" / ".." / "image.png"
+
+    with pytest.raises(ValueError, match="manifest image path"):
+        _validate_output_path(
+            tmp_path,
+            config_path,
+            manifest_path,
+            aliased_output_path,
+        )
+
+    assert image_path.read_bytes() == _image_bytes(2, 2)
+
+
+def test_output_path_must_not_alias_manifest_image_through_filesystem_identity(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    config_path = tmp_path / "custom-config.json"
+    config_path.write_text("{}\n", encoding="utf-8")
+    image_path = tmp_path / "image.png"
+    image_path.write_bytes(_image_bytes(2, 2))
+    output_path = tmp_path / "report.json"
+    output_path.write_text("existing report\n", encoding="utf-8")
+    manifest_path = tmp_path / "custom-manifest.csv"
+    manifest_path.write_text("relative_path\nimage.png\n", encoding="utf-8")
+    original_filesystem_identity = cnn_geometry_audit._filesystem_identity
+
+    def filesystem_identity_with_alias(path: Path) -> tuple[int, int] | None:
+        if path.resolve() in {image_path.resolve(), output_path.resolve()}:
+            return 1, 2
+        return original_filesystem_identity(path)
+
+    monkeypatch.setattr(
+        cnn_geometry_audit,
+        "_filesystem_identity",
+        filesystem_identity_with_alias,
+    )
+
+    with pytest.raises(ValueError, match="manifest image path"):
+        _validate_output_path(
+            tmp_path,
+            config_path,
+            manifest_path,
+            output_path,
+        )
+
+    assert output_path.read_text(encoding="utf-8") == "existing report\n"
+
+
+def test_build_report_rejects_image_output_before_loading_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    config_path = tmp_path / "custom-config.json"
+    config_path.write_text("{}\n", encoding="utf-8")
+    image_path = tmp_path / "image.png"
+    image_path.write_bytes(_image_bytes(2, 2))
+    manifest_path = tmp_path / "custom-manifest.csv"
+    manifest_path.write_text("relative_path\nimage.png\n", encoding="utf-8")
+    monkeypatch.setattr(
+        cnn_geometry_audit,
+        "load_config",
+        lambda _path: pytest.fail("Configuration loaded before path validation"),
+    )
+
+    with pytest.raises(ValueError, match="manifest image path"):
+        build_cnn_geometry_audit_report(
+            tmp_path,
+            config_path,
+            manifest_path,
+            image_path,
+            "audit-revision",
+            "preprocessing-revision",
+            "manifest-fingerprint",
+            "split-fingerprint",
+        )
+
+
+def test_build_report_records_rerun_command_from_actual_paths(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    project_root = Path(cnn_geometry_audit.__file__).resolve().parents[2]
+    config_path = tmp_path / "custom config.json"
+    config_path.write_text("{}\n", encoding="utf-8")
+    manifest_path = tmp_path / "custom manifest.csv"
+    manifest_path.write_text("relative_path\n", encoding="utf-8")
+    output_path = tmp_path / "custom report.json"
+    monkeypatch.setattr(
+        cnn_geometry_audit,
+        "load_config",
+        lambda _path: {
+            "image_preprocessing": {
+                "shared": {},
+                "cnn": {},
+            }
+        },
+    )
+    monkeypatch.setattr(
+        cnn_geometry_audit,
+        "audit_cnn_geometry",
+        lambda *_args, **_kwargs: {},
+    )
+
+    report = build_cnn_geometry_audit_report(
+        project_root,
+        config_path,
+        manifest_path,
+        output_path,
+        "working tree's revision",
+        "preprocessing-revision",
+        "manifest-fingerprint",
+        "split-fingerprint",
+    )
+
+    command = report["provenance"]["command"]  # type: ignore[index]
+    assert command == _build_rerun_command(
+        project_root,
+        config_path,
+        manifest_path,
+        output_path,
+        "working tree's revision",
+        "preprocessing-revision",
+        "manifest-fingerprint",
+        "split-fingerprint",
+    )
+    assert f"--project-root '{project_root.resolve()}'" in command
+    assert f"--config '{config_path.resolve()}'" in command
+    assert f"--manifest '{manifest_path.resolve()}'" in command
+    assert f"--output '{output_path.resolve()}'" in command
+    assert "--source-revision 'working tree''s revision'" in command
+    assert "configs/pipeline.json" not in command

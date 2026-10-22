@@ -46,6 +46,10 @@ files. Update it after structural changes.
   128 by 128 CNN path returning a contiguous normalized CHW float32 array for
   either approved Torchvision weight identifier, plus NCHW batch stacking that
   delegates every image to that canonical one-image transform.
+- `src/malaria_detection/features.py`: deterministic locked HOG, global
+  uniform-LBP, and per-channel HSV extractors for canonical 64 by 64 classical
+  images, including shared foreground-mask delegation, empty-mask handling,
+  output-shape checks, and finite-value checks.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
@@ -60,6 +64,9 @@ files. Update it after structural changes.
 - `tests/test_preprocessing.py`: synthetic shared image-decoding, classical and
   CNN preprocessing, batch/single-image parity, canonical-transform delegation,
   weight-normalization, and foreground-mask contract tests.
+- `tests/test_features.py`: synthetic locked-parameter, dimensionality,
+  finiteness, repeatability, foreground-mask delegation, empty-mask, and
+  histogram-normalization tests for the three baseline feature extractors.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.

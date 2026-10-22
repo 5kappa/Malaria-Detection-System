@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 3 shared preprocessing foundations in progress; training-only CNN
-geometry audit complete
+Status: Phase 4 classical baseline representation in progress; locked HOG,
+global LBP, and global HSV extractors complete
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -124,7 +124,7 @@ training and inference code.
 
 Purpose: create the common input used for fair classical-model comparison.
 
-- [ ] Implement the locked HOG, global LBP, and global HSV extractors.
+- [x] Implement the locked HOG, global LBP, and global HSV extractors.
 - [ ] Enforce foreground-only normalized LBP/HSV histograms and fixed concatenation
    order.
 - [ ] Assert exactly 1,838 finite values per image.
@@ -310,5 +310,6 @@ measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
 
 ## Next phase
 
-Phase 2 is complete. Begin Phase 3 shared preprocessing foundations while
-keeping raw data immutable and the held-out test partition sealed.
+Phase 3 is complete. Continue Phase 4 by composing the locked HOG, global LBP,
+and global HSV blocks in fixed order and enforcing the 1,838-value finite
+representation contract.

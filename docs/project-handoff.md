@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-19
+Last updated: 2026-10-22
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -9,10 +9,11 @@ tracked specifications; phase history and gates belong in the roadmap.
 ## Current position
 
 - Active branch: `codex/phase3-cnn-preprocessing`.
-- Latest committed implementation baseline: `e35536d`, which hardens CNN
-  geometry-audit output handling.
-- Latest measured full suite: 1,613 passed on 2026-10-19. Repository-wide Ruff
-  passed on the same working tree.
+- Latest committed implementation baseline: `de820a6`, which adds CNN
+  preprocessing parity tests.
+- Latest measured full suite: 1,624 passed on 2026-10-22 on the uncommitted
+  Phase 4 extractor working tree. Repository-wide Ruff passed on the same
+  working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -63,6 +64,14 @@ tracked specifications; phase history and gates belong in the roadmap.
   exact batch-versus-single-image parity across the complete non-augmentation
   transform. A delegation test prevents the batch path from bypassing the
   canonical one-image transform.
+- Phase 4 now has independent deterministic extractors for the locked
+  1,764-value grayscale HOG block, foreground-only 26-bin uniform-LBP
+  histogram, and foreground-only 48-value per-channel HSV histograms. The
+  histogram extractors reuse the canonical exact-black foreground mask,
+  preserve empty masks as finite zero vectors, and L1-normalize non-empty LBP
+  and individual HSV channel histograms. Focused synthetic tests cover locked
+  HOG parameter routing, shape, finiteness, repeatability, foreground-mask
+  delegation, empty masks, and histogram normalization.
 - The training-only CNN geometry audit authenticated the complete frozen
   manifest and split before image access, then verified the SHA-256, dimensions,
   and class identity of all 19,305 opened training images. It opened zero
@@ -77,9 +86,8 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Begin Phase 4 with the locked classical HOG, foreground-only uniform-LBP, and
-foreground-only HSV feature extractors while preserving the fixed 1,838-value
-concatenation contract.
+Continue Phase 4 by concatenating the locked HOG, LBP, and HSV blocks in fixed
+order and enforcing the exact 1,838-value finite representation contract.
 
 ## Workstation setup
 

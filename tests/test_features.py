@@ -4,6 +4,7 @@ from PIL import Image
 
 from malaria_detection import features
 from malaria_detection.features import (
+    extract_classical_features,
     extract_hog_features,
     extract_hsv_histogram,
     extract_lbp_histogram,
@@ -41,6 +42,14 @@ HSV_CONFIG = {
     "normalization": "l1",
     "exclude_black_background": True,
     "output_values": 48,
+}
+FEATURES_CONFIG = {
+    "total_values": 1838,
+    "order": ["hog", "lbp_histogram", "hsv_histogram"],
+    "validate_finite_values": True,
+    "hog": HOG_CONFIG,
+    "lbp_histogram": LBP_CONFIG,
+    "hsv_histogram": HSV_CONFIG,
 }
 
 
@@ -219,4 +228,123 @@ def test_extractors_reject_noncanonical_images(
             Image.new("RGB", (32, 64)),
             CLASSICAL_CONFIG,
             feature_config,
+        )
+
+
+def test_extract_classical_features_delegates_in_locked_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    classical_image = Image.new("RGB", (64, 64), color=(20, 40, 80))
+    calls: list[tuple[str, Image.Image, object, object]] = []
+
+    def feature_block(name: str, length: int, value: float) -> object:
+        def fake_extractor(
+            received_image: Image.Image,
+            received_classical_config: object,
+            received_feature_config: object,
+        ) -> np.ndarray:
+            calls.append(
+                (
+                    name,
+                    received_image,
+                    received_classical_config,
+                    received_feature_config,
+                )
+            )
+            return np.full(length, value, dtype=np.float64)
+
+        return fake_extractor
+
+    monkeypatch.setattr(
+        features,
+        "extract_hog_features",
+        feature_block("hog", 1764, 1.0),
+    )
+    monkeypatch.setattr(
+        features,
+        "extract_lbp_histogram",
+        feature_block("lbp_histogram", 26, 2.0),
+    )
+    monkeypatch.setattr(
+        features,
+        "extract_hsv_histogram",
+        feature_block("hsv_histogram", 48, 3.0),
+    )
+
+    feature_vector = extract_classical_features(
+        classical_image,
+        CLASSICAL_CONFIG,
+        FEATURES_CONFIG,
+    )
+
+    assert [call[0] for call in calls] == ["hog", "lbp_histogram", "hsv_histogram"]
+    assert calls[0][1:] == (classical_image, CLASSICAL_CONFIG, HOG_CONFIG)
+    assert calls[1][1:] == (classical_image, CLASSICAL_CONFIG, LBP_CONFIG)
+    assert calls[2][1:] == (classical_image, CLASSICAL_CONFIG, HSV_CONFIG)
+    assert feature_vector.shape == (1838,)
+    assert feature_vector.flags.c_contiguous
+    assert np.all(feature_vector[0:1764] == 1.0)
+    assert np.all(feature_vector[1764:1790] == 2.0)
+    assert np.all(feature_vector[1790:1838] == 3.0)
+
+
+def test_extract_classical_features_preserves_normalized_histogram_boundaries() -> None:
+    classical_image = Image.new("RGB", (64, 64), color=(0, 0, 0))
+    classical_image.putpixel((32, 32), (255, 0, 0))
+
+    feature_vector = extract_classical_features(
+        classical_image,
+        CLASSICAL_CONFIG,
+        FEATURES_CONFIG,
+    )
+
+    lbp_histogram = feature_vector[1764:1790]
+    hue, saturation, value = np.split(feature_vector[1790:1838], 3)
+    assert lbp_histogram.sum() == pytest.approx(1.0)
+    assert np.count_nonzero(lbp_histogram) == 1
+    assert hue.sum() == pytest.approx(1.0)
+    assert saturation.sum() == pytest.approx(1.0)
+    assert value.sum() == pytest.approx(1.0)
+    assert hue[0] == pytest.approx(1.0)
+    assert saturation[0] == pytest.approx(0.0)
+    assert saturation[-1] == pytest.approx(1.0)
+    assert value[0] == pytest.approx(0.0)
+    assert value[-1] == pytest.approx(1.0)
+
+
+def test_extract_classical_features_keeps_empty_histograms_finite_and_zero() -> None:
+    feature_vector = extract_classical_features(
+        Image.new("RGB", (64, 64), color=(0, 0, 0)),
+        CLASSICAL_CONFIG,
+        FEATURES_CONFIG,
+    )
+
+    assert feature_vector.shape == (1838,)
+    assert np.isfinite(feature_vector).all()
+    assert np.count_nonzero(feature_vector[1764:1838]) == 0
+
+
+def test_extract_classical_features_enforces_total_length_and_finiteness(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    classical_image = Image.new("RGB", (64, 64), color=(20, 40, 80))
+    wrong_length_config = {**FEATURES_CONFIG, "total_values": 1837}
+
+    with pytest.raises(ValueError, match="must produce 1837 values"):
+        extract_classical_features(
+            classical_image,
+            CLASSICAL_CONFIG,
+            wrong_length_config,
+        )
+
+    monkeypatch.setattr(
+        features,
+        "extract_hsv_histogram",
+        lambda *_args: np.full(48, np.nan),
+    )
+    with pytest.raises(ValueError, match="produced non-finite values"):
+        extract_classical_features(
+            classical_image,
+            CLASSICAL_CONFIG,
+            FEATURES_CONFIG,
         )

@@ -11,6 +11,8 @@ from skimage.feature import local_binary_pattern
 
 from malaria_detection.preprocessing import create_foreground_mask
 
+CLASSICAL_FEATURE_ORDER = ("hog", "lbp_histogram", "hsv_histogram")
+
 
 def _canonical_rgb_pixels(
     classical_image: Image.Image,
@@ -161,4 +163,42 @@ def extract_hsv_histogram(
         "HSV histogram",
         histogram,
         cast(int, hsv_config["output_values"]),
+    )
+
+
+def extract_classical_features(
+    classical_image: Image.Image,
+    classical_config: Mapping[str, object],
+    features_config: Mapping[str, object],
+) -> np.ndarray:
+    """Compose the locked HOG, LBP, and HSV blocks into one feature vector."""
+    configured_order = tuple(cast(list[str], features_config["order"]))
+    if configured_order != CLASSICAL_FEATURE_ORDER:
+        raise ValueError("Classical feature order must be HOG, LBP, then HSV")
+    if features_config["validate_finite_values"] is not True:
+        raise ValueError("Classical feature vector must validate finite values")
+
+    feature_vector = np.concatenate(
+        (
+            extract_hog_features(
+                classical_image,
+                classical_config,
+                cast(Mapping[str, object], features_config["hog"]),
+            ),
+            extract_lbp_histogram(
+                classical_image,
+                classical_config,
+                cast(Mapping[str, object], features_config["lbp_histogram"]),
+            ),
+            extract_hsv_histogram(
+                classical_image,
+                classical_config,
+                cast(Mapping[str, object], features_config["hsv_histogram"]),
+            ),
+        )
+    )
+    return _validate_feature_block(
+        "Classical feature vector",
+        feature_vector,
+        cast(int, features_config["total_values"]),
     )

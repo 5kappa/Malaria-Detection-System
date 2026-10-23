@@ -49,7 +49,8 @@ files. Update it after structural changes.
 - `src/malaria_detection/features.py`: deterministic locked HOG, global
   uniform-LBP, and per-channel HSV extractors for canonical 64 by 64 classical
   images, including shared foreground-mask delegation, empty-mask handling,
-  output-shape checks, and finite-value checks.
+  output-shape checks, and finite-value checks; plus their fixed-order
+  contiguous 1,838-value composition boundary.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
@@ -66,7 +67,8 @@ files. Update it after structural changes.
   weight-normalization, and foreground-mask contract tests.
 - `tests/test_features.py`: synthetic locked-parameter, dimensionality,
   finiteness, repeatability, foreground-mask delegation, empty-mask, and
-  histogram-normalization tests for the three baseline feature extractors.
+  histogram-normalization tests for the three baseline feature extractors and
+  their composed-vector order, boundaries, and validation contract.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.

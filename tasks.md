@@ -63,8 +63,8 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 - [x] Implement grayscale HOG with centralized parameters.
 - [x] Implement foreground-only uniform LBP as one 26-bin L1-normalized histogram.
 - [x] Implement foreground-only per-channel HSV histograms as 48 L1-normalized values.
-- [ ] Concatenate HOG (1,764), LBP (26), then HSV (48) in a fixed documented order.
-- [ ] Validate finite values and the locked 1,838-value feature-vector length.
+- [x] Concatenate HOG (1,764), LBP (26), then HSV (48) in a fixed documented order.
+- [x] Validate finite values and the locked 1,838-value feature-vector length.
 - [ ] Generate a feature-configuration fingerprint.
 - [ ] Implement batch extraction with progress reporting.
 - [ ] Cache features and labels under `data/processed/` with manifest IDs.

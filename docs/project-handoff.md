@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-22
+Last updated: 2026-10-23
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -9,11 +9,11 @@ tracked specifications; phase history and gates belong in the roadmap.
 ## Current position
 
 - Active branch: `codex/phase3-cnn-preprocessing`.
-- Latest committed implementation baseline: `de820a6`, which adds CNN
-  preprocessing parity tests.
-- Latest measured full suite: 1,624 passed on 2026-10-22 on the uncommitted
-  Phase 4 extractor working tree. Repository-wide Ruff passed on the same
-  working tree.
+- Latest committed implementation baseline: `42105fe`, which adds the locked
+  classical feature extractors.
+- Latest measured full suite: 1,628 passed on 2026-10-23 on the uncommitted
+  Phase 4 feature-composition working tree. Repository-wide Ruff passed on the
+  same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -72,6 +72,12 @@ tracked specifications; phase history and gates belong in the roadmap.
   and individual HSV channel histograms. Focused synthetic tests cover locked
   HOG parameter routing, shape, finiteness, repeatability, foreground-mask
   delegation, empty masks, and histogram normalization.
+- The classical composition boundary delegates to those three extractors in
+  fixed HOG, LBP, then HSV order; preserves exact slices `0:1764`,
+  `1764:1790`, and `1790:1838`; and returns one contiguous, finite 1,838-value
+  vector. Synthetic tests lock delegation, order, boundaries, foreground-only
+  normalization, empty-mask behavior, configured length, and defense-in-depth
+  finite-value validation.
 - The training-only CNN geometry audit authenticated the complete frozen
   manifest and split before image access, then verified the SHA-256, dimensions,
   and class identity of all 19,305 opened training images. It opened zero
@@ -86,8 +92,8 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Continue Phase 4 by concatenating the locked HOG, LBP, and HSV blocks in fixed
-order and enforcing the exact 1,838-value finite representation contract.
+Continue Phase 4 by creating feature and source fingerprints and a cache keyed
+to the immutable manifest.
 
 ## Workstation setup
 

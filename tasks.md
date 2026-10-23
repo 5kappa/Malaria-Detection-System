@@ -65,12 +65,12 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 - [x] Implement foreground-only per-channel HSV histograms as 48 L1-normalized values.
 - [x] Concatenate HOG (1,764), LBP (26), then HSV (48) in a fixed documented order.
 - [x] Validate finite values and the locked 1,838-value feature-vector length.
-- [ ] Generate a feature-configuration fingerprint.
+- [x] Generate a feature-configuration fingerprint.
 - [ ] Implement batch extraction with progress reporting.
-- [ ] Cache features and labels under `data/processed/` with manifest IDs.
-- [ ] Save cache metadata containing source and feature fingerprints.
-- [ ] Reject or rebuild stale/incompatible caches.
-- [ ] Add feature tests for shape, normalization, repeatability, and invalid images.
+- [x] Cache features and labels under `data/processed/` with manifest IDs.
+- [x] Save cache metadata containing source and feature fingerprints.
+- [x] Reject or rebuild stale/incompatible caches.
+- [x] Add feature tests for shape, normalization, repeatability, and invalid images.
 
 ## Phase 5 — Model registry and pipelines
 

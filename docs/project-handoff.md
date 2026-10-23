@@ -9,10 +9,10 @@ tracked specifications; phase history and gates belong in the roadmap.
 ## Current position
 
 - Active branch: `codex/phase3-cnn-preprocessing`.
-- Latest committed implementation baseline: `42105fe`, which adds the locked
-  classical feature extractors.
-- Latest measured full suite: 1,628 passed on 2026-10-23 on the uncommitted
-  Phase 4 feature-composition working tree. Repository-wide Ruff passed on the
+- Latest committed implementation baseline: `ba5790a`, which composes the
+  locked classical feature vector.
+- Latest measured full suite: 1,638 passed on 2026-10-23 on the uncommitted
+  Phase 4 fingerprint/cache working tree. Repository-wide Ruff passed on the
   same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -78,6 +78,17 @@ tracked specifications; phase history and gates belong in the roadmap.
   vector. Synthetic tests lock delegation, order, boundaries, foreground-only
   normalization, empty-mask behavior, configured length, and defense-in-depth
   finite-value validation.
+- Phase 4 now fingerprints every preprocessing and extraction setting that
+  affects the classical vector, reuses the order-independent immutable
+  manifest fingerprint as the source identity, and combines both into a
+  deterministic cache key. Cache writes store the finite feature matrix,
+  binary labels, and one unique repository-relative manifest ID per row in an
+  NPZ file with a versioned JSON metadata sidecar. Cache loading fails closed
+  on missing pairs, incompatible schemas or dimensions, stale feature/source
+  fingerprints, altered composite keys, malformed arrays, non-finite values,
+  or row-identity misalignment. Synthetic tests cover deterministic identity,
+  round trips, stale-cache rejection, metadata tampering, and row contracts
+  without accessing the dataset.
 - The training-only CNN geometry audit authenticated the complete frozen
   manifest and split before image access, then verified the SHA-256, dimensions,
   and class identity of all 19,305 opened training images. It opened zero
@@ -92,8 +103,9 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Continue Phase 4 by creating feature and source fingerprints and a cache keyed
-to the immutable manifest.
+Continue Phase 4 by implementing batch extraction with progress reporting over
+the immutable manifest, using the cache writer without opening validation or
+sealed-test images for fitting decisions.
 
 ## Workstation setup
 

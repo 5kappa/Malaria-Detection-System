@@ -180,8 +180,10 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
   and combine both identities into one deterministic cache key.
 - Store the feature matrix, binary labels, and stable manifest record IDs in
   NPZ format with a versioned JSON metadata sidecar.
-- Reject incomplete, stale, malformed, non-finite, or shape-incompatible
-  caches before training can consume them.
+- Bind the ordered NPZ contents to the sidecar with a content fingerprint and
+  require IDs and labels to match the expected manifest row-for-row.
+- Reject incomplete, stale, malformed, non-finite, reordered, or
+  shape-incompatible caches before training can consume them.
 
 Locked baseline feature settings:
 

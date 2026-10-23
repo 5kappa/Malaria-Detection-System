@@ -54,7 +54,8 @@ files. Update it after structural changes.
 - `src/malaria_detection/feature_cache.py`: deterministic preprocessing/feature
   and immutable-manifest source fingerprints; their composite cache key; and
   fail-closed NPZ/JSON cache writing and loading with stable manifest record
-  IDs, labels, schema versions, dimensions, and finite-value validation.
+  IDs, exact expected-manifest row binding, a content fingerprint, labels,
+  schema versions, dimensions, and finite-value validation.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
@@ -75,7 +76,8 @@ files. Update it after structural changes.
   their composed-vector order, boundaries, and validation contract.
 - `tests/test_feature_cache.py`: synthetic feature/source fingerprint,
   composite-key, cache round-trip, stable row-identity, stale-cache, tampered
-  metadata, and invalid-row-contract tests.
+  metadata/archive, reordered-manifest, canonical-path, and invalid-row-contract
+  tests.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.
@@ -96,8 +98,8 @@ files. Update it after structural changes.
 - `data/processed/features.npz`: ignored generated feature matrix, binary
   labels, and stable manifest record IDs.
 - `data/processed/feature_metadata.json`: ignored generated schema,
-  feature/source fingerprint, composite cache-key, dimension, and creation-time
-  metadata.
+  feature/source/content fingerprints, composite cache-key, dimension, and
+  creation-time metadata.
 - `models/`: trusted locally generated model artifacts and metadata.
 - `reports/environment.json`: tracked reference environment report.
 - `reports/environment.*.json`: ignored workstation-specific reports.

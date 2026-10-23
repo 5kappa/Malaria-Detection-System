@@ -65,6 +65,16 @@ def manifest_rows() -> list[dict[str, object]]:
     ]
 
 
+def one_manifest_row(relative_path: str = "data/raw/cell.png") -> dict[str, object]:
+    return {
+        "relative_path": relative_path,
+        "label": 1,
+        "canonical_patient_id": "patient-one",
+        "sha256": "c" * 64,
+        "leakage_group_id": "group-one",
+    }
+
+
 def test_feature_configuration_fingerprint_is_stable_and_value_sensitive() -> None:
     first = fingerprint_feature_configuration(
         SHARED_CONFIG,
@@ -120,20 +130,16 @@ def test_feature_cache_round_trip_preserves_manifest_row_mapping(tmp_path) -> No
     cache_path = tmp_path / "features.npz"
     metadata_path = tmp_path / "feature_metadata.json"
     feature_matrix = np.arange(6, dtype=np.float64).reshape(2, 3)
+    rows = manifest_rows()
     labels = np.asarray([1, 0], dtype=np.int64)
-    manifest_ids = (
-        "data/raw/cell_images/Parasitized/cell_b.png",
-        "data/raw/cell_images/Uninfected/cell_a.png",
-    )
+    manifest_ids = tuple(str(row["relative_path"]) for row in rows)
 
     metadata = write_feature_cache(
         cache_path,
         metadata_path,
         feature_matrix,
-        labels,
-        manifest_ids,
+        rows,
         feature_fingerprint="1" * 64,
-        source_fingerprint="2" * 64,
         expected_feature_count=3,
         created_at_utc="2026-10-23T00:00:00+00:00",
     )
@@ -141,7 +147,7 @@ def test_feature_cache_round_trip_preserves_manifest_row_mapping(tmp_path) -> No
         cache_path,
         metadata_path,
         expected_feature_fingerprint="1" * 64,
-        expected_source_fingerprint="2" * 64,
+        expected_manifest_rows=rows,
         expected_feature_count=3,
     )
 
@@ -155,54 +161,59 @@ def test_feature_cache_round_trip_preserves_manifest_row_mapping(tmp_path) -> No
 
 
 @pytest.mark.parametrize(
-    ("feature_fingerprint", "source_fingerprint", "message"),
+    ("feature_fingerprint", "change_source", "message"),
     [
-        ("3" * 64, "2" * 64, "feature fingerprint"),
-        ("1" * 64, "4" * 64, "source fingerprint"),
+        ("3" * 64, False, "feature fingerprint"),
+        ("1" * 64, True, "source fingerprint"),
     ],
 )
 def test_feature_cache_rejects_stale_fingerprints(
     tmp_path,
     feature_fingerprint: str,
-    source_fingerprint: str,
+    change_source: bool,
     message: str,
 ) -> None:
     cache_path = tmp_path / "features.npz"
     metadata_path = tmp_path / "feature_metadata.json"
+    rows = manifest_rows()
     write_feature_cache(
         cache_path,
         metadata_path,
         np.ones((2, 3)),
-        np.asarray([0, 1]),
-        ("first.png", "second.png"),
+        rows,
         feature_fingerprint="1" * 64,
-        source_fingerprint="2" * 64,
         expected_feature_count=3,
     )
+    expected_rows = [dict(row) for row in rows]
+    if change_source:
+        expected_rows[0]["sha256"] = "d" * 64
 
     with pytest.raises(ValueError, match=message):
         load_feature_cache(
             cache_path,
             metadata_path,
             expected_feature_fingerprint=feature_fingerprint,
-            expected_source_fingerprint=source_fingerprint,
+            expected_manifest_rows=expected_rows,
             expected_feature_count=3,
         )
 
 
 @pytest.mark.parametrize(
-    ("feature_matrix", "labels", "manifest_ids", "message"),
+    ("feature_matrix", "rows", "message"),
     [
-        (np.full((2, 3), np.nan), np.asarray([0, 1]), ("a", "b"), "non-finite"),
-        (np.ones((2, 3)), np.asarray([0]), ("a", "b"), "labels"),
-        (np.ones((2, 3)), np.asarray([0, 1]), ("a", "a"), "unique"),
+        (np.full((2, 3), np.nan), manifest_rows(), "non-finite"),
+        (np.ones((2, 3)), [one_manifest_row()], "labels"),
+        (
+            np.ones((2, 3)),
+            [one_manifest_row(), one_manifest_row()],
+            "unique",
+        ),
     ],
 )
 def test_feature_cache_rejects_invalid_row_contracts(
     tmp_path,
     feature_matrix: np.ndarray,
-    labels: np.ndarray,
-    manifest_ids: tuple[str, ...],
+    rows: list[dict[str, object]],
     message: str,
 ) -> None:
     with pytest.raises(ValueError, match=message):
@@ -210,10 +221,33 @@ def test_feature_cache_rejects_invalid_row_contracts(
             tmp_path / "features.npz",
             tmp_path / "feature_metadata.json",
             feature_matrix,
-            labels,
-            manifest_ids,
+            rows,
             feature_fingerprint="1" * 64,
-            source_fingerprint="2" * 64,
+            expected_feature_count=3,
+        )
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    [
+        "/tmp/cell.png",
+        "../cell.png",
+        "data/raw/../cell.png",
+        r"data\raw\cell.png",
+        "./data/raw/cell.png",
+    ],
+)
+def test_feature_cache_rejects_noncanonical_manifest_ids(
+    tmp_path,
+    relative_path: str,
+) -> None:
+    with pytest.raises(ValueError, match="canonical repository-relative"):
+        write_feature_cache(
+            tmp_path / "features.npz",
+            tmp_path / "feature_metadata.json",
+            np.ones((1, 3)),
+            [one_manifest_row(relative_path)],
+            feature_fingerprint="1" * 64,
             expected_feature_count=3,
         )
 
@@ -225,10 +259,8 @@ def test_feature_cache_rejects_tampered_metadata_key(tmp_path) -> None:
         cache_path,
         metadata_path,
         np.ones((1, 3)),
-        np.asarray([1]),
-        ("only.png",),
+        [one_manifest_row()],
         feature_fingerprint="1" * 64,
-        source_fingerprint="2" * 64,
         expected_feature_count=3,
     )
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
@@ -240,6 +272,73 @@ def test_feature_cache_rejects_tampered_metadata_key(tmp_path) -> None:
             cache_path,
             metadata_path,
             expected_feature_fingerprint="1" * 64,
-            expected_source_fingerprint="2" * 64,
+            expected_manifest_rows=[one_manifest_row()],
+            expected_feature_count=3,
+        )
+
+
+def test_feature_cache_rejects_manifest_rows_in_a_different_order(tmp_path) -> None:
+    cache_path = tmp_path / "features.npz"
+    metadata_path = tmp_path / "feature_metadata.json"
+    rows = manifest_rows()
+    write_feature_cache(
+        cache_path,
+        metadata_path,
+        np.arange(6, dtype=np.float64).reshape(2, 3),
+        rows,
+        feature_fingerprint="1" * 64,
+        expected_feature_count=3,
+    )
+
+    with pytest.raises(ValueError, match="IDs do not match the expected order"):
+        load_feature_cache(
+            cache_path,
+            metadata_path,
+            expected_feature_fingerprint="1" * 64,
+            expected_manifest_rows=list(reversed(rows)),
+            expected_feature_count=3,
+        )
+
+
+@pytest.mark.parametrize(
+    ("tampered_array", "replacement", "message"),
+    [
+        ("features", np.arange(6, dtype=np.float64).reshape(2, 3)[::-1], "contents"),
+        ("labels", np.asarray([0, 1]), "labels"),
+        (
+            "manifest_ids",
+            np.asarray(["data/raw/foreign-a.png", "data/raw/foreign-b.png"]),
+            "IDs",
+        ),
+    ],
+)
+def test_feature_cache_rejects_tampered_npz_row_mapping(
+    tmp_path,
+    tampered_array: str,
+    replacement: np.ndarray,
+    message: str,
+) -> None:
+    cache_path = tmp_path / "features.npz"
+    metadata_path = tmp_path / "feature_metadata.json"
+    rows = manifest_rows()
+    write_feature_cache(
+        cache_path,
+        metadata_path,
+        np.arange(6, dtype=np.float64).reshape(2, 3),
+        rows,
+        feature_fingerprint="1" * 64,
+        expected_feature_count=3,
+    )
+    with np.load(cache_path, allow_pickle=False) as cache_file:
+        arrays = {name: cache_file[name] for name in cache_file.files}
+    arrays[tampered_array] = replacement
+    np.savez_compressed(cache_path, **arrays)
+
+    with pytest.raises(ValueError, match=message):
+        load_feature_cache(
+            cache_path,
+            metadata_path,
+            expected_feature_fingerprint="1" * 64,
+            expected_manifest_rows=rows,
             expected_feature_count=3,
         )

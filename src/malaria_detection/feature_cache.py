@@ -9,7 +9,7 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import numpy as np
@@ -37,6 +37,7 @@ FEATURE_CACHE_METADATA_KEYS = frozenset(
         "feature_fingerprint",
         "source_fingerprint",
         "cache_key",
+        "content_fingerprint",
         "record_count",
         "feature_count",
         "created_at_utc",
@@ -134,6 +135,74 @@ def build_feature_cache_key(
     )
 
 
+def _validate_manifest_id(value: object) -> str:
+    if not isinstance(value, str) or not value:
+        raise ValueError("Manifest IDs must be non-empty strings")
+
+    posix_path = PurePosixPath(value)
+    windows_path = PureWindowsPath(value)
+    is_canonical = (
+        value == posix_path.as_posix()
+        and "\\" not in value
+        and ".." not in posix_path.parts
+    )
+    if posix_path.is_absolute() or windows_path.anchor or not is_canonical:
+        raise ValueError(
+            "Manifest IDs must be canonical repository-relative POSIX paths"
+        )
+    return value
+
+
+def _manifest_row_mapping(
+    manifest_rows: Sequence[Mapping[str, Any]],
+) -> tuple[tuple[str, ...], np.ndarray]:
+    manifest_ids: list[str] = []
+    labels: list[int] = []
+    for row in manifest_rows:
+        missing_fields = {"relative_path", "label"} - set(row)
+        if missing_fields:
+            raise ValueError(
+                "Manifest row is missing cache fields: "
+                f"{sorted(missing_fields)}"
+            )
+        manifest_ids.append(_validate_manifest_id(row["relative_path"]))
+        label = row["label"]
+        if isinstance(label, bool):
+            raise TypeError("Manifest labels must be integers 0 or 1")
+        if isinstance(label, int):
+            if label not in {0, 1}:
+                raise ValueError("Manifest labels must be 0 or 1")
+            labels.append(label)
+        elif isinstance(label, str):
+            if label not in {"0", "1"}:
+                raise ValueError("Manifest labels must be 0 or 1")
+            labels.append(int(label))
+        else:
+            raise TypeError("Manifest labels must be integers 0 or 1")
+
+    if len(set(manifest_ids)) != len(manifest_ids):
+        raise ValueError("Manifest IDs must be unique")
+    return tuple(manifest_ids), np.asarray(labels, dtype=np.int64)
+
+
+def _fingerprint_cache_contents(
+    features: np.ndarray,
+    labels: np.ndarray,
+    manifest_ids: Sequence[str],
+) -> str:
+    """Bind normalized array contents and their ordered row identities."""
+    canonical_features = np.asarray(features, dtype="<f8", order="C")
+    canonical_labels = np.asarray(labels, dtype="<i8", order="C")
+    digest = hashlib.sha256()
+    digest.update(b"feature-cache-content-v1\0")
+    digest.update(_canonical_json(canonical_features.shape).encode("utf-8"))
+    digest.update(canonical_features.tobytes(order="C"))
+    digest.update(_canonical_json(canonical_labels.shape).encode("utf-8"))
+    digest.update(canonical_labels.tobytes(order="C"))
+    digest.update(_canonical_json(list(manifest_ids)).encode("utf-8"))
+    return digest.hexdigest()
+
+
 def _validate_cache_arrays(
     feature_matrix: object,
     labels: object,
@@ -168,8 +237,8 @@ def _validate_cache_arrays(
 
     if len(manifest_ids) != features.shape[0]:
         raise ValueError("Manifest IDs must align one-to-one with feature rows")
-    if any(not isinstance(record_id, str) or not record_id for record_id in manifest_ids):
-        raise ValueError("Manifest IDs must be non-empty strings")
+    for record_id in manifest_ids:
+        _validate_manifest_id(record_id)
     if len(set(manifest_ids)) != len(manifest_ids):
         raise ValueError("Manifest IDs must be unique")
 
@@ -198,11 +267,9 @@ def write_feature_cache(
     cache_path: Path,
     metadata_path: Path,
     feature_matrix: object,
-    labels: object,
-    manifest_ids: Sequence[str],
+    manifest_rows: Sequence[Mapping[str, Any]],
     *,
     feature_fingerprint: str,
-    source_fingerprint: str,
     expected_feature_count: int,
     feature_schema_version: int = SUPPORTED_FEATURE_SCHEMA_VERSION,
     compressed: bool = True,
@@ -219,13 +286,11 @@ def write_feature_cache(
         feature_fingerprint,
         "Feature fingerprint",
     )
-    source_fingerprint = _validate_sha256(
-        source_fingerprint,
-        "Source fingerprint",
-    )
+    manifest_ids, manifest_labels = _manifest_row_mapping(manifest_rows)
+    source_fingerprint = fingerprint_feature_source(manifest_rows)
     features, label_array, manifest_id_array = _validate_cache_arrays(
         feature_matrix,
-        labels,
+        manifest_labels,
         manifest_ids,
         expected_feature_count,
     )
@@ -242,6 +307,11 @@ def write_feature_cache(
         "cache_key": build_feature_cache_key(
             feature_fingerprint,
             source_fingerprint,
+        ),
+        "content_fingerprint": _fingerprint_cache_contents(
+            features,
+            label_array,
+            manifest_ids,
         ),
         "record_count": int(features.shape[0]),
         "feature_count": int(features.shape[1]),
@@ -296,7 +366,7 @@ def load_feature_cache(
     metadata_path: Path,
     *,
     expected_feature_fingerprint: str,
-    expected_source_fingerprint: str,
+    expected_manifest_rows: Sequence[Mapping[str, Any]],
     expected_feature_count: int,
     expected_feature_schema_version: int = SUPPORTED_FEATURE_SCHEMA_VERSION,
 ) -> FeatureCache:
@@ -311,9 +381,11 @@ def load_feature_cache(
         expected_feature_fingerprint,
         "Expected feature fingerprint",
     )
-    expected_source_fingerprint = _validate_sha256(
-        expected_source_fingerprint,
-        "Expected source fingerprint",
+    expected_manifest_ids, expected_labels = _manifest_row_mapping(
+        expected_manifest_rows
+    )
+    expected_source_fingerprint = fingerprint_feature_source(
+        expected_manifest_rows
     )
     metadata_object = json.loads(metadata_path.read_text(encoding="utf-8"))
     if not isinstance(metadata_object, dict):
@@ -361,6 +433,10 @@ def load_feature_cache(
         raise ValueError("Feature-cache key does not match its fingerprints")
     if metadata["feature_count"] != expected_feature_count:
         raise ValueError("Feature cache has an incompatible feature count")
+    stored_content_fingerprint = _validate_sha256(
+        metadata["content_fingerprint"],
+        "Stored content fingerprint",
+    )
 
     with np.load(cache_path, allow_pickle=False) as cache_file:
         if set(cache_file.files) != FEATURE_CACHE_ARRAY_KEYS:
@@ -380,6 +456,20 @@ def load_feature_cache(
     )
     if metadata["record_count"] != features.shape[0]:
         raise ValueError("Feature-cache record count does not match its metadata")
+    if manifest_ids != expected_manifest_ids:
+        raise ValueError("Feature-cache manifest IDs do not match the expected order")
+    if not np.array_equal(labels, expected_labels):
+        raise ValueError("Feature-cache labels do not match the expected manifest")
+    actual_content_fingerprint = _fingerprint_cache_contents(
+        features,
+        labels,
+        manifest_ids,
+    )
+    if not hmac.compare_digest(
+        stored_content_fingerprint,
+        actual_content_fingerprint,
+    ):
+        raise ValueError("Feature-cache contents do not match their metadata")
 
     return FeatureCache(
         features=features,

@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 4 classical baseline representation in progress; locked HOG,
-global LBP, and global HSV composition complete
+Status: Phase 4 classical baseline representation in progress; locked feature
+composition and fingerprint-keyed cache contracts complete
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -128,9 +128,9 @@ Purpose: create the common input used for fair classical-model comparison.
 - [x] Enforce foreground-only normalized LBP/HSV histograms and fixed concatenation
    order.
 - [x] Assert exactly 1,838 finite values per image.
-- [ ] Create feature and source fingerprints and a cache keyed to the immutable
+- [x] Create feature and source fingerprints and a cache keyed to the immutable
    manifest.
-- [ ] Test normalization, dimensionality, repeatability, empty-mask handling, and
+- [x] Test normalization, dimensionality, repeatability, empty-mask handling, and
    cache invalidation.
 
 Gate: the complete dataset can be converted reproducibly into the baseline
@@ -310,5 +310,5 @@ measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
 
 ## Next phase
 
-Phase 3 is complete. Continue Phase 4 with feature/source fingerprints and a
-cache keyed to the immutable manifest.
+Phase 3 is complete. Continue Phase 4 with batch extraction and progress
+reporting over the immutable manifest.

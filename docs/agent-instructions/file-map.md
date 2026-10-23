@@ -51,6 +51,11 @@ files. Update it after structural changes.
   images, including shared foreground-mask delegation, empty-mask handling,
   output-shape checks, and finite-value checks; plus their fixed-order
   contiguous 1,838-value composition boundary.
+- `src/malaria_detection/feature_cache.py`: deterministic preprocessing/feature
+  and immutable-manifest source fingerprints; their composite cache key; and
+  fail-closed NPZ/JSON cache writing and loading with stable manifest record
+  IDs, exact expected-manifest row binding, a content fingerprint, labels,
+  schema versions, dimensions, and finite-value validation.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
@@ -69,6 +74,10 @@ files. Update it after structural changes.
   finiteness, repeatability, foreground-mask delegation, empty-mask, and
   histogram-normalization tests for the three baseline feature extractors and
   their composed-vector order, boundaries, and validation contract.
+- `tests/test_feature_cache.py`: synthetic feature/source fingerprint,
+  composite-key, cache round-trip, stable row-identity, stale-cache, tampered
+  metadata/archive, reordered-manifest, canonical-path, and invalid-row-contract
+  tests.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.
@@ -86,7 +95,11 @@ files. Update it after structural changes.
   identities and fixed partition assignments.
 - `data/interim/dataset_manifest.json`: ignored generated audit summary,
   official-mapping fingerprints, and manifest/split fingerprints.
-- `data/processed/`: generated feature cache and metadata.
+- `data/processed/features.npz`: ignored generated feature matrix, binary
+  labels, and stable manifest record IDs.
+- `data/processed/feature_metadata.json`: ignored generated schema,
+  feature/source/content fingerprints, composite cache-key, dimension, and
+  creation-time metadata.
 - `models/`: trusted locally generated model artifacts and metadata.
 - `reports/environment.json`: tracked reference environment report.
 - `reports/environment.*.json`: ignored workstation-specific reports.

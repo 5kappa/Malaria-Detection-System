@@ -98,6 +98,7 @@ Malaria Detection System/
 |       |-- data.py
 |       |-- manifest.py
 |       |-- features.py
+|       |-- feature_cache.py
 |       |-- registry.py
 |       |-- train.py
 |       |-- evaluate.py
@@ -109,6 +110,7 @@ Malaria Detection System/
 |   |-- test_data.py
 |   |-- test_manifest.py
 |   |-- test_features.py
+|   |-- test_feature_cache.py
 |   |-- test_registry.py
 |   |-- test_artifacts.py
 |   `-- test_inference.py
@@ -169,7 +171,19 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 - Convert uniform LBP codes into a normalized histogram rather than retaining one value per pixel.
 - Extract normalized HSV histograms to capture staining/color distribution.
 - Concatenate HOG, LBP, then HSV in a fixed order and validate the 1,838-value vector length.
-- Calculate a fingerprint from every parameter that affects the vector.
+
+### `feature_cache.py`
+
+- Calculate a feature fingerprint from every preprocessing and extraction
+  parameter that affects the vector.
+- Reuse the immutable manifest fingerprint as the feature-source fingerprint
+  and combine both identities into one deterministic cache key.
+- Store the feature matrix, binary labels, and stable manifest record IDs in
+  NPZ format with a versioned JSON metadata sidecar.
+- Bind the ordered NPZ contents to the sidecar with a content fingerprint and
+  require IDs and labels to match the expected manifest row-for-row.
+- Reject incomplete, stale, malformed, non-finite, reordered, or
+  shape-incompatible caches before training can consume them.
 
 Locked baseline feature settings:
 

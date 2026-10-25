@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 4 classical baseline representation in progress; locked feature
-composition and fingerprint-keyed cache contracts complete
+Status: Phase 4 classical baseline representation in progress; batch extraction
+and fingerprint-keyed cache contracts complete, full cache generation pending
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -130,6 +130,8 @@ Purpose: create the common input used for fair classical-model comparison.
 - [x] Assert exactly 1,838 finite values per image.
 - [x] Create feature and source fingerprints and a cache keyed to the immutable
    manifest.
+- [x] Implement manifest-ordered batch extraction with source authentication and
+   progress reporting.
 - [x] Test normalization, dimensionality, repeatability, empty-mask handling, and
    cache invalidation.
 
@@ -310,5 +312,5 @@ measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
 
 ## Next phase
 
-Phase 3 is complete. Continue Phase 4 with batch extraction and progress
-reporting over the immutable manifest.
+Phase 3 is complete. Continue Phase 4 by reviewing and running the authenticated
+full-dataset batch extraction, then validate the generated cache before Phase 5.

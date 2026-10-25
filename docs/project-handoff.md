@@ -94,6 +94,16 @@ tracked specifications; phase history and gates belong in the roadmap.
   cover deterministic identity, round trips, stale-cache rejection, metadata
   and NPZ tampering, exact row order, canonical paths, and row contracts without
   accessing the dataset.
+- Phase 4 now has a manifest-authenticated batch extraction command. It verifies
+  the complete manifest identity before dataset access, preserves exact manifest
+  row order, verifies each image checksum and dimensions, delegates to the
+  canonical classical preprocessing and feature-composition functions, reports
+  progress, and writes through the atomic cache writer only after all rows
+  succeed. Both cache destinations are rejected before image access when they
+  resolve or are filesystem-equivalent to the configuration, manifest, or any
+  manifest-listed image. Synthetic tests cover row alignment, progress events,
+  manifest authentication, changed source bytes, unsafe paths, protected-input
+  aliases, and cache integration.
 - The training-only CNN geometry audit authenticated the complete frozen
   manifest and split before image access, then verified the SHA-256, dimensions,
   and class identity of all 19,305 opened training images. It opened zero
@@ -108,9 +118,10 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Continue Phase 4 by implementing batch extraction with progress reporting over
-the immutable manifest, using the cache writer without opening validation or
-sealed-test images for fitting decisions.
+Review and run the authenticated full-dataset batch extraction, then load and
+validate the generated cache before beginning Phase 5. This deterministic
+extraction performs no fitting; validation and sealed-test observations must
+remain excluded from later fitting and model-selection decisions.
 
 ## Workstation setup
 

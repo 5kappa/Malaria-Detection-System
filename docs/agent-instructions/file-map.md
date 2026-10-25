@@ -51,6 +51,10 @@ files. Update it after structural changes.
   images, including shared foreground-mask delegation, empty-mask handling,
   output-shape checks, and finite-value checks; plus their fixed-order
   contiguous 1,838-value composition boundary.
+- `src/malaria_detection/feature_extraction.py`: manifest-authenticated,
+  checksum- and dimension-verified batch extraction in exact manifest order,
+  with preflight output/input alias protection, injectable progress reporting,
+  and a command-line path into the atomic feature-cache writer.
 - `src/malaria_detection/feature_cache.py`: deterministic preprocessing/feature
   and immutable-manifest source fingerprints; their composite cache key; and
   fail-closed NPZ/JSON cache writing and loading with stable manifest record
@@ -74,6 +78,9 @@ files. Update it after structural changes.
   finiteness, repeatability, foreground-mask delegation, empty-mask, and
   histogram-normalization tests for the three baseline feature extractors and
   their composed-vector order, boundaries, and validation contract.
+- `tests/test_feature_extraction.py`: synthetic manifest authentication,
+  row-order, progress, source-checksum, path-safety, and cache-integration tests
+  for classical batch extraction.
 - `tests/test_feature_cache.py`: synthetic feature/source fingerprint,
   composite-key, cache round-trip, stable row-identity, stale-cache, tampered
   metadata/archive, reordered-manifest, canonical-path, and invalid-row-contract

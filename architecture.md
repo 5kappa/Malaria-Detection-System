@@ -98,6 +98,7 @@ Malaria Detection System/
 |       |-- data.py
 |       |-- manifest.py
 |       |-- features.py
+|       |-- feature_extraction.py
 |       |-- feature_cache.py
 |       |-- registry.py
 |       |-- train.py
@@ -110,6 +111,7 @@ Malaria Detection System/
 |   |-- test_data.py
 |   |-- test_manifest.py
 |   |-- test_features.py
+|   |-- test_feature_extraction.py
 |   |-- test_feature_cache.py
 |   |-- test_registry.py
 |   |-- test_artifacts.py
@@ -194,6 +196,19 @@ Locked baseline feature settings:
 | HSV histogram | 16 bins per channel, foreground-only L1 normalization, 48 values total | Stain and color distribution |
 
 These parameters are locked for the baseline comparison. Any optional feature ablation follows the separately predeclared protocol without using the test partition.
+
+### `feature_extraction.py`
+
+- Authenticate the immutable manifest identity before dataset access.
+- Reject cache destinations that resolve or are filesystem-equivalent to the
+  configuration, manifest, or any manifest-listed image before extraction.
+- Read images in manifest row order and verify each source checksum and decoded
+  dimensions before preprocessing.
+- Delegate every image through the canonical classical preprocessing and
+  1,838-value feature-composition functions.
+- Report completed-row progress without changing feature, label, or manifest-ID
+  alignment.
+- Write the completed matrix through the fingerprint-keyed atomic cache writer.
 
 ### `registry.py`
 

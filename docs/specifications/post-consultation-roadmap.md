@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 4 classical baseline representation in progress; batch extraction
-and fingerprint-keyed cache contracts complete, full cache generation pending
+Status: Phase 4 classical baseline representation complete; authenticated full
+cache generated and validated, Phase 5 classical pipeline implementation next
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -137,6 +137,12 @@ Purpose: create the common input used for fair classical-model comparison.
 
 Gate: the complete dataset can be converted reproducibly into the baseline
 feature cache without accessing validation/test labels during fitting.
+
+Gate evidence (2026-10-25): authenticated extraction converted all 27,558
+manifest rows into a `(27558, 1838)` finite `float64` matrix in 5 minutes 11
+seconds. An independent authenticated load verified exact manifest ID and label
+order plus the source, feature, cache-key, and content fingerprints. Extraction
+performed no fitting; the generated cache remains an ignored local artifact.
 
 ## Phase 5 — Train and select the classical baseline pipelines
 
@@ -312,5 +318,7 @@ measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
 
 ## Next phase
 
-Phase 3 is complete. Continue Phase 4 by reviewing and running the authenticated
-full-dataset batch extraction, then validate the generated cache before Phase 5.
+Phase 4 is complete. Begin Phase 5 with the three-model classical registry and
+model-specific pipelines, then implement the locked grouped searches over the
+same five training folds without using validation or sealed-test outcomes for
+fitting or model selection.

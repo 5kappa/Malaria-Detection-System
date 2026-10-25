@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-23
+Last updated: 2026-10-25
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -8,11 +8,12 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase3-cnn-preprocessing`.
-- Latest committed implementation baseline: `190ce86`, which adds the initial
-  fingerprint-keyed feature cache.
-- Latest measured full suite: 1,647 passed on 2026-10-23 on the uncommitted
-  Phase 4 cache-hardening working tree. Repository-wide Ruff passed on the
+- Active branch: `codex/phase4-batch-extraction`; its changes are merged into
+  `origin/main` at `ff32d91`.
+- Latest committed implementation baseline: `ff32d91`, which merges the
+  manifest-driven Phase 4 batch extraction and protected-input output checks.
+- Latest measured full suite: 1,660 passed in 14.74 seconds on 2026-10-25 on
+  the Phase 4 reviewer-fix working tree. Repository-wide Ruff passed on the
   same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -104,6 +105,19 @@ tracked specifications; phase history and gates belong in the roadmap.
   manifest-listed image. Synthetic tests cover row alignment, progress events,
   manifest authentication, changed source bytes, unsafe paths, protected-input
   aliases, and cache integration.
+- The authenticated full-dataset extraction completed on 2026-10-25 in 5
+  minutes 11 seconds. Its ignored local cache contains 27,558 rows by 1,838
+  finite `float64` features and is 260.76 MiB compressed. Loading the cache
+  independently verified every manifest ID and label in exact row order, the
+  source fingerprint
+  `88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f`,
+  feature fingerprint
+  `4f5b57fbea74ae1ef6ccacb7a57ced28f956dbb5d0bcac7f331410e9974a89a5`,
+  content fingerprint
+  `4584688cb66b9fadc9a3969c24a3cfe9dae1715fdb8f6e416d71ae4c357a47b1`,
+  and cache key
+  `2a0242a78d41eeb6ef775bcd21ce3e2d65ff8324984d43290d645fa08e01793b`.
+  No fitting occurred, and no temporary cache files remained.
 - The training-only CNN geometry audit authenticated the complete frozen
   manifest and split before image access, then verified the SHA-256, dimensions,
   and class identity of all 19,305 opened training images. It opened zero
@@ -118,10 +132,11 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Review and run the authenticated full-dataset batch extraction, then load and
-validate the generated cache before beginning Phase 5. This deterministic
-extraction performs no fitting; validation and sealed-test observations must
-remain excluded from later fitting and model-selection decisions.
+Begin Phase 5 with the three-model classical registry and model-specific
+pipelines: scaled Gaussian Naive Bayes, unscaled Random Forest, and scaled SVM.
+Keep all fitting, cross-validation, and model-selection decisions restricted to
+the training partition; validation remains a later reporting gate and the test
+partition remains sealed.
 
 ## Workstation setup
 

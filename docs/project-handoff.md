@@ -99,8 +99,11 @@ tracked specifications; phase history and gates belong in the roadmap.
   row order, verifies each image checksum and dimensions, delegates to the
   canonical classical preprocessing and feature-composition functions, reports
   progress, and writes through the atomic cache writer only after all rows
-  succeed. Synthetic tests cover row alignment, progress events, manifest
-  authentication, changed source bytes, unsafe paths, and cache integration.
+  succeed. Both cache destinations are rejected before image access when they
+  resolve or are filesystem-equivalent to the configuration, manifest, or any
+  manifest-listed image. Synthetic tests cover row alignment, progress events,
+  manifest authentication, changed source bytes, unsafe paths, protected-input
+  aliases, and cache integration.
 - The training-only CNN geometry audit authenticated the complete frozen
   manifest and split before image access, then verified the SHA-256, dimensions,
   and class identity of all 19,305 opened training images. It opened zero

@@ -53,8 +53,8 @@ files. Update it after structural changes.
   contiguous 1,838-value composition boundary.
 - `src/malaria_detection/feature_extraction.py`: manifest-authenticated,
   checksum- and dimension-verified batch extraction in exact manifest order,
-  with injectable progress reporting and a command-line path into the atomic
-  feature-cache writer.
+  with preflight output/input alias protection, injectable progress reporting,
+  and a command-line path into the atomic feature-cache writer.
 - `src/malaria_detection/feature_cache.py`: deterministic preprocessing/feature
   and immutable-manifest source fingerprints; their composite cache key; and
   fail-closed NPZ/JSON cache writing and loading with stable manifest record

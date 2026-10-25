@@ -65,6 +65,60 @@ def _resolve_image_path(project_root: Path, manifest_id: object) -> tuple[str, P
     return canonical_id, image_path
 
 
+def _filesystem_identity(path: Path) -> tuple[int, int] | None:
+    """Return a stable identity for one existing filesystem object."""
+    try:
+        path_stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return path_stat.st_dev, path_stat.st_ino
+
+
+def _paths_alias(first_path: Path, second_path: Path) -> bool:
+    first_resolved = first_path.resolve()
+    second_resolved = second_path.resolve()
+    if first_resolved == second_resolved:
+        return True
+
+    first_identity = _filesystem_identity(first_resolved)
+    return (
+        first_identity is not None
+        and first_identity == _filesystem_identity(second_resolved)
+    )
+
+
+def _validate_output_paths(
+    project_root: Path,
+    config_path: Path,
+    manifest_path: Path,
+    manifest_rows: Sequence[Mapping[str, Any]],
+    cache_path: Path,
+    metadata_path: Path,
+) -> None:
+    """Reject cache outputs that resolve or alias any extraction input."""
+    protected_inputs = {
+        "configuration": config_path,
+        "manifest": manifest_path,
+    }
+    for row in manifest_rows:
+        manifest_id, image_path = _resolve_image_path(
+            project_root,
+            row["relative_path"],
+        )
+        protected_inputs[f"manifest image {manifest_id}"] = image_path
+
+    for output_name, output_path in {
+        "cache": cache_path,
+        "metadata": metadata_path,
+    }.items():
+        for input_name, input_path in protected_inputs.items():
+            if _paths_alias(output_path, input_path):
+                raise ValueError(
+                    f"Feature {output_name} output path must be distinct from "
+                    f"the {input_name} input"
+                )
+
+
 def _is_readable_manifest_value(value: object) -> bool:
     return value is True or value == "True"
 
@@ -184,6 +238,8 @@ def extract_feature_matrix(
 def extract_and_cache_features(
     *,
     project_root: Path,
+    config_path: Path,
+    manifest_path: Path,
     manifest_rows: Sequence[Mapping[str, Any]],
     cache_path: Path,
     metadata_path: Path,
@@ -195,6 +251,14 @@ def extract_and_cache_features(
     created_at_utc: str | None = None,
 ) -> dict[str, object]:
     """Extract rows, then atomically persist the fingerprint-keyed cache pair."""
+    _validate_output_paths(
+        project_root,
+        config_path,
+        manifest_path,
+        manifest_rows,
+        cache_path,
+        metadata_path,
+    )
     feature_matrix = extract_feature_matrix(
         project_root,
         manifest_rows,
@@ -273,6 +337,8 @@ def main() -> None:
 
         metadata = extract_and_cache_features(
             project_root=project_root,
+            config_path=config_path,
+            manifest_path=manifest_path,
             manifest_rows=rows,
             cache_path=cache_path,
             metadata_path=metadata_path,

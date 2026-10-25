@@ -200,6 +200,8 @@ These parameters are locked for the baseline comparison. Any optional feature ab
 ### `feature_extraction.py`
 
 - Authenticate the immutable manifest identity before dataset access.
+- Reject cache destinations that resolve or are filesystem-equivalent to the
+  configuration, manifest, or any manifest-listed image before extraction.
 - Read images in manifest row order and verify each source checksum and decoded
   dimensions before preprocessing.
 - Delegate every image through the canonical classical preprocessing and

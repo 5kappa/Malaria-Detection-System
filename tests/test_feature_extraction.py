@@ -142,6 +142,8 @@ def test_extract_and_cache_features_preserves_manifest_order_and_reports_progres
     metadata_path = tmp_path / "feature_metadata.json"
     metadata = extract_and_cache_features(
         project_root=tmp_path,
+        config_path=tmp_path / "pipeline.json",
+        manifest_path=tmp_path / "dataset_manifest.csv",
         manifest_rows=rows,
         cache_path=cache_path,
         metadata_path=metadata_path,
@@ -205,6 +207,8 @@ def test_extract_and_cache_features_rejects_changed_image_before_extraction(
     with pytest.raises(ValueError, match="checksum does not match manifest"):
         extract_and_cache_features(
             project_root=tmp_path,
+            config_path=tmp_path / "pipeline.json",
+            manifest_path=tmp_path / "dataset_manifest.csv",
             manifest_rows=rows,
             cache_path=tmp_path / "features.npz",
             metadata_path=tmp_path / "feature_metadata.json",
@@ -239,6 +243,8 @@ def test_extract_and_cache_features_rejects_unsafe_manifest_paths_before_reading
     with pytest.raises(ValueError, match="canonical repository-relative"):
         extract_and_cache_features(
             project_root=tmp_path,
+            config_path=tmp_path / "pipeline.json",
+            manifest_path=tmp_path / "dataset_manifest.csv",
             manifest_rows=rows,
             cache_path=tmp_path / "features.npz",
             metadata_path=tmp_path / "feature_metadata.json",
@@ -249,3 +255,112 @@ def test_extract_and_cache_features_rejects_unsafe_manifest_paths_before_reading
         )
 
     assert image_reads == 0
+
+
+@pytest.mark.parametrize("output_name", ["cache", "metadata"])
+@pytest.mark.parametrize("protected_input_name", ["configuration", "manifest", "image"])
+def test_cache_outputs_reject_extraction_inputs_before_reading_images(
+    tmp_path: Path,
+    output_name: str,
+    protected_input_name: str,
+) -> None:
+    image_bytes = png_bytes(10)
+    image_path = tmp_path / "data" / "cell.png"
+    image_path.parent.mkdir(parents=True)
+    image_path.write_bytes(image_bytes)
+    rows = [manifest_row("data/cell.png", 1, image_bytes)]
+    config_path = tmp_path / "pipeline.json"
+    config_path.write_text("{}\n", encoding="utf-8")
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    write_manifest(manifest_path, rows)
+    protected_paths = {
+        "configuration": config_path,
+        "manifest": manifest_path,
+        "image": image_path,
+    }
+    protected_path = protected_paths[protected_input_name]
+    original_bytes = protected_path.read_bytes()
+    cache_path = (
+        protected_path if output_name == "cache" else tmp_path / "features.npz"
+    )
+    metadata_path = (
+        protected_path
+        if output_name == "metadata"
+        else tmp_path / "feature_metadata.json"
+    )
+    image_reads = 0
+
+    def image_reader(_path: Path) -> bytes:
+        nonlocal image_reads
+        image_reads += 1
+        return image_bytes
+
+    with pytest.raises(ValueError, match="output path must be distinct"):
+        extract_and_cache_features(
+            project_root=tmp_path,
+            config_path=config_path,
+            manifest_path=manifest_path,
+            manifest_rows=rows,
+            cache_path=cache_path,
+            metadata_path=metadata_path,
+            shared_config=SHARED_CONFIG,
+            classical_config=CLASSICAL_CONFIG,
+            features_config=FEATURES_CONFIG,
+            image_reader=image_reader,
+        )
+
+    assert image_reads == 0
+    assert protected_path.read_bytes() == original_bytes
+
+
+def test_cache_output_rejects_filesystem_alias_of_manifest_image_before_reading(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image_bytes = png_bytes(10)
+    image_path = tmp_path / "data" / "cell.png"
+    image_path.parent.mkdir(parents=True)
+    image_path.write_bytes(image_bytes)
+    rows = [manifest_row("data/cell.png", 1, image_bytes)]
+    config_path = tmp_path / "pipeline.json"
+    config_path.write_text("{}\n", encoding="utf-8")
+    manifest_path = tmp_path / "dataset_manifest.csv"
+    write_manifest(manifest_path, rows)
+    cache_path = tmp_path / "features.npz"
+    cache_path.write_bytes(b"existing cache")
+    original_filesystem_identity = feature_extraction._filesystem_identity
+
+    def filesystem_identity_with_alias(path: Path) -> tuple[int, int] | None:
+        if path.resolve() in {image_path.resolve(), cache_path.resolve()}:
+            return 1, 2
+        return original_filesystem_identity(path)
+
+    monkeypatch.setattr(
+        feature_extraction,
+        "_filesystem_identity",
+        filesystem_identity_with_alias,
+    )
+    image_reads = 0
+
+    def image_reader(_path: Path) -> bytes:
+        nonlocal image_reads
+        image_reads += 1
+        return image_bytes
+
+    with pytest.raises(ValueError, match="manifest image"):
+        extract_and_cache_features(
+            project_root=tmp_path,
+            config_path=config_path,
+            manifest_path=manifest_path,
+            manifest_rows=rows,
+            cache_path=cache_path,
+            metadata_path=tmp_path / "feature_metadata.json",
+            shared_config=SHARED_CONFIG,
+            classical_config=CLASSICAL_CONFIG,
+            features_config=FEATURES_CONFIG,
+            image_reader=image_reader,
+        )
+
+    assert image_reads == 0
+    assert image_path.read_bytes() == image_bytes
+    assert cache_path.read_bytes() == b"existing cache"

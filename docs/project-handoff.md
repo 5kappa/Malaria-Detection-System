@@ -8,13 +8,15 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase4-batch-extraction`; its changes are merged into
-  `origin/main` at `ff32d91`.
-- Latest committed implementation baseline: `ff32d91`, which merges the
-  manifest-driven Phase 4 batch extraction and protected-input output checks.
-- Latest measured full suite: 1,660 passed in 14.74 seconds on 2026-10-25 on
-  the Phase 4 reviewer-fix working tree. Repository-wide Ruff passed on the
-  same working tree.
+- Active branch: `codex/phase5-classical-registry`, created from refreshed
+  `origin/main` at `5e2ccbf` after the Phase 4 cache-workflow documentation
+  merge.
+- Latest committed implementation baseline: `5e2ccbf`, which merges the
+  Phase 4 cache-workflow documentation over the manifest-driven extraction
+  implementation.
+- Latest measured full suite: 1,678 passed in 14.35 seconds on 2026-10-25 on
+  the Phase 5 classical-registry working tree. Repository-wide Ruff passed on
+  the same working tree.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -105,6 +107,14 @@ tracked specifications; phase history and gates belong in the roadmap.
   manifest-listed image. Synthetic tests cover row alignment, progress events,
   manifest authentication, changed source bytes, unsafe paths, protected-input
   aliases, and cache integration.
+- Phase 5 now has a closed three-family classical pipeline factory. Every call
+  returns fresh unfitted estimator instances: fold-scaled Gaussian Naive Bayes,
+  unscaled Random Forest with configured seed and worker count, or a
+  fold-scaled configured LinearSVC/RBF-SVC branch. The slice applies only fixed
+  estimator invariants, keeps PCA absent and SVC probability estimation
+  disabled, rejects unknown keys or branches, and performs no fitting or data
+  access. Focused tests lock exact keys, structure, configuration routing,
+  instance freshness, and rejection behavior.
 - The authenticated full-dataset extraction completed on 2026-10-25 in 5
   minutes 11 seconds. Its ignored local cache contains 27,558 rows by 1,838
   finite `float64` features and is 260.76 MiB compressed. Loading the cache
@@ -132,10 +142,10 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Begin Phase 5 with the three-model classical registry and model-specific
-pipelines: scaled Gaussian Naive Bayes, unscaled Random Forest, and scaled SVM.
-Keep all fitting, cross-validation, and model-selection decisions restricted to
-the training partition; validation remains a later reporting gate and the test
+Persist one shuffled five-fold `StratifiedGroupKFold` assignment over training
+rows only using `leakage_group_id` and seed 42. Reuse that exact assignment for
+all GNB, Random Forest, and SVM candidates. Do not fit models in the fold-
+assignment slice; validation remains a later reporting gate and the test
 partition remains sealed.
 
 ## Workstation setup

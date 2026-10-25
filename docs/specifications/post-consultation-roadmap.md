@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 4 classical baseline representation complete; authenticated full
-cache generated and validated, Phase 5 classical pipeline implementation next
+Status: Phase 5 classical registry and pipeline construction complete; shared
+training-fold assignment is the next implementation slice
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -149,7 +149,7 @@ performed no fitting; the generated cache remains an ignored local artifact.
 Purpose: complete the equal baseline comparison and select the optional
 ablation reference.
 
-- [ ] Implement the three-model registry and model-specific preprocessing:
+- [x] Implement the three-model registry and model-specific preprocessing:
    scaled GNB, unscaled Random Forest, and scaled SVM.
 - [ ] Run the locked grouped searches on the same five training folds: 7 GNB,
    30 seeded Random Forest, and 21 SVM candidates.
@@ -318,7 +318,9 @@ measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
 
 ## Next phase
 
-Phase 4 is complete. Begin Phase 5 with the three-model classical registry and
-model-specific pipelines, then implement the locked grouped searches over the
-same five training folds without using validation or sealed-test outcomes for
-fitting or model selection.
+The Phase 5 classical registry constructs fresh unfitted pipelines for scaled
+GNB, unscaled seeded Random Forest, and configured scaled LinearSVC/RBF-SVC
+branches. Next, persist one shuffled five-fold `StratifiedGroupKFold`
+assignment over training rows only using `leakage_group_id` and seed 42, then
+reuse those exact folds for every classical candidate without using validation
+or sealed-test outcomes for fitting or model selection.

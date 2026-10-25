@@ -60,6 +60,9 @@ files. Update it after structural changes.
   fail-closed NPZ/JSON cache writing and loading with stable manifest record
   IDs, exact expected-manifest row binding, a content fingerprint, labels,
   schema versions, dimensions, and finite-value validation.
+- `src/malaria_detection/registry.py`: closed construction registry for fresh,
+  unfitted classical pipelines: fold-scaled Gaussian Naive Bayes, unscaled
+  seeded Random Forest, and fold-scaled configured LinearSVC/RBF-SVC branches.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
@@ -85,6 +88,8 @@ files. Update it after structural changes.
   composite-key, cache round-trip, stable row-identity, stale-cache, tampered
   metadata/archive, reordered-manifest, canonical-path, and invalid-row-contract
   tests.
+- `tests/test_registry.py`: exact classical allowlist, pipeline structure,
+  configuration routing, fresh-estimator, and unknown-key/branch tests.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.

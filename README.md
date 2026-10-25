@@ -4,9 +4,10 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation Phase 2 dataset-identity and leakage-safe partition gate
-is complete. The next implementation phase is the shared preprocessing
-foundation. Keep the fixed held-out test partition sealed.
+The post-consultation Phase 4 classical-representation gate is complete. The
+authenticated local feature cache has been generated and validated over all
+27,558 manifest rows. Phase 5 will train and select the three classical model
+pipelines. Keep the fixed held-out test partition sealed.
 
 ## Dataset
 
@@ -91,6 +92,58 @@ path-to-partition assignments match both the sidecar and the new result. A
 changed manifest or split requires a separate controlled migration; the command
 will not overwrite it. The CSV and JSON outputs must resolve to distinct,
 non-nested filesystem paths.
+
+## Classical feature cache
+
+Each teammate should generate the ignored feature cache locally rather than
+copying another workstation's cache. First complete the environment and dataset
+manifest steps above. The following inputs must then exist at their configured
+paths:
+
+```text
+configs/pipeline.json
+data/interim/dataset_manifest.csv
+data/raw/cell_images/Parasitized/
+data/raw/cell_images/Uninfected/
+```
+
+From the repository root in an activated PowerShell environment, run:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+$expectedManifestFingerprint = "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f"
+python -m malaria_detection.feature_extraction `
+  --project-root . `
+  --config configs/pipeline.json `
+  --manifest data/interim/dataset_manifest.csv `
+  --cache-output data/processed/features.npz `
+  --metadata-output data/processed/feature_metadata.json `
+  --expected-manifest-fingerprint $expectedManifestFingerprint
+```
+
+The separately supplied fingerprint authenticates the manifest before any raw
+image is opened. During extraction, every image's bytes and dimensions are
+checked against that authenticated manifest. The command preserves manifest row
+order, computes the configured 1,838-value classical vector for each image, and
+writes the cache pair only after every row succeeds. It performs deterministic
+feature extraction only—no model fitting or model selection occurs, so this
+step does not use validation or test outcomes to influence a model.
+
+A successful run creates these ignored local artifacts:
+
+```text
+data/processed/features.npz
+data/processed/feature_metadata.json
+```
+
+For the frozen 27,558-image manifest, the authenticated loader must accept a
+finite `float64` matrix with shape `(27558, 1838)`, with all manifest IDs and
+labels in exact manifest order. The reference run took 5 minutes 11 seconds and
+produced a 260.76 MiB compressed NPZ; runtime and compression size can vary by
+workstation. Extraction currently has no checkpoint/resume mechanism, so rerun
+the command from the beginning after an interruption. Temporary cache files are
+cleaned up after an ordinary failure, and incompatible or incomplete cache
+pairs are rejected when loaded.
 
 The future dashboard launch command will be:
 

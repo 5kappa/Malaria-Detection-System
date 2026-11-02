@@ -229,6 +229,41 @@ def _write_json_atomic(path: Path, payload: Mapping[str, object]) -> None:
             temporary_path.unlink(missing_ok=True)
 
 
+def _filesystem_identity(path: Path) -> tuple[int, int] | None:
+    """Return the device/inode identity for one existing filesystem object."""
+    try:
+        stat_result = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat_result.st_dev, stat_result.st_ino
+
+
+def _paths_alias(first_path: Path, second_path: Path) -> bool:
+    first_resolved = first_path.resolve()
+    second_resolved = second_path.resolve()
+    if first_resolved == second_resolved:
+        return True
+
+    first_identity = _filesystem_identity(first_resolved)
+    return (
+        first_identity is not None
+        and first_identity == _filesystem_identity(second_resolved)
+    )
+
+
+def _validate_results_path(
+    results_path: Path,
+    protected_inputs: Mapping[str, Path],
+) -> None:
+    """Reject a search destination that resolves or aliases any trusted input."""
+    for input_name, input_path in protected_inputs.items():
+        if _paths_alias(results_path, input_path):
+            raise ValueError(
+                "Classical-search results path must be distinct from "
+                f"the {input_name} input"
+            )
+
+
 RESUME_IDENTITY_KEYS = (
     "schema_version",
     "source_identity",
@@ -384,13 +419,17 @@ def run_classical_searches(
         payload = fresh_payload
     _write_json_atomic(results_path, payload)
 
+    candidate_results: list[dict[str, object]] = list(payload["candidates"])
+    candidate_positions = {
+        str(result["candidate_id"]): index
+        for index, result in enumerate(candidate_results)
+    }
     existing_results = {
         result["candidate_id"]: result
-        for result in payload["candidates"]  # type: ignore[union-attr]
+        for result in candidate_results
     }
     completed_fits = 0
     total_fits = int(payload["fit_count"])
-    candidate_results: list[dict[str, object]] = []
     for candidate in candidates:
         existing_result = existing_results.get(candidate.candidate_id, {})
         existing_folds = existing_result.get("folds", [])
@@ -486,7 +525,13 @@ def run_classical_searches(
             fold_results.sort(key=lambda result: int(result["fold"]))
             candidate_result["folds"] = fold_results
             completed_fits += 1
-            payload["candidates"] = candidate_results + [candidate_result]
+            candidate_position = candidate_positions.get(candidate.candidate_id)
+            if candidate_position is None:
+                candidate_positions[candidate.candidate_id] = len(candidate_results)
+                candidate_results.append(candidate_result)
+            else:
+                candidate_results[candidate_position] = candidate_result
+            payload["candidates"] = candidate_results
             _write_json_atomic(results_path, payload)
             if progress_callback is not None:
                 progress_callback(
@@ -497,7 +542,12 @@ def run_classical_searches(
                 )
 
         candidate_result["summary"] = _summarize_candidate(fold_results)
-        candidate_results.append(candidate_result)
+        candidate_position = candidate_positions.get(candidate.candidate_id)
+        if candidate_position is None:
+            candidate_positions[candidate.candidate_id] = len(candidate_results)
+            candidate_results.append(candidate_result)
+        else:
+            candidate_results[candidate_position] = candidate_result
         payload["candidates"] = candidate_results
         _write_json_atomic(results_path, payload)
 
@@ -514,7 +564,7 @@ def run_classical_searches(
     return payload
 
 
-def _source_code_identity(project_root: Path) -> dict[str, object]:
+def _source_identity_paths(project_root: Path) -> list[Path]:
     source_paths = sorted((project_root / "src" / "malaria_detection").glob("*.py"))
     source_paths.extend(
         [
@@ -522,6 +572,11 @@ def _source_code_identity(project_root: Path) -> dict[str, object]:
             project_root / "requirements.txt",
         ]
     )
+    return source_paths
+
+
+def _source_code_identity(project_root: Path) -> dict[str, object]:
+    source_paths = _source_identity_paths(project_root)
     digest = hashlib.sha256()
     for path in source_paths:
         relative_path = path.relative_to(project_root).as_posix()
@@ -548,6 +603,27 @@ def run_configured_classical_searches(
     paths = config["paths"]
     manifest_path = resolved_root / str(paths["manifest_path"])
     manifest_metadata_path = manifest_path.with_suffix(".json")
+    fold_assignments_path = resolved_root / str(paths["fold_assignments_path"])
+    fold_metadata_path = resolved_root / str(paths["fold_metadata_path"])
+    feature_cache_path = resolved_root / str(paths["feature_cache_path"])
+    feature_metadata_path = resolved_root / str(paths["feature_metadata_path"])
+    results_path = resolved_root / str(paths["classical_search_results_path"])
+    protected_inputs = {
+        "configuration": config_path.resolve(),
+        "manifest": manifest_path,
+        "manifest metadata": manifest_metadata_path,
+        "fold assignments": fold_assignments_path,
+        "fold metadata": fold_metadata_path,
+        "feature cache": feature_cache_path,
+        "feature metadata": feature_metadata_path,
+    }
+    protected_inputs.update(
+        {
+            f"source identity file {path.relative_to(resolved_root).as_posix()}": path
+            for path in _source_identity_paths(resolved_root)
+        }
+    )
+    _validate_results_path(results_path, protected_inputs)
     manifest_metadata = json.loads(
         manifest_metadata_path.read_text(encoding="utf-8")
     )
@@ -558,8 +634,8 @@ def run_configured_classical_searches(
         expected_manifest_fingerprint,
     )
     fold_artifact = load_fold_artifacts(
-        resolved_root / str(paths["fold_assignments_path"]),
-        resolved_root / str(paths["fold_metadata_path"]),
+        fold_assignments_path,
+        fold_metadata_path,
         expected_manifest_rows=manifest_rows,
         cross_validation_config=config["cross_validation"],
         expected_manifest_fingerprint=expected_manifest_fingerprint,
@@ -571,8 +647,8 @@ def run_configured_classical_searches(
         config["features"],
     )
     feature_cache = load_feature_cache(
-        resolved_root / str(paths["feature_cache_path"]),
-        resolved_root / str(paths["feature_metadata_path"]),
+        feature_cache_path,
+        feature_metadata_path,
         expected_feature_fingerprint=feature_fingerprint,
         expected_manifest_rows=manifest_rows,
         expected_feature_count=int(config["features"]["total_values"]),
@@ -582,7 +658,7 @@ def run_configured_classical_searches(
         feature_cache,
         fold_artifact,
         config,
-        resolved_root / str(paths["classical_search_results_path"]),
+        results_path,
         source_identity=_source_code_identity(resolved_root),
         progress_callback=progress_callback,
         resume=resume,

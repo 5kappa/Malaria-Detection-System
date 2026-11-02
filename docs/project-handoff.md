@@ -12,7 +12,7 @@ tracked specifications; phase history and gates belong in the roadmap.
   `origin/main` at `83a70e9` after the Phase 5 classical-registry merge.
 - Latest committed implementation baseline: `83a70e9`, which ignores generated
   Graphify output over the merged Phase 5 classical-registry implementation.
-- Latest measured full suite: 1,734 passed in 15.79 seconds on 2026-11-02 on
+- Latest measured full suite: 1,737 passed in 17.17 seconds on 2026-11-02 on
   the Phase 5 shared-fold/search working tree. Repository-wide Ruff passed for
   the milestone scope; the separate untracked exploratory notebook is excluded.
 - The post-consultation Phase 1 contract migration is complete.
@@ -126,6 +126,12 @@ tracked specifications; phase history and gates belong in the roadmap.
 - Future checkpoint resumes fail closed when the current source-code identity
   differs from the source identity that created the checkpoint, in addition to
   the existing environment, data, fold, feature, and candidate-plan guards.
+- Resume checkpoint writes preserve every previously recorded candidate,
+  including records later than the candidate currently being visited, so an
+  interruption cannot truncate reusable fold evidence. Search-result paths are
+  rejected before writing when they resolve or filesystem-alias the
+  configuration, manifest pair, fold pair, feature-cache pair, requirements,
+  or fingerprinted source files.
 - The authenticated full-dataset extraction completed on 2026-10-25 in 5
   minutes 11 seconds. Its ignored local cache contains 27,558 rows by 1,838
   finite `float64` features and is 260.76 MiB compressed. Loading the cache

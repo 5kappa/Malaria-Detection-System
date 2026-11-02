@@ -128,8 +128,11 @@ def test_validate_config_requires_educational_use_only_enabled(
     [
         "raw_images_dir",
         "manifest_path",
+        "fold_assignments_path",
+        "fold_metadata_path",
         "feature_cache_path",
         "feature_metadata_path",
+        "classical_search_results_path",
         "models_dir",
         "reports_dir",
         "figures_dir",
@@ -173,8 +176,11 @@ def test_validate_config_rejects_absolute_paths(
     [
         "raw_images_dir",
         "manifest_path",
+        "fold_assignments_path",
+        "fold_metadata_path",
         "feature_cache_path",
         "feature_metadata_path",
+        "classical_search_results_path",
         "models_dir",
         "reports_dir",
         "figures_dir",
@@ -203,8 +209,11 @@ def test_validate_config_rejects_paths_with_parent_directory_traversal(
     "setting_name",
     [
         "manifest_path",
+        "fold_assignments_path",
+        "fold_metadata_path",
         "feature_cache_path",
         "feature_metadata_path",
+        "classical_search_results_path",
     ],
 )
 def test_validate_config_rejects_invalid_path_suffixes(
@@ -230,8 +239,11 @@ def test_validate_config_rejects_invalid_path_suffixes(
     "setting_name",
     [
         "manifest_path",
+        "fold_assignments_path",
+        "fold_metadata_path",
         "feature_cache_path",
         "feature_metadata_path",
+        "classical_search_results_path",
         "models_dir",
         "reports_dir",
         "figures_dir",
@@ -252,8 +264,11 @@ def test_validate_config_rejects_generated_output_paths_under_raw_data(
     "setting_name",
     [
         "manifest_path",
+        "fold_assignments_path",
+        "fold_metadata_path",
         "feature_cache_path",
         "feature_metadata_path",
+        "classical_search_results_path",
         "models_dir",
         "reports_dir",
         "figures_dir",

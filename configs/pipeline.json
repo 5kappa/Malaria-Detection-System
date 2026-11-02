@@ -10,8 +10,11 @@
   "paths": {
     "raw_images_dir": "data/raw/cell_images",
     "manifest_path": "data/interim/dataset_manifest.csv",
+    "fold_assignments_path": "data/interim/training_folds.csv",
+    "fold_metadata_path": "data/interim/training_folds.json",
     "feature_cache_path": "data/processed/features.npz",
     "feature_metadata_path": "data/processed/feature_metadata.json",
+    "classical_search_results_path": "data/processed/classical_search_results.json",
     "models_dir": "models",
     "reports_dir": "reports",
     "figures_dir": "reports/figures"

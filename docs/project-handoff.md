@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-10-25
+Last updated: 2026-11-02
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -8,15 +8,13 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase5-classical-registry`, created from refreshed
-  `origin/main` at `5e2ccbf` after the Phase 4 cache-workflow documentation
-  merge.
-- Latest committed implementation baseline: `5e2ccbf`, which merges the
-  Phase 4 cache-workflow documentation over the manifest-driven extraction
-  implementation.
-- Latest measured full suite: 1,678 passed in 14.35 seconds on 2026-10-25 on
-  the Phase 5 classical-registry working tree. Repository-wide Ruff passed on
-  the same working tree.
+- Active branch: `codex/phase5-shared-folds`, created from refreshed
+  `origin/main` at `83a70e9` after the Phase 5 classical-registry merge.
+- Latest committed implementation baseline: `83a70e9`, which ignores generated
+  Graphify output over the merged Phase 5 classical-registry implementation.
+- Latest measured full suite: 1,734 passed in 15.79 seconds on 2026-11-02 on
+  the Phase 5 shared-fold/search working tree. Repository-wide Ruff passed for
+  the milestone scope; the separate untracked exploratory notebook is excluded.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -115,6 +113,19 @@ tracked specifications; phase history and gates belong in the roadmap.
   disabled, rejects unknown keys or branches, and performs no fitting or data
   access. Focused tests lock exact keys, structure, configuration routing,
   instance freshness, and rejection behavior.
+- Phase 5 now persists one authenticated shuffled five-fold
+  `StratifiedGroupKFold` assignment over training rows only and reuses it for
+  every classical candidate. The fold artifact rejects incomplete pairs,
+  provenance mismatches, tampering, missing training rows, foreign rows, and
+  patient, checksum, or merged leakage-group crossings.
+- The locked grouped search completed all 7 Gaussian Naive Bayes, 30 seeded
+  Random Forest, and 21 SVM candidates: 58 candidates and 290 fold fits with no
+  failed folds. Its reviewed immutable evidence is tracked under
+  `reports/experiments/`, while the mutable checkpoint remains ignored under
+  `data/processed/`. Validation and the sealed test partition remain unopened.
+- Future checkpoint resumes fail closed when the current source-code identity
+  differs from the source identity that created the checkpoint, in addition to
+  the existing environment, data, fold, feature, and candidate-plan guards.
 - The authenticated full-dataset extraction completed on 2026-10-25 in 5
   minutes 11 seconds. Its ignored local cache contains 27,558 rows by 1,838
   finite `float64` features and is 260.76 MiB compressed. Loading the cache
@@ -142,11 +153,9 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Persist one shuffled five-fold `StratifiedGroupKFold` assignment over training
-rows only using `leakage_group_id` and seed 42. Reuse that exact assignment for
-all GNB, Random Forest, and SVM candidates. Do not fit models in the fold-
-assignment slice; validation remains a later reporting gate and the test
-partition remains sealed.
+Verify the saved candidate record against the Phase 5 evidence contract, then
+apply the locked SVM candidate-selection rule using grouped training-fold
+metrics only. Do not use validation or sealed-test performance for selection.
 
 ## Workstation setup
 

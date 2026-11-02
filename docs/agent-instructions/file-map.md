@@ -119,5 +119,7 @@ files. Update it after structural changes.
   sealed-manifest training-only foreground-mask audit.
 - `reports/cnn_geometry_audit.json`: tracked reproducible evidence from the
   sealed-manifest training-only CNN source-geometry and padding audit.
+- `reports/experiments/`: reviewed immutable experiment evidence and companion
+  checksums; mutable checkpoints remain under ignored generated-data paths.
 - `reports/figures/`: generated evaluation figures.
 

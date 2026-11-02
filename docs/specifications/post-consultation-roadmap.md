@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 5 classical registry and pipeline construction complete; shared
-training-fold assignment is the next implementation slice
+Status: Phase 5 locked grouped classical searches complete; candidate-record
+verification and locked selection are the next implementation slices
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -151,7 +151,7 @@ ablation reference.
 
 - [x] Implement the three-model registry and model-specific preprocessing:
    scaled GNB, unscaled Random Forest, and scaled SVM.
-- [ ] Run the locked grouped searches on the same five training folds: 7 GNB,
+- [x] Run the locked grouped searches on the same five training folds: 7 GNB,
    30 seeded Random Forest, and 21 SVM candidates.
 - [ ] Save every candidate, fold score, selected parameters, duration, and
    convergence/error record.
@@ -163,6 +163,13 @@ ablation reference.
 
 Gate: three reproducible baseline classical pipelines exist, and exactly one
 advancing classifier is recorded for possible ablation.
+
+Search evidence (2026-10-30): the authenticated training-only run completed all
+58 locked candidates and all 290 fits over the persisted five-fold assignment
+with no failed folds. The reviewed immutable result is tracked at
+`reports/experiments/phase5_classical_search_results.json`; its SHA-256 is
+`f7dd89b7e68bed9f6aa12bb7074b5fcce15cd58d3faa45707545e2f35cff8c0e`.
+Validation and sealed-test results remain unopened.
 
 ## Phase 6 — Implement and select the transfer-learned CNN
 

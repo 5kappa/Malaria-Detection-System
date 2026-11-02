@@ -47,8 +47,11 @@ REQUIRED_PROJECT_KEYS = frozenset(
 PATHS_STRING_KEYS = {
     "raw_images_dir",
     "manifest_path",
+    "fold_assignments_path",
+    "fold_metadata_path",
     "feature_cache_path",
     "feature_metadata_path",
+    "classical_search_results_path",
     "models_dir",
     "reports_dir",
     "figures_dir",
@@ -56,14 +59,20 @@ PATHS_STRING_KEYS = {
 
 EXPECTED_PATH_SUFFIXES = {
     "manifest_path": ".csv",
+    "fold_assignments_path": ".csv",
+    "fold_metadata_path": ".json",
     "feature_cache_path": ".npz",
     "feature_metadata_path": ".json",
+    "classical_search_results_path": ".json",
 }
 
 DISALLOWED_RAW_DIR_SETTINGS = {
     "manifest_path",
+    "fold_assignments_path",
+    "fold_metadata_path",
     "feature_cache_path",
     "feature_metadata_path",
+    "classical_search_results_path",
     "models_dir",
     "reports_dir",
     "figures_dir",

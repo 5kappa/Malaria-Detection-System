@@ -4,10 +4,11 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The post-consultation Phase 4 classical-representation gate is complete. The
-authenticated local feature cache has been generated and validated over all
-27,558 manifest rows. Phase 5 will train and select the three classical model
-pipelines. Keep the fixed held-out test partition sealed.
+The authenticated Phase 5 grouped classical search is complete: all 58 locked
+GNB, Random Forest, and SVM candidates ran over the same persisted five
+training folds, producing 290 completed fits with no failures. Candidate
+selection and validation reporting remain; keep the fixed held-out test
+partition sealed.
 
 ## Dataset
 

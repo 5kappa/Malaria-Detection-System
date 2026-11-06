@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -10,8 +12,14 @@ import malaria_detection.classical_search as classical_search_module
 from malaria_detection.classical_search import (
     SearchCandidate,
     enumerate_classical_candidates,
+    load_classical_search_evidence,
     run_classical_searches,
     run_configured_classical_searches,
+    select_advancing_classical_model_key,
+    select_classical_family_candidate,
+    select_svm_candidate,
+    select_svm_from_search_results,
+    validate_classical_search_evidence,
 )
 from malaria_detection.config import load_config
 from malaria_detection.feature_cache import FeatureCache
@@ -20,6 +28,27 @@ from malaria_detection.folds import FoldAssignments, build_training_fold_assignm
 
 def _config() -> dict:
     return load_config("configs/pipeline.json")
+
+
+REVIEWED_RESULTS_PATH = Path(
+    "reports/experiments/phase5_classical_search_results.json"
+)
+REVIEWED_CHECKSUM_PATH = Path(
+    "reports/experiments/phase5_classical_search_results.sha256"
+)
+REVIEWED_SELECTION_PATH = Path("reports/experiments/phase5_svm_selection.json")
+REVIEWED_SELECTION_CHECKSUM_PATH = Path(
+    "reports/experiments/phase5_svm_selection.sha256"
+)
+REVIEWED_CLASSICAL_SELECTION_PATH = Path(
+    "reports/experiments/phase5_classical_selection.json"
+)
+REVIEWED_CLASSICAL_SELECTION_CHECKSUM_PATH = Path(
+    "reports/experiments/phase5_classical_selection.sha256"
+)
+REVIEWED_GNB_BENCHMARK_PATH = Path(
+    "reports/experiments/phase5_gnb_selection_benchmark.json"
+)
 
 
 def test_enumerate_classical_candidates_locks_counts_and_rf_sample() -> None:
@@ -39,6 +68,319 @@ def test_enumerate_classical_candidates_locks_counts_and_rf_sample() -> None:
     assert len(set(rf_parameters)) == 30
     assert sum(candidate.svm_branch == "linear" for candidate in first) == 5
     assert sum(candidate.svm_branch == "rbf" for candidate in first) == 16
+
+
+def test_select_svm_candidate_uses_f1_inside_recall_window() -> None:
+    candidates = [
+        {
+            "candidate_id": "svm-a",
+            "svm_branch": "linear",
+            "summary": {
+                "mean_recall": 0.900,
+                "mean_f1": 0.800,
+                "recall_variability": 0.03,
+            },
+        },
+        {
+            "candidate_id": "svm-b",
+            "svm_branch": "rbf",
+            "summary": {
+                "mean_recall": 0.896,
+                "mean_f1": 0.801,
+                "recall_variability": 0.03,
+            },
+        },
+    ]
+
+    selected = select_svm_candidate(candidates, _config())
+
+    assert selected["candidate_id"] == "svm-b"
+
+
+def test_select_svm_candidate_excludes_candidates_outside_recall_window() -> None:
+    candidates = [
+        {
+            "candidate_id": "svm-a",
+            "svm_branch": "linear",
+            "summary": {
+                "mean_recall": 0.900,
+                "mean_f1": 0.800,
+                "recall_variability": 0.03,
+            },
+        },
+        {
+            "candidate_id": "svm-b",
+            "svm_branch": "rbf",
+            "summary": {
+                "mean_recall": 0.894,
+                "mean_f1": 0.950,
+                "recall_variability": 0.01,
+            },
+        },
+    ]
+
+    selected = select_svm_candidate(candidates, _config())
+
+    assert selected["candidate_id"] == "svm-a"
+
+
+def test_select_svm_candidate_breaks_f1_tie_with_recall_variability() -> None:
+    candidates = [
+        {
+            "candidate_id": "svm-a",
+            "svm_branch": "linear",
+            "summary": {
+                "mean_recall": 0.900,
+                "mean_f1": 0.800,
+                "recall_variability": 0.03,
+            },
+        },
+        {
+            "candidate_id": "svm-b",
+            "svm_branch": "rbf",
+            "summary": {
+                "mean_recall": 0.896,
+                "mean_f1": 0.800,
+                "recall_variability": 0.02,
+            },
+        },
+    ]
+
+    selected = select_svm_candidate(candidates, _config())
+
+    assert selected["candidate_id"] == "svm-b"
+
+
+def test_select_svm_candidate_prefers_linear_when_metrics_tie() -> None:
+    candidates = [
+        {
+            "candidate_id": "svm-rbf",
+            "svm_branch": "rbf",
+            "summary": {
+                "mean_recall": 0.900,
+                "mean_f1": 0.800,
+                "recall_variability": 0.03,
+            },
+        },
+        {
+            "candidate_id": "svm-linear",
+            "svm_branch": "linear",
+            "summary": {
+                "mean_recall": 0.900,
+                "mean_f1": 0.800,
+                "recall_variability": 0.03,
+            },
+        },
+    ]
+
+    selected = select_svm_candidate(candidates, _config())
+
+    assert selected["candidate_id"] == "svm-linear"
+
+
+def test_select_svm_candidate_breaks_same_branch_tie_by_serialized_parameters() -> None:
+    candidates = [
+        {
+            "candidate_id": f"svm-rbf-c-{c_value}",
+            "svm_branch": "rbf",
+            "parameters": {"C": c_value, "gamma": 0.01},
+            "summary": {
+                "mean_recall": 0.900,
+                "mean_f1": 0.800,
+                "recall_variability": 0.03,
+            },
+        }
+        for c_value in (100, 10)
+    ]
+
+    selected = select_svm_candidate(candidates, _config())
+
+    assert selected["candidate_id"] == "svm-rbf-c-10"
+
+
+def test_reviewed_classical_evidence_selects_locked_svm_candidate() -> None:
+    results = load_classical_search_evidence(
+        REVIEWED_RESULTS_PATH,
+        REVIEWED_CHECKSUM_PATH,
+        _config(),
+    )
+
+    selected = select_svm_from_search_results(results, _config())
+
+    assert selected["candidate_id"] == "svm-rbf-12"
+    assert selected["svm_branch"] == "rbf"
+    assert selected["parameters"] == {"C": 10, "gamma": 0.01}
+
+
+def test_reviewed_svm_selection_record_matches_code_and_checksum() -> None:
+    config = _config()
+    results = load_classical_search_evidence(
+        REVIEWED_RESULTS_PATH,
+        REVIEWED_CHECKSUM_PATH,
+        config,
+    )
+    selected = select_svm_from_search_results(results, config)
+    selection_record = json.loads(REVIEWED_SELECTION_PATH.read_text(encoding="utf-8"))
+    expected_checksum = REVIEWED_SELECTION_CHECKSUM_PATH.read_text(
+        encoding="utf-8"
+    ).split()[0]
+
+    assert selection_record["selection_policy"] == config["models"]["svm"][
+        "search"
+    ]["selection_policy"]
+    assert selection_record["selected_candidate"]["candidate_id"] == selected[
+        "candidate_id"
+    ]
+    assert selection_record["selected_candidate"]["parameters"] == selected[
+        "parameters"
+    ]
+    assert hashlib.sha256(REVIEWED_SELECTION_PATH.read_bytes()).hexdigest() == (
+        expected_checksum
+    )
+
+
+def test_reviewed_evidence_selects_rf_and_advances_svm_but_defers_gnb() -> None:
+    config = _config()
+    results = load_classical_search_evidence(
+        REVIEWED_RESULTS_PATH,
+        REVIEWED_CHECKSUM_PATH,
+        config,
+    )
+    candidates = validate_classical_search_evidence(results, config)
+    gnb_candidates = [
+        candidate
+        for candidate in candidates
+        if candidate["model_key"] == "gaussian_naive_bayes"
+    ]
+    rf_candidates = [
+        candidate
+        for candidate in candidates
+        if candidate["model_key"] == "random_forest"
+    ]
+
+    with pytest.raises(ValueError, match="inference-latency and artifact-size"):
+        select_classical_family_candidate(
+            gnb_candidates,
+            "gaussian_naive_bayes",
+            config,
+        )
+    selected_rf = select_classical_family_candidate(
+        rf_candidates,
+        "random_forest",
+        config,
+    )
+
+    assert selected_rf["candidate_id"] == "random_forest-22"
+    assert select_advancing_classical_model_key(candidates, config) == "svm"
+
+
+def test_select_classical_family_candidate_uses_benchmark_tie_breakers() -> None:
+    candidates = [
+        {
+            "candidate_id": candidate_id,
+            "model_key": "gaussian_naive_bayes",
+            "parameters": {"var_smoothing": var_smoothing},
+            "summary": {
+                "mean_recall": 0.80,
+                "mean_f1": 0.75,
+                "recall_variability": 0.02,
+            },
+            "selection_benchmark": {
+                "mean_inference_latency_seconds": latency,
+                "serialized_artifact_bytes": artifact_bytes,
+            },
+        }
+        for candidate_id, var_smoothing, latency, artifact_bytes in (
+            ("gnb-slower", 1e-12, 0.002, 100),
+            ("gnb-larger", 1e-11, 0.001, 200),
+            ("gnb-selected", 1e-10, 0.001, 100),
+        )
+    ]
+
+    selected = select_classical_family_candidate(
+        candidates,
+        "gaussian_naive_bayes",
+        _config(),
+    )
+
+    assert selected["candidate_id"] == "gnb-selected"
+
+
+def test_reviewed_classical_selection_record_matches_authenticated_evidence() -> None:
+    config = _config()
+    results = load_classical_search_evidence(
+        REVIEWED_RESULTS_PATH,
+        REVIEWED_CHECKSUM_PATH,
+        config,
+    )
+    candidates = validate_classical_search_evidence(results, config)
+    record = json.loads(REVIEWED_CLASSICAL_SELECTION_PATH.read_text(encoding="utf-8"))
+    gnb_benchmark = json.loads(REVIEWED_GNB_BENCHMARK_PATH.read_text(encoding="utf-8"))
+    expected_checksum = REVIEWED_CLASSICAL_SELECTION_CHECKSUM_PATH.read_text(
+        encoding="utf-8"
+    ).split()[0]
+    benchmark_by_id = {
+        candidate["candidate_id"]: candidate
+        for candidate in gnb_benchmark["candidate_results"]
+    }
+    enriched_gnb_candidates = []
+    for candidate in candidates:
+        if candidate["model_key"] != "gaussian_naive_bayes":
+            continue
+        enriched = dict(candidate)
+        enriched["selection_benchmark"] = benchmark_by_id[candidate["candidate_id"]]
+        enriched_gnb_candidates.append(enriched)
+    selected_gnb = select_classical_family_candidate(
+        enriched_gnb_candidates,
+        "gaussian_naive_bayes",
+        config,
+    )
+    selected_rf = select_classical_family_candidate(
+        [
+            candidate
+            for candidate in candidates
+            if candidate["model_key"] == "random_forest"
+        ],
+        "random_forest",
+        config,
+    )
+
+    assert hashlib.sha256(REVIEWED_CLASSICAL_SELECTION_PATH.read_bytes()).hexdigest() == (
+        expected_checksum
+    )
+    assert record["selected_candidates"]["random_forest"]["candidate_id"] == (
+        selected_rf["candidate_id"]
+    )
+    assert record["selected_candidates"]["gaussian_naive_bayes"]["candidate_id"] == (
+        selected_gnb["candidate_id"]
+    )
+    assert record["source_evidence"]["gnb_benchmark_sha256"] == hashlib.sha256(
+        REVIEWED_GNB_BENCHMARK_PATH.read_bytes()
+    ).hexdigest()
+    assert record["advancing_classical_model"]["model_key"] == (
+        select_advancing_classical_model_key(candidates, config)
+    )
+
+
+def test_classical_evidence_rejects_candidate_missing_one_fold() -> None:
+    results = json.loads(REVIEWED_RESULTS_PATH.read_text(encoding="utf-8"))
+    svm_candidate = next(
+        candidate for candidate in results["candidates"] if candidate["model_key"] == "svm"
+    )
+    svm_candidate["folds"].pop()
+
+    with pytest.raises(ValueError, match="does not contain all 5 folds"):
+        validate_classical_search_evidence(results, _config())
+
+
+def test_classical_evidence_rejects_bytes_not_matching_checksum(tmp_path) -> None:
+    results_path = tmp_path / REVIEWED_RESULTS_PATH.name
+    checksum_path = tmp_path / REVIEWED_CHECKSUM_PATH.name
+    results_path.write_bytes(REVIEWED_RESULTS_PATH.read_bytes() + b" ")
+    checksum_path.write_bytes(REVIEWED_CHECKSUM_PATH.read_bytes())
+
+    with pytest.raises(ValueError, match="does not match its SHA-256 record"):
+        load_classical_search_evidence(results_path, checksum_path, _config())
 
 
 def test_run_classical_searches_uses_only_persisted_training_folds(tmp_path) -> None:

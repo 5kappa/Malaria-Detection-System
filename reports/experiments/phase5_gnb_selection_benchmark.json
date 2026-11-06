@@ -1,0 +1,168 @@
+{
+  "benchmark_config": {
+    "data_scope": "training_partition",
+    "latency_statistic": "mean_seconds_per_image",
+    "measured_rounds": 20,
+    "random_seed": 42,
+    "sample_count": 128,
+    "serialization_compression": 3,
+    "serialization_format": "joblib",
+    "warmup_rounds": 3
+  },
+  "candidate_results": [
+    {
+      "candidate_id": "gaussian_naive_bayes-01",
+      "fit_duration_seconds": 0.7687741999998252,
+      "inference_latency_std_seconds": 1.0274813382641492E-05,
+      "mean_inference_latency_seconds": 0.00041546039062509974,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-12
+      },
+      "serialized_artifact_bytes": 98662
+    },
+    {
+      "candidate_id": "gaussian_naive_bayes-02",
+      "fit_duration_seconds": 0.6183476999995037,
+      "inference_latency_std_seconds": 2.8615564618992324E-05,
+      "mean_inference_latency_seconds": 0.0004205686718762536,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-11
+      },
+      "serialized_artifact_bytes": 98680
+    },
+    {
+      "candidate_id": "gaussian_naive_bayes-03",
+      "fit_duration_seconds": 0.5548708000005718,
+      "inference_latency_std_seconds": 4.1512038836775245E-05,
+      "mean_inference_latency_seconds": 0.0004215207421893297,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-10
+      },
+      "serialized_artifact_bytes": 98689
+    },
+    {
+      "candidate_id": "gaussian_naive_bayes-04",
+      "fit_duration_seconds": 0.5602585000015097,
+      "inference_latency_std_seconds": 1.1997283735811829E-05,
+      "mean_inference_latency_seconds": 0.00041380398437524947,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-09
+      },
+      "serialized_artifact_bytes": 98666
+    },
+    {
+      "candidate_id": "gaussian_naive_bayes-05",
+      "fit_duration_seconds": 0.5531338000000687,
+      "inference_latency_std_seconds": 6.754399206439761E-06,
+      "mean_inference_latency_seconds": 0.0004160519140583574,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-08
+      },
+      "serialized_artifact_bytes": 98662
+    },
+    {
+      "candidate_id": "gaussian_naive_bayes-06",
+      "fit_duration_seconds": 0.5606728000002477,
+      "inference_latency_std_seconds": 7.224213424456945E-06,
+      "mean_inference_latency_seconds": 0.00041278199218623967,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-07
+      },
+      "serialized_artifact_bytes": 98659
+    },
+    {
+      "candidate_id": "gaussian_naive_bayes-07",
+      "fit_duration_seconds": 0.5598851000013383,
+      "inference_latency_std_seconds": 7.387875878356255E-06,
+      "mean_inference_latency_seconds": 0.0004144986718749522,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-06
+      },
+      "serialized_artifact_bytes": 98675
+    }
+  ],
+  "completed_at_utc": "2026-11-06T13:08:19.99705+08:00",
+  "environment": {
+    "joblib": "1.6.0",
+    "numpy": "2.4.6",
+    "python": "3.11.15",
+    "scikit_learn": "1.9.0"
+  },
+  "feature_cache_key": "2a0242a78d41eeb6ef775bcd21ce3e2d65ff8324984d43290d645fa08e01793b",
+  "feature_fingerprint": "4f5b57fbea74ae1ef6ccacb7a57ced28f956dbb5d0bcac7f331410e9974a89a5",
+  "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+  "sample_manifest_ids_fingerprint": "8e3f0d4d27f38529904c70ee4288adc60f36db4dd33a1e979f37e57687e8d67f",
+  "schema_version": 1,
+  "search_evidence_sha256": "f7dd89b7e68bed9f6aa12bb7074b5fcce15cd58d3faa45707545e2f35cff8c0e",
+  "selected_candidate": {
+    "candidate_id": "gaussian_naive_bayes-06",
+    "model_key": "gaussian_naive_bayes",
+    "parameters": {
+      "var_smoothing": 1E-07
+    },
+    "selection_benchmark": {
+      "candidate_id": "gaussian_naive_bayes-06",
+      "fit_duration_seconds": 0.5606728000002477,
+      "inference_latency_std_seconds": 7.224213424456945E-06,
+      "mean_inference_latency_seconds": 0.00041278199218623967,
+      "model_key": "gaussian_naive_bayes",
+      "parameters": {
+        "var_smoothing": 1E-07
+      },
+      "serialized_artifact_bytes": 98659
+    },
+    "summary": {
+      "convergence_warning_count": 0,
+      "mean_accuracy": 0.692716473875892,
+      "mean_balanced_accuracy": 0.6930836722369854,
+      "mean_f1": 0.6668857864374621,
+      "mean_fit_duration_seconds": 0.500200539999787,
+      "mean_precision": 0.7309895672058102,
+      "mean_recall": 0.6159682696728332,
+      "mean_roc_auc": 0.7873466436849066,
+      "mean_score_duration_seconds": 0.2371017599998595,
+      "mean_specificity": 0.7701990748011375,
+      "recall_variability": 0.05347436547605128,
+      "status": "completed",
+      "std_accuracy": 0.015227101263072152,
+      "std_balanced_accuracy": 0.01523980038690162,
+      "std_f1": 0.030777643539658592,
+      "std_precision": 0.01852635636319139,
+      "std_recall": 0.05347436547605128,
+      "std_roc_auc": 0.02005917442440335,
+      "std_specificity": 0.03378897040352958,
+      "successful_fold_count": 5
+    }
+  },
+  "selection_scope": "training_partition_only",
+  "source_identity": {
+    "source_code_fingerprint": "09dfa2539aa78207be86064fc65d19ca01c275c8035bf862fac2eb5fe99b7504",
+    "source_file_count": 17
+  },
+  "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+  "status": "completed",
+  "test_rows_used": 0,
+  "training_record_count": 19305,
+  "validation_rows_used": 0,
+  "sample_record_count": 128,
+  "sample_partition_counts": {
+    "train": 128,
+    "validation": 0,
+    "test": 0
+  },
+  "postprocessing": {
+    "date": "2026-11-06",
+    "action": "redacted_sample_manifest_ids",
+    "original_artifact_sha256": "f101f820d6b657949690276817af4dec073318fac9d77ba4aeaa81edf2af7f6a",
+    "sample_manifest_ids_fingerprint_retained": true,
+    "benchmark_measurements_changed": false,
+    "selection_changed": false
+  }
+}

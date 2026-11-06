@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-11-02
+Last updated: 2026-11-06
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -12,8 +12,8 @@ tracked specifications; phase history and gates belong in the roadmap.
   `origin/main` at `83a70e9` after the Phase 5 classical-registry merge.
 - Latest committed implementation baseline: `83a70e9`, which ignores generated
   Graphify output over the merged Phase 5 classical-registry implementation.
-- Latest measured full suite: 1,737 passed in 17.17 seconds on 2026-11-02 on
-  the Phase 5 shared-fold/search working tree. Repository-wide Ruff passed for
+- Latest measured full suite: 1,752 passed in 16.34 seconds on 2026-11-06 on
+  the Phase 5 classical-selection working tree. Repository-wide Ruff passed for
   the milestone scope; the separate untracked exploratory notebook is excluded.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -123,6 +123,24 @@ tracked specifications; phase history and gates belong in the roadmap.
   failed folds. Its reviewed immutable evidence is tracked under
   `reports/experiments/`, while the mutable checkpoint remains ignored under
   `data/processed/`. Validation and the sealed test partition remain unopened.
+- The reviewed Phase 5 search snapshot now passes a fail-closed evidence loader
+  that authenticates its companion SHA-256, locked 58-candidate plan, all 290
+  completed folds, finite metric records, row counts, and exactly recomputed
+  candidate summaries before selection. The initial SVM rule left `svm-rbf-12`
+  (`C=10`, `gamma=0.01`) and `svm-rbf-16` (`C=100`, `gamma=0.01`) exactly tied
+  on mean recall, mean F1, and recall variability. A transparent protocol
+  clarification added ascending canonical parameters as the final same-branch
+  tie-breaker without consulting validation or test evidence. The selected SVM
+  is `svm-rbf-12`, recorded under `reports/experiments/`.
+- All seven GNB candidates tied on grouped-CV recall, F1, and variability. The
+  locked training-only benchmark used the same stratified 128-row sample for
+  every candidate and passed zero validation/test rows to fitting or timing.
+  It selected `gaussian_naive_bayes-06` (`var_smoothing=1e-7`) by measured mean
+  latency; that small workstation-specific lead is below observed timing
+  variation, and the candidate also had the smallest serialized artifact.
+  Random Forest selected `random_forest-22`. The cross-family recall-first rule
+  advances `svm-rbf-12`; the complete authenticated decision is tracked under
+  `reports/experiments/phase5_classical_selection.json`.
 - Future checkpoint resumes fail closed when the current source-code identity
   differs from the source identity that created the checkpoint, in addition to
   the existing environment, data, fold, feature, and candidate-plan guards.
@@ -159,9 +177,9 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Immediate next slice
 
-Verify the saved candidate record against the Phase 5 evidence contract, then
-apply the locked SVM candidate-selection rule using grouped training-fold
-metrics only. Do not use validation or sealed-test performance for selection.
+Produce validation reports for the three frozen classical baselines without
+changing the selected configurations or the advancing SVM. Keep the held-out
+test partition sealed.
 
 ## Workstation setup
 

@@ -193,6 +193,16 @@
     "quick_mode": {
       "enabled": false,
       "maximum_samples": 2000
+    },
+    "selection_benchmark": {
+      "data_scope": "training_partition",
+      "sample_count": 128,
+      "warmup_rounds": 3,
+      "measured_rounds": 20,
+      "random_seed": 42,
+      "latency_statistic": "mean_seconds_per_image",
+      "serialization_format": "joblib",
+      "serialization_compression": 3
     }
   },
   "models": {
@@ -305,7 +315,8 @@
           "tertiary_metric": "recall_variability",
           "tertiary_direction": "minimize",
           "final_tie_breakers": [
-            "prefer_linear_kernel"
+            "prefer_linear_kernel",
+            "ascending_serialized_parameters"
           ]
         },
         "parameter_space": {

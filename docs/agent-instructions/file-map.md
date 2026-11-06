@@ -63,6 +63,13 @@ files. Update it after structural changes.
 - `src/malaria_detection/registry.py`: closed construction registry for fresh,
   unfitted classical pipelines: fold-scaled Gaussian Naive Bayes, unscaled
   seeded Random Forest, and fold-scaled configured LinearSVC/RBF-SVC branches.
+- `src/malaria_detection/classical_search.py`: deterministic 7/30/21 grouped-CV
+  search execution and resume support; authenticated complete-evidence loading;
+  and fail-closed SVM selection under the locked recall/F1/variability, branch,
+  and canonical-parameter ordering.
+- `src/malaria_detection/classical_selection_benchmark.py`: authenticated,
+  training-only latency and serialized-size benchmarking for candidates that
+  remain tied after grouped-CV metrics.
 - `src/malaria_detection/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
@@ -90,6 +97,11 @@ files. Update it after structural changes.
   tests.
 - `tests/test_registry.py`: exact classical allowlist, pipeline structure,
   configuration routing, fresh-estimator, and unknown-key/branch tests.
+- `tests/test_classical_search.py`: locked candidate enumeration, grouped-fold
+  execution/resume, evidence authentication, SVM selection-policy, and reviewed
+  immutable decision-record tests.
+- `tests/test_classical_selection_benchmark.py`: synthetic proof that the
+  selection benchmark fits and times training rows only.
 - `tests/test_manifest.py`: synthetic manifest, fingerprint, grouped-split, and
   partition-disjointness tests.
 - `tests/test_environment_report.py`: environment-report tests.
@@ -120,6 +132,8 @@ files. Update it after structural changes.
 - `reports/cnn_geometry_audit.json`: tracked reproducible evidence from the
   sealed-manifest training-only CNN source-geometry and padding audit.
 - `reports/experiments/`: reviewed immutable experiment evidence and companion
-  checksums; mutable checkpoints remain under ignored generated-data paths.
+  checksums, including the authenticated classical-search snapshot and frozen
+  SVM selection record; mutable checkpoints remain under ignored generated-data
+  paths.
 - `reports/figures/`: generated evaluation figures.
 

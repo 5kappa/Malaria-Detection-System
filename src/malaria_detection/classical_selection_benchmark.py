@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hmac
 import io
 import json
 import platform
@@ -34,9 +35,72 @@ from malaria_detection.feature_cache import (
     load_feature_cache,
 )
 from malaria_detection.feature_extraction import load_authenticated_manifest_rows
+from malaria_detection.manifest import fingerprint_split_assignments
 from malaria_detection.registry import build_classical_pipeline
 
 Config = Mapping[str, Any]
+
+
+def _require_matching_identity(
+    identity_name: str,
+    current_value: object,
+    evidence_value: object,
+) -> None:
+    if (
+        not isinstance(current_value, str)
+        or not isinstance(evidence_value, str)
+        or not hmac.compare_digest(current_value, evidence_value)
+    ):
+        raise ValueError(
+            f"Selection benchmark {identity_name} does not match authenticated "
+            "search evidence"
+        )
+
+
+def _authenticate_benchmark_identities(
+    manifest_rows: Sequence[Mapping[str, Any]],
+    manifest_metadata: Mapping[str, object],
+    feature_cache: FeatureCache,
+    search_results: Mapping[str, object],
+) -> None:
+    """Bind benchmark inputs to the split and cache used by the search."""
+    included_rows = [row for row in manifest_rows if row["partition"] != "excluded"]
+    split_assignments = {
+        Path(str(row["relative_path"])): str(row["partition"])
+        for row in included_rows
+    }
+    if len(split_assignments) != len(included_rows):
+        raise ValueError("Selection benchmark manifest contains duplicate paths")
+
+    recomputed_split_fingerprint = fingerprint_split_assignments(split_assignments)
+    _require_matching_identity(
+        "split fingerprint",
+        recomputed_split_fingerprint,
+        manifest_metadata.get("split_fingerprint"),
+    )
+
+    current_identities = {
+        "manifest fingerprint": manifest_metadata.get("manifest_fingerprint"),
+        "split fingerprint": recomputed_split_fingerprint,
+        "feature fingerprint": feature_cache.metadata.get("feature_fingerprint"),
+        "feature-cache key": feature_cache.metadata.get("cache_key"),
+        "feature-cache content fingerprint": feature_cache.metadata.get(
+            "content_fingerprint"
+        ),
+    }
+    evidence_keys = {
+        "manifest fingerprint": "manifest_fingerprint",
+        "split fingerprint": "split_fingerprint",
+        "feature fingerprint": "feature_fingerprint",
+        "feature-cache key": "feature_cache_key",
+        "feature-cache content fingerprint": "feature_content_fingerprint",
+    }
+    for identity_name, current_value in current_identities.items():
+        _require_matching_identity(
+            identity_name,
+            current_value,
+            search_results.get(evidence_keys[identity_name]),
+        )
 
 
 def _training_indices(
@@ -193,6 +257,10 @@ def run_configured_gnb_selection_benchmark(
     output_path: Path,
 ) -> dict[str, object]:
     """Authenticate inputs, benchmark tied GNB candidates, and save the result."""
+    if output_path.exists():
+        raise FileExistsError(
+            "Selection benchmark output already exists; use a separate output path"
+        )
     root = project_root.resolve()
     config = load_config(config_path)
     paths = config["paths"]
@@ -222,6 +290,12 @@ def run_configured_gnb_selection_benchmark(
         search_results_path,
         search_checksum_path,
         config,
+    )
+    _authenticate_benchmark_identities(
+        manifest_rows,
+        manifest_metadata,
+        feature_cache,
+        search_results,
     )
     evidence_candidates = validate_classical_search_evidence(search_results, config)
     gnb_evidence = [
@@ -284,7 +358,7 @@ def run_configured_gnb_selection_benchmark(
         "validation_rows_used": 0,
         "test_rows_used": 0,
     }
-    _write_json_atomic(output_path, payload)
+    _write_json_atomic(output_path, payload, replace_existing=False)
     return payload
 
 

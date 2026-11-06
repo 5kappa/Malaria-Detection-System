@@ -97,6 +97,33 @@ def test_select_svm_candidate_uses_f1_inside_recall_window() -> None:
     assert selected["candidate_id"] == "svm-b"
 
 
+def test_select_svm_candidate_includes_exact_recall_window_lower_bound() -> None:
+    candidates = [
+        {
+            "candidate_id": "svm-a",
+            "svm_branch": "linear",
+            "summary": {
+                "mean_recall": 1.0,
+                "mean_f1": 0.800,
+                "recall_variability": 0.03,
+            },
+        },
+        {
+            "candidate_id": "svm-b",
+            "svm_branch": "rbf",
+            "summary": {
+                "mean_recall": 0.995,
+                "mean_f1": 0.801,
+                "recall_variability": 0.03,
+            },
+        },
+    ]
+
+    selected = select_svm_candidate(candidates, _config())
+
+    assert selected["candidate_id"] == "svm-b"
+
+
 def test_select_svm_candidate_excludes_candidates_outside_recall_window() -> None:
     candidates = [
         {

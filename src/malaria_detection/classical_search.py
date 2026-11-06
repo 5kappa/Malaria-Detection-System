@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import math
+import os
 import platform
 import tempfile
 import time
@@ -196,10 +197,11 @@ def _recall_f1_variability_finalists(
     if not candidates:
         raise ValueError("At least one candidate is required for selection")
     best_recall = max(candidate["summary"]["mean_recall"] for candidate in candidates)
+    recall_lower_bound = best_recall - recall_window
     recall_eligible = [
         candidate
         for candidate in candidates
-        if best_recall - candidate["summary"]["mean_recall"] <= recall_window
+        if candidate["summary"]["mean_recall"] >= recall_lower_bound
     ]
     best_f1 = max(candidate["summary"]["mean_f1"] for candidate in recall_eligible)
     f1_tied = [
@@ -506,7 +508,12 @@ def _summarize_candidate(folds: Sequence[Mapping[str, Any]]) -> dict[str, object
     return summary
 
 
-def _write_json_atomic(path: Path, payload: Mapping[str, object]) -> None:
+def _write_json_atomic(
+    path: Path,
+    payload: Mapping[str, object],
+    *,
+    replace_existing: bool = True,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path: Path | None = None
     try:
@@ -521,7 +528,12 @@ def _write_json_atomic(path: Path, payload: Mapping[str, object]) -> None:
         ) as output_file:
             temporary_path = Path(output_file.name)
             output_file.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-        temporary_path.replace(path)
+        if replace_existing:
+            temporary_path.replace(path)
+        elif os.name == "nt":
+            temporary_path.rename(path)
+        else:
+            os.link(temporary_path, path)
     finally:
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)

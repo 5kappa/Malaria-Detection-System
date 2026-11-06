@@ -153,10 +153,10 @@ ablation reference.
    scaled GNB, unscaled Random Forest, and scaled SVM.
 - [x] Run the locked grouped searches on the same five training folds: 7 GNB,
    30 seeded Random Forest, and 21 SVM candidates.
-- [ ] Save every candidate, fold score, selected parameters, duration, and
+- [x] Save every candidate, fold score, selected parameters, duration, and
    convergence/error record.
-- [ ] Select the SVM kernel/configuration under its locked rule.
-- [ ] Select one advancing classical classifier under the locked recall-first
+- [x] Select the SVM kernel/configuration under its locked rule.
+- [x] Select one advancing classical classifier under the locked recall-first
    grouped-CV rule; do not use validation or test performance for advancement.
 - [ ] Produce validation reports for the frozen classical baselines without
    opening the test set.
@@ -170,6 +170,23 @@ with no failed folds. The reviewed immutable result is tracked at
 `reports/experiments/phase5_classical_search_results.json`; its SHA-256 is
 `f7dd89b7e68bed9f6aa12bb7074b5fcce15cd58d3faa45707545e2f35cff8c0e`.
 Validation and sealed-test results remain unopened.
+
+Selection evidence (2026-11-06): fail-closed validation authenticated and
+recomputed the complete result before selection. An exact grouped-CV tie between
+two RBF candidates exposed an incomplete same-branch tie policy. The documented
+training-CV-only clarification added ascending canonical parameters as the final
+tie-breaker and selected `svm-rbf-12` (`C=10`, `gamma=0.01`). The immutable
+decision record is `reports/experiments/phase5_svm_selection.json`. No validation
+or held-out test evidence was consulted.
+
+The seven GNB candidates also tied on all grouped-CV selection metrics. A locked
+training-only latency/artifact benchmark selected `gaussian_naive_bayes-06`
+(`var_smoothing=1e-7`); its small latency lead is workstation-specific and below
+the observed timing variation, while its serialized artifact was also the
+smallest. Random Forest resolved to `random_forest-22`. The cross-family rule
+selected `svm-rbf-12` as the advancing classical baseline at the recall stage.
+The complete decision is recorded in
+`reports/experiments/phase5_classical_selection.json`.
 
 ## Phase 6 — Implement and select the transfer-learned CNN
 

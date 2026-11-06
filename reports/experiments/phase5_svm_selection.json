@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "selection_scope": "training_partition_grouped_cross_validation",
+  "source_evidence": {
+    "path": "phase5_classical_search_results.json",
+    "sha256": "f7dd89b7e68bed9f6aa12bb7074b5fcce15cd58d3faa45707545e2f35cff8c0e",
+    "candidate_plan_fingerprint": "d9d0058f17c15cb218f311af029b58d296b0b3afd5d67b5f4c8c6468205d3699",
+    "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+    "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+    "feature_fingerprint": "4f5b57fbea74ae1ef6ccacb7a57ced28f956dbb5d0bcac7f331410e9974a89a5",
+    "fold_content_fingerprint": "4738962cd846df7a3960618240c7eae6038f5ae19ee9ddc12bf729695be05715"
+  },
+  "selection_policy": {
+    "primary_metric": "mean_recall",
+    "primary_direction": "maximize",
+    "recall_window_absolute": 0.005,
+    "secondary_metric": "mean_f1",
+    "secondary_direction": "maximize",
+    "tertiary_metric": "recall_variability",
+    "tertiary_direction": "minimize",
+    "final_tie_breakers": [
+      "prefer_linear_kernel",
+      "ascending_serialized_parameters"
+    ]
+  },
+  "svm_candidate_count": 21,
+  "best_mean_recall": 1.0,
+  "recall_floor": 0.995,
+  "final_metric_tie": {
+    "candidate_ids": [
+      "svm-rbf-12",
+      "svm-rbf-16"
+    ],
+    "mean_recall": 0.9991718252795305,
+    "mean_f1": 0.6908198271418418,
+    "recall_variability": 0.0009631908079391532
+  },
+  "protocol_clarification": {
+    "date": "2026-11-06",
+    "reason": "The authenticated grouped-CV result exposed an exact same-branch tie not resolved by the initial policy.",
+    "rule_added": "ascending_serialized_parameters",
+    "validation_evidence_consulted": false,
+    "test_evidence_consulted": false,
+    "interpretation": "The rule makes selection deterministic and does not claim empirical superiority for the selected C value."
+  },
+  "selected_candidate": {
+    "candidate_id": "svm-rbf-12",
+    "svm_branch": "rbf",
+    "parameters": {
+      "C": 10,
+      "gamma": 0.01
+    },
+    "mean_recall": 0.9991718252795305,
+    "mean_f1": 0.6908198271418418,
+    "recall_variability": 0.0009631908079391532
+  }
+}

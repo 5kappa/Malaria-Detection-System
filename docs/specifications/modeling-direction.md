@@ -65,9 +65,17 @@ Selection is deterministic:
 1. find the highest mean grouped-CV Parasitized recall;
 2. among candidates no more than `0.005` absolute recall below that result,
    choose the highest mean F1;
-3. if still tied, choose the lowest fold-to-fold recall variability; and
+3. if still tied, choose the lowest fold-to-fold recall variability;
 4. if a Linear and an RBF candidate remain tied, choose Linear for its lower
-   inference cost and simpler deployment.
+   inference cost and simpler deployment; and
+5. if candidates from the same branch remain tied, choose the ascending
+   canonical serialized parameter mapping.
+
+The fifth step was added transparently on 2026-11-06 after the authenticated
+grouped-CV result exposed an exact same-branch tie between `svm-rbf-12` and
+`svm-rbf-16`. It completes the deterministic policy without consulting
+validation or held-out test evidence and selects `svm-rbf-12`; it is not a
+claim that `C=10` is empirically superior to `C=100` outside the recorded tie.
 
 Do not enable probability estimation during this search. Any probability
 calibration or classification-threshold study is a separate, later decision
@@ -110,6 +118,19 @@ measured inference latency, smaller artifact, and stable serialized parameter
 order. Record every sampled Random Forest configuration so the search is fully
 reproducible. Parallel-worker counts may be set after hardware measurement but
 must not change the sampled candidates or folds.
+
+The training-only tie benchmark was locked before execution on 2026-11-06. It
+refits tied candidates on all 19,305 training rows, uses one seed-42 stratified
+sample of 128 training rows for every candidate, performs three warm-up rounds
+and twenty measured single-image rounds, and deterministically shuffles
+candidate and sample order per round. Each timing call produces both the class
+prediction and native score. Artifact size uses joblib compression level 3.
+The benchmark passes no validation or test rows to fitting or timing. All seven
+GNB candidates tied on grouped-CV metrics; the benchmark selected
+`gaussian_naive_bayes-06` (`var_smoothing=1e-7`) by the lowest measured mean
+latency, and it also produced the smallest serialized artifact. The latency
+lead is smaller than its observed timing variation and is recorded as a
+workstation-specific deterministic tie-break, not a general speed claim.
 
 Select exactly one classical classifier to advance to optional feature
 ablation using training-partition grouped-CV results only:

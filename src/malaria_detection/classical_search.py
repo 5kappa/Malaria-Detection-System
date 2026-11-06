@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
+import math
+import os
 import platform
 import tempfile
 import time
@@ -40,6 +43,15 @@ from malaria_detection.registry import build_classical_pipeline
 
 Config = Mapping[str, Any]
 ProgressCallback = Callable[[int, int, str, int], None]
+FOLD_METRIC_NAMES = (
+    "recall",
+    "precision",
+    "f1",
+    "accuracy",
+    "balanced_accuracy",
+    "specificity",
+    "roc_auc",
+)
 
 
 @dataclass(frozen=True)
@@ -152,6 +164,294 @@ def enumerate_classical_candidates(config: Config) -> tuple[SearchCandidate, ...
     return tuple(candidates)
 
 
+def select_svm_candidate(
+    candidates: Sequence[Mapping[str, Any]],
+    config: Config,
+) -> Mapping[str, Any]:
+    """Select the frozen SVM candidate from grouped training-CV summaries."""
+    recall_window = config["models"]["svm"]["search"]["selection_policy"][
+        "recall_window_absolute"
+    ]
+    variability_tied = _recall_f1_variability_finalists(candidates, recall_window)
+    linear_tied = [
+        candidate for candidate in variability_tied if candidate["svm_branch"] == "linear"
+    ]
+    finalists = linear_tied or variability_tied
+    if len(finalists) == 1:
+        return finalists[0]
+    serialized_parameters = [
+        _canonical_json(candidate["parameters"]) for candidate in finalists
+    ]
+    if len(set(serialized_parameters)) != len(serialized_parameters):
+        raise ValueError(
+            "The locked SVM selection policy found duplicate finalist parameters"
+        )
+    return min(finalists, key=lambda candidate: _canonical_json(candidate["parameters"]))
+
+
+def _recall_f1_variability_finalists(
+    candidates: Sequence[Mapping[str, Any]],
+    recall_window: float,
+) -> list[Mapping[str, Any]]:
+    """Apply the shared recall, F1, and variability ordering."""
+    if not candidates:
+        raise ValueError("At least one candidate is required for selection")
+    best_recall = max(candidate["summary"]["mean_recall"] for candidate in candidates)
+    recall_lower_bound = best_recall - recall_window
+    recall_eligible = [
+        candidate
+        for candidate in candidates
+        if candidate["summary"]["mean_recall"] >= recall_lower_bound
+    ]
+    best_f1 = max(candidate["summary"]["mean_f1"] for candidate in recall_eligible)
+    f1_tied = [
+        candidate
+        for candidate in recall_eligible
+        if candidate["summary"]["mean_f1"] == best_f1
+    ]
+    lowest_variability = min(
+        candidate["summary"]["recall_variability"] for candidate in f1_tied
+    )
+    variability_tied = [
+        candidate
+        for candidate in f1_tied
+        if candidate["summary"]["recall_variability"] == lowest_variability
+    ]
+    return variability_tied
+
+
+def select_classical_family_candidate(
+    candidates: Sequence[Mapping[str, Any]],
+    model_key: str,
+    config: Config,
+) -> Mapping[str, Any]:
+    """Select one within-family candidate or require missing benchmark evidence."""
+    if model_key == "svm":
+        return select_svm_candidate(candidates, config)
+    if model_key not in ("gaussian_naive_bayes", "random_forest"):
+        raise ValueError(f"Unknown classical model key: {model_key}")
+    if any(candidate.get("model_key") != model_key for candidate in candidates):
+        raise ValueError("Within-family selection received a foreign candidate")
+
+    recall_window = config["models"][model_key]["search"]["selection_policy"][
+        "recall_window_absolute"
+    ]
+    finalists = _recall_f1_variability_finalists(candidates, recall_window)
+    if len(finalists) == 1:
+        return finalists[0]
+    if any(not isinstance(candidate.get("selection_benchmark"), dict) for candidate in finalists):
+        raise ValueError(
+            f"{model_key} selection requires measured inference-latency and "
+            "artifact-size evidence to resolve the remaining tie"
+        )
+    lowest_latency = min(
+        candidate["selection_benchmark"]["mean_inference_latency_seconds"]
+        for candidate in finalists
+    )
+    latency_tied = [
+        candidate
+        for candidate in finalists
+        if candidate["selection_benchmark"]["mean_inference_latency_seconds"]
+        == lowest_latency
+    ]
+    smallest_artifact = min(
+        candidate["selection_benchmark"]["serialized_artifact_bytes"]
+        for candidate in latency_tied
+    )
+    artifact_tied = [
+        candidate
+        for candidate in latency_tied
+        if candidate["selection_benchmark"]["serialized_artifact_bytes"]
+        == smallest_artifact
+    ]
+    return min(
+        artifact_tied,
+        key=lambda candidate: _canonical_json(candidate["parameters"]),
+    )
+
+
+def select_advancing_classical_model_key(
+    candidates: Sequence[Mapping[str, Any]],
+    config: Config,
+) -> str:
+    """Select the advancing family without inventing unresolved family parameters."""
+    expected_model_keys = {"gaussian_naive_bayes", "random_forest", "svm"}
+    actual_model_keys = {str(candidate.get("model_key")) for candidate in candidates}
+    if actual_model_keys != expected_model_keys:
+        raise ValueError("Advancement selection requires all three classical families")
+
+    family_representatives: list[Mapping[str, Any]] = []
+    for model_key in sorted(expected_model_keys):
+        family_candidates = [
+            candidate for candidate in candidates if candidate["model_key"] == model_key
+        ]
+        recall_window = config["models"][model_key]["search"]["selection_policy"][
+            "recall_window_absolute"
+        ]
+        finalists = _recall_f1_variability_finalists(
+            family_candidates,
+            recall_window,
+        )
+        family_representatives.append(finalists[0])
+
+    advancement_window = config["models"]["svm"]["search"]["selection_policy"][
+        "recall_window_absolute"
+    ]
+    finalists = _recall_f1_variability_finalists(
+        family_representatives,
+        advancement_window,
+    )
+    if len(finalists) != 1:
+        raise ValueError(
+            "Cross-family advancement requires measured inference-latency and "
+            "artifact-size evidence to resolve the remaining tie"
+        )
+    return str(finalists[0]["model_key"])
+
+
+def validate_classical_search_evidence(
+    results: Mapping[str, Any],
+    config: Config,
+) -> tuple[Mapping[str, Any], ...]:
+    """Validate one complete classical-search record before model selection."""
+    expected_candidates = enumerate_classical_candidates(config)
+    expected_plan = [_candidate_record(candidate) for candidate in expected_candidates]
+    expected_candidate_count = len(expected_plan)
+    expected_fold_count = int(config["cross_validation"]["folds"])
+
+    if results.get("schema_version") != 1:
+        raise ValueError("Classical-search evidence has an incompatible schema version")
+    if results.get("status") != "completed":
+        raise ValueError("Classical-search evidence is not complete")
+    if results.get("candidate_plan") != expected_plan:
+        raise ValueError("Classical-search evidence does not match the locked candidate plan")
+    if results.get("candidate_plan_fingerprint") != _sha256_json(expected_plan):
+        raise ValueError("Classical-search candidate-plan fingerprint is invalid")
+    if results.get("candidate_count") != expected_candidate_count:
+        raise ValueError("Classical-search evidence has an invalid candidate count")
+    if results.get("fit_count") != expected_candidate_count * expected_fold_count:
+        raise ValueError("Classical-search evidence has an invalid fit count")
+
+    training_record_count = results.get("training_record_count")
+    if (
+        isinstance(training_record_count, bool)
+        or not isinstance(training_record_count, int)
+        or training_record_count <= 0
+    ):
+        raise ValueError("Classical-search evidence has an invalid training row count")
+
+    raw_candidates = results.get("candidates")
+    if not isinstance(raw_candidates, list):
+        raise TypeError("Classical-search evidence candidates must be a list")
+    if len(raw_candidates) != expected_candidate_count:
+        raise ValueError("Classical-search evidence does not contain every candidate")
+
+    validated_candidates: list[Mapping[str, Any]] = []
+    for index, (raw_candidate, expected_candidate) in enumerate(
+        zip(raw_candidates, expected_plan, strict=True)
+    ):
+        if not isinstance(raw_candidate, dict):
+            raise TypeError("Classical-search candidate records must be objects")
+        for key in ("candidate_id", "model_key", "svm_branch", "parameters"):
+            if raw_candidate.get(key) != expected_candidate[key]:
+                raise ValueError(
+                    "Classical-search candidate does not match the locked plan at "
+                    f"index {index}"
+                )
+
+        folds = raw_candidate.get("folds")
+        if not isinstance(folds, list):
+            raise TypeError("Classical-search candidate folds must be a list")
+        if len(folds) != expected_fold_count:
+            raise ValueError(
+                f"Classical-search candidate {raw_candidate['candidate_id']} does not "
+                f"contain all {expected_fold_count} folds"
+            )
+        if any(not isinstance(fold, dict) for fold in folds):
+            raise TypeError("Classical-search fold records must be objects")
+        if [fold["fold"] for fold in folds] != list(range(expected_fold_count)):
+            raise ValueError("Classical-search candidate folds are not complete and ordered")
+
+        for fold in folds:
+            if fold.get("status") != "completed" or fold.get("error") is not None:
+                raise ValueError("Classical-search evidence contains a failed fold")
+            if (
+                fold.get("fit_record_count", 0)
+                + fold.get("validation_record_count", 0)
+                != training_record_count
+            ):
+                raise ValueError("Classical-search fold row counts are inconsistent")
+            for duration_name in (
+                "fit_duration_seconds",
+                "score_duration_seconds",
+            ):
+                duration = fold.get(duration_name)
+                if (
+                    isinstance(duration, bool)
+                    or not isinstance(duration, (int, float))
+                    or not math.isfinite(duration)
+                    or duration < 0
+                ):
+                    raise ValueError(
+                        f"Classical-search fold has an invalid {duration_name}"
+                    )
+            metrics = fold.get("metrics")
+            if not isinstance(metrics, dict) or set(metrics) != set(FOLD_METRIC_NAMES):
+                raise ValueError("Classical-search fold metrics do not match the contract")
+            if any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                for value in metrics.values()
+            ):
+                raise ValueError("Classical-search fold metrics must be finite numbers")
+            if not isinstance(fold.get("warnings"), list):
+                raise TypeError("Classical-search fold warnings must be a list")
+
+        summary = raw_candidate.get("summary")
+        if not isinstance(summary, dict):
+            raise TypeError("Classical-search candidate summary must be an object")
+        if summary != _summarize_candidate(folds):
+            raise ValueError("Classical-search candidate summary does not match its folds")
+        validated_candidates.append(raw_candidate)
+
+    return tuple(validated_candidates)
+
+
+def load_classical_search_evidence(
+    results_path: Path,
+    checksum_path: Path,
+    config: Config,
+) -> dict[str, Any]:
+    """Authenticate, decode, and validate immutable classical-search evidence."""
+    checksum_parts = checksum_path.read_text(encoding="utf-8").split()
+    if len(checksum_parts) != 2 or Path(checksum_parts[1]).name != results_path.name:
+        raise ValueError("Classical-search checksum record is malformed")
+    expected_digest = checksum_parts[0].lower()
+    results_bytes = results_path.read_bytes()
+    actual_digest = hashlib.sha256(results_bytes).hexdigest()
+    if not hmac.compare_digest(actual_digest, expected_digest):
+        raise ValueError("Classical-search evidence does not match its SHA-256 record")
+
+    decoded = json.loads(results_bytes)
+    if not isinstance(decoded, dict):
+        raise TypeError("Classical-search evidence must be a JSON object")
+    validate_classical_search_evidence(decoded, config)
+    return decoded
+
+
+def select_svm_from_search_results(
+    results: Mapping[str, Any],
+    config: Config,
+) -> Mapping[str, Any]:
+    """Validate complete search evidence, then select its frozen SVM candidate."""
+    candidates = validate_classical_search_evidence(results, config)
+    svm_candidates = [
+        candidate for candidate in candidates if candidate["model_key"] == "svm"
+    ]
+    return select_svm_candidate(svm_candidates, config)
+
+
 def _prediction_scores(pipeline: object, features: np.ndarray) -> np.ndarray:
     classifier = pipeline.named_steps["classifier"]  # type: ignore[attr-defined]
     if hasattr(pipeline, "predict_proba"):
@@ -208,7 +508,12 @@ def _summarize_candidate(folds: Sequence[Mapping[str, Any]]) -> dict[str, object
     return summary
 
 
-def _write_json_atomic(path: Path, payload: Mapping[str, object]) -> None:
+def _write_json_atomic(
+    path: Path,
+    payload: Mapping[str, object],
+    *,
+    replace_existing: bool = True,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path: Path | None = None
     try:
@@ -223,7 +528,12 @@ def _write_json_atomic(path: Path, payload: Mapping[str, object]) -> None:
         ) as output_file:
             temporary_path = Path(output_file.name)
             output_file.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-        temporary_path.replace(path)
+        if replace_existing:
+            temporary_path.replace(path)
+        elif os.name == "nt":
+            temporary_path.rename(path)
+        else:
+            os.link(temporary_path, path)
     finally:
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)

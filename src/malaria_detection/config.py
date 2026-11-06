@@ -347,9 +347,20 @@ REQUIRED_TRAINING_KEYS = frozenset(
         "n_jobs",
         "error_score",
         "quick_mode",
+        "selection_benchmark",
     }
 )
 REQUIRED_QUICK_MODE_KEYS = frozenset({"enabled", "maximum_samples"})
+EXPECTED_SELECTION_BENCHMARK = {
+    "data_scope": "training_partition",
+    "sample_count": 128,
+    "warmup_rounds": 3,
+    "measured_rounds": 20,
+    "random_seed": 42,
+    "latency_statistic": "mean_seconds_per_image",
+    "serialization_format": "joblib",
+    "serialization_compression": 3,
+}
 
 
 # MODELS
@@ -444,7 +455,12 @@ EXPECTED_CLASSICAL_SELECTION_POLICIES = {
         ]
     },
     "svm": COMMON_CLASSICAL_SELECTION_POLICY
-    | {"final_tie_breakers": ["prefer_linear_kernel"]},
+    | {
+        "final_tie_breakers": [
+            "prefer_linear_kernel",
+            "ascending_serialized_parameters",
+        ]
+    },
 }
 EXPECTED_CLASSICAL_SEARCH_SPACES = {
     "gaussian_naive_bayes": {
@@ -1622,6 +1638,7 @@ def _validate_training_config(
     n_jobs = training_config["n_jobs"]
     error_score = training_config["error_score"]
     quick_mode_config = training_config["quick_mode"]
+    selection_benchmark = training_config["selection_benchmark"]
     _validate_boolean(
         refit_selected_candidate,
         "Training refit selected candidate",
@@ -1654,6 +1671,17 @@ def _validate_training_config(
         quick_mode_config["maximum_samples"],
         "Training quick mode maximum samples",
     )
+    selection_benchmark = _validate_dictionary(
+        selection_benchmark,
+        "Training selection benchmark",
+    )
+    if not _values_match_with_exact_types(
+        selection_benchmark,
+        EXPECTED_SELECTION_BENCHMARK,
+    ):
+        raise ValueError(
+            "Training selection benchmark does not match the locked protocol"
+        )
 
 
 # MODELS

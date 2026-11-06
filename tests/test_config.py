@@ -1917,6 +1917,21 @@ def test_pipeline_config_refits_the_policy_selected_candidate(
     assert valid_config["training"]["refit_selected_candidate"] is True
 
 
+def test_pipeline_config_locks_classical_selection_benchmark(
+    valid_config: dict,
+) -> None:
+    assert valid_config["training"]["selection_benchmark"] == {
+        "data_scope": "training_partition",
+        "sample_count": 128,
+        "warmup_rounds": 3,
+        "measured_rounds": 20,
+        "random_seed": 42,
+        "latency_statistic": "mean_seconds_per_image",
+        "serialization_format": "joblib",
+        "serialization_compression": 3,
+    }
+
+
 def test_validate_config_requires_selected_candidate_refit(
     valid_config: dict,
 ) -> None:
@@ -2086,7 +2101,12 @@ EXPECTED_CLASSICAL_SEARCHES = {
         "candidate_count": 21,
         "fold_source": "cross_validation",
         "selection_policy": COMMON_CLASSICAL_SELECTION_POLICY
-        | {"final_tie_breakers": ["prefer_linear_kernel"]},
+        | {
+            "final_tie_breakers": [
+                "prefer_linear_kernel",
+                "ascending_serialized_parameters",
+            ]
+        },
         "parameter_space": {
             "linear": {
                 "estimator": "LinearSVC",
@@ -2267,7 +2287,7 @@ def test_validate_config_requires_shared_grouped_fold_source(
     [
         ("gaussian_naive_bayes", "recall_window_absolute", 0.0),
         ("random_forest", "secondary_metric", "precision"),
-        ("svm", "final_tie_breakers", ["prefer_rbf_kernel"]),
+        ("svm", "final_tie_breakers", ["prefer_linear_kernel"]),
     ],
 )
 def test_validate_config_requires_locked_candidate_selection_policy(

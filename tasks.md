@@ -75,26 +75,26 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 ## Phase 5 — Model registry and pipelines
 
 - [ ] Implement the closed registry for all four approved model families and their trusted artifact adapters.
-- [ ] Build the Gaussian Naive Bayes pipeline with fold-local StandardScaler and no PCA.
-- [ ] Build the Random Forest pipeline with bounded forest parameters and parallel CPU use.
-- [ ] Build the SVM pipeline with fold-local StandardScaler, LinearSVC/RBF-SVC branches, and probability estimation disabled.
+- [x] Build the Gaussian Naive Bayes pipeline with fold-local StandardScaler and no PCA.
+- [x] Build the Random Forest pipeline with bounded forest parameters and parallel CPU use.
+- [x] Build the SVM pipeline with fold-local StandardScaler, LinearSVC/RBF-SVC branches, and probability estimation disabled.
 - [ ] Build the transfer-learning CNN path with an allowlisted EfficientNetB0 or ResNet50 backbone and the locked binary head.
-- [ ] Encode the locked seven-candidate GNB, 30-candidate Random Forest, and 21-candidate SVM search spaces.
-- [ ] Keep PCA out of every baseline pipeline.
-- [ ] Add tests proving the registry has exactly four entries and unknown keys fail.
+- [x] Encode the locked seven-candidate GNB, 30-candidate Random Forest, and 21-candidate SVM search spaces.
+- [x] Keep PCA out of every baseline pipeline.
+- [x] Add tests proving the classical registry has exactly three entries and unknown keys fail; the CNN registry entry remains pending.
 - [ ] Add a quick mode that trains on a small stratified subset for development checks.
 
 ## Phase 6 — Training and model selection
 
-- [ ] Load the fixed manifest and cached features rather than resplitting in memory.
-- [ ] Generate one shuffled five-fold `StratifiedGroupKFold` assignment on the training partition using `leakage_group_id` and seed 42.
-- [ ] Reuse those folds for exhaustive GNB search, seeded randomized Random Forest search, and exhaustive SVM search.
+- [x] Load the fixed manifest and cached features rather than resplitting in memory.
+- [x] Generate one shuffled five-fold `StratifiedGroupKFold` assignment on the training partition using `leakage_group_id` and seed 42.
+- [x] Reuse those folds for exhaustive GNB search, seeded randomized Random Forest search, and exhaustive SVM search.
 - [ ] Run the training-only CNN hardware feasibility check for EfficientNetB0 and ResNet50.
 - [ ] If both backbones are feasible, apply the locked three-seed validation selection protocol; otherwise document the feasible approved choice.
-- [ ] Persist fold-level scores, mean, standard deviation, chosen parameters, and training duration.
+- [x] Persist fold-level scores, mean, standard deviation, chosen parameters, and training duration.
 - [ ] Use validation only where the locked protocol calls for it, including CNN backbone selection; report frozen classical validation results without changing classical advancement.
 - [ ] Apply each predeclared recall-first/F1/variability ordering and review precision/false-positive trade-offs.
-- [ ] Select one classical baseline to advance using grouped-CV recall, the 0.005 recall window, F1, variability, latency, artifact size, then stable key.
+- [x] Select one classical baseline to advance using grouped-CV recall, the 0.005 recall window, F1, variability, latency, artifact size, then stable key.
 - [ ] Hold the scheduled scope gate before optional ablation or final test evaluation.
 - [ ] Freeze model configurations and native decision rules before opening the test partition.
 - [ ] Refit each frozen model on the intended train-plus-validation data under its recorded protocol.

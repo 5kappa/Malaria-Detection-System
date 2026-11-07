@@ -532,9 +532,25 @@ POSITIVE_EVALUATION_INTEGER_KEYS = (
 )
 REQUIRED_EVALUATION_KEYS = frozenset(
     {
+        "classical_validation",
         "final_test_evaluation_runs",
         *POSITIVE_EVALUATION_INTEGER_KEYS,
         *EVALUATION_BOOLEAN_KEYS,
+    }
+)
+REQUIRED_CLASSICAL_VALIDATION_KEYS = frozenset(
+    {"fit_scope", "evaluation_scope", "selection_effect", "degeneracy_policy"}
+)
+EXPECTED_CLASSICAL_VALIDATION_VALUES = {
+    "fit_scope": "training_partition",
+    "evaluation_scope": "validation_partition_once",
+    "selection_effect": "report_only_no_reselection",
+}
+REQUIRED_DEGENERACY_POLICY_KEYS = frozenset(
+    {
+        "one_class_prediction_status",
+        "severe_positive_bias_specificity_below",
+        "severe_positive_bias_predicted_positive_rate_above",
     }
 )
 
@@ -1906,6 +1922,46 @@ def _validate_evaluation_config(evaluation_config: object) -> None:
 
     if evaluation_config["optimize_threshold_on_validation"] is not False:
         raise ValueError("Threshold optimization on validation must be false")
+
+    classical_validation = _validate_configuration_object(
+        evaluation_config["classical_validation"],
+        REQUIRED_CLASSICAL_VALIDATION_KEYS,
+        "Classical validation configuration",
+    )
+    for setting_key, expected_value in EXPECTED_CLASSICAL_VALIDATION_VALUES.items():
+        _validate_string(
+            classical_validation[setting_key],
+            f"Classical validation {setting_key.replace('_', ' ')}",
+        )
+        if classical_validation[setting_key] != expected_value:
+            raise ValueError(
+                f"Classical validation {setting_key.replace('_', ' ')} must be "
+                f"{expected_value}"
+            )
+
+    degeneracy_policy = _validate_configuration_object(
+        classical_validation["degeneracy_policy"],
+        REQUIRED_DEGENERACY_POLICY_KEYS,
+        "Classical validation degeneracy policy",
+    )
+    if degeneracy_policy["one_class_prediction_status"] != "degenerate":
+        raise ValueError(
+            "Classical validation one-class prediction status must be degenerate"
+        )
+    for setting_key in (
+        "severe_positive_bias_specificity_below",
+        "severe_positive_bias_predicted_positive_rate_above",
+    ):
+        value = degeneracy_policy[setting_key]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not 0.0 < value < 1.0
+        ):
+            raise ValueError(
+                f"Classical validation {setting_key.replace('_', ' ')} must be "
+                "strictly between 0 and 1"
+            )
 
 
 # ARTIFACTS

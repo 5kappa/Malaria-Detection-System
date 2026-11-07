@@ -363,6 +363,16 @@
   },
   "evaluation": {
     "optimize_threshold_on_validation": false,
+    "classical_validation": {
+      "fit_scope": "training_partition",
+      "evaluation_scope": "validation_partition_once",
+      "selection_effect": "report_only_no_reselection",
+      "degeneracy_policy": {
+        "one_class_prediction_status": "degenerate",
+        "severe_positive_bias_specificity_below": 0.1,
+        "severe_positive_bias_predicted_positive_rate_above": 0.9
+      }
+    },
     "final_test_evaluation_runs": 1,
     "latency_warmup_runs": 3,
     "latency_measurement_runs": 30,

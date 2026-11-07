@@ -1,0 +1,247 @@
+{
+  "advancing_classical_model": {
+    "candidate_id": "svm-rbf-12",
+    "model_key": "svm",
+    "unchanged_by_validation": true
+  },
+  "evaluation_scope": "validation_partition_once",
+  "execution_history": {
+    "completed_report_attempts": 1,
+    "prior_interrupted_unreported_attempts": 1,
+    "protocol_deviation": {
+      "artifacts_written": false,
+      "interpretation": "The completion run may re-evaluate models completed in memory before the interrupted attempt; no prior metric was observed or used for a decision.",
+      "metrics_observed": false,
+      "model_completion": "unknown",
+      "occurred": true,
+      "selection_changed": false,
+      "type": "interrupted_unreported_validation_attempt"
+    }
+  },
+  "models": [
+    {
+      "candidate_id": "gaussian_naive_bayes-06",
+      "confusion_matrix": {
+        "false_negative": 510,
+        "false_positive": 500,
+        "true_negative": 1611,
+        "true_positive": 1536
+      },
+      "display_name": "Gaussian Naive Bayes",
+      "fit_record_count": 19305,
+      "metrics": {
+        "accuracy": 0.7570363242723117,
+        "balanced_accuracy": 0.756939283268343,
+        "f1": 0.7525722684958354,
+        "precision": 0.7544204322200393,
+        "recall": 0.750733137829912,
+        "roc_auc": 0.8297320093556398,
+        "specificity": 0.763145428706774
+      },
+      "model_key": "gaussian_naive_bayes",
+      "native_score": {
+        "calibrated": false,
+        "decision_boundary": null,
+        "decision_rule": "higher_class_score",
+        "type": "positive_class_probability"
+      },
+      "parameters": {
+        "var_smoothing": 1e-07
+      },
+      "prediction_behavior": {
+        "predicted_classes": [
+          0,
+          1
+        ],
+        "predicted_negative_count": 2121,
+        "predicted_negative_rate": 0.5102237190281453,
+        "predicted_positive_count": 2036,
+        "predicted_positive_rate": 0.4897762809718547,
+        "selection_effect": "report_only_no_reselection",
+        "status": "not_flagged"
+      },
+      "svm_branch": null,
+      "test_rows_fit": 0,
+      "test_rows_scored": 0,
+      "timing": {
+        "fit_duration_seconds": 1.0442827999995643,
+        "predict_duration_seconds": 0.2618023999993966,
+        "prediction_seconds_per_record": 6.297868655265734e-05,
+        "score_duration_seconds": 0.2326947999999902,
+        "score_seconds_per_record": 5.597661775318504e-05
+      },
+      "validation_record_count": 4157
+    },
+    {
+      "candidate_id": "random_forest-22",
+      "confusion_matrix": {
+        "false_negative": 87,
+        "false_positive": 68,
+        "true_negative": 2043,
+        "true_positive": 1959
+      },
+      "display_name": "Random Forest",
+      "fit_record_count": 19305,
+      "metrics": {
+        "accuracy": 0.9627134953091172,
+        "balanced_accuracy": 0.9626328920846119,
+        "f1": 0.9619445126442425,
+        "precision": 0.9664528860384806,
+        "recall": 0.9574780058651027,
+        "roc_auc": 0.9912854650939339,
+        "specificity": 0.9677877783041212
+      },
+      "model_key": "random_forest",
+      "native_score": {
+        "calibrated": false,
+        "decision_boundary": null,
+        "decision_rule": "higher_class_score",
+        "type": "positive_class_probability"
+      },
+      "parameters": {
+        "class_weight": null,
+        "max_depth": 30,
+        "max_features": null,
+        "min_samples_leaf": 2,
+        "min_samples_split": 5,
+        "n_estimators": 200
+      },
+      "prediction_behavior": {
+        "predicted_classes": [
+          0,
+          1
+        ],
+        "predicted_negative_count": 2130,
+        "predicted_negative_rate": 0.5123887418811643,
+        "predicted_positive_count": 2027,
+        "predicted_positive_rate": 0.4876112581188357,
+        "selection_effect": "report_only_no_reselection",
+        "status": "not_flagged"
+      },
+      "svm_branch": null,
+      "test_rows_fit": 0,
+      "test_rows_scored": 0,
+      "timing": {
+        "fit_duration_seconds": 818.4521687999995,
+        "predict_duration_seconds": 0.04903490000015154,
+        "prediction_seconds_per_record": 1.179574212175885e-05,
+        "score_duration_seconds": 0.04782969999996567,
+        "score_seconds_per_record": 1.1505821505885415e-05
+      },
+      "validation_record_count": 4157
+    },
+    {
+      "candidate_id": "svm-rbf-12",
+      "confusion_matrix": {
+        "false_negative": 0,
+        "false_positive": 1858,
+        "true_negative": 253,
+        "true_positive": 2046
+      },
+      "display_name": "Support Vector Machine",
+      "fit_record_count": 19305,
+      "metrics": {
+        "accuracy": 0.5530430598989656,
+        "balanced_accuracy": 0.5599242065371861,
+        "f1": 0.6877310924369748,
+        "precision": 0.524077868852459,
+        "recall": 1.0,
+        "roc_auc": 0.7961316531708182,
+        "specificity": 0.11984841307437233
+      },
+      "model_key": "svm",
+      "native_score": {
+        "calibrated": false,
+        "decision_boundary": 0.0,
+        "decision_rule": "greater_than_or_equal",
+        "type": "decision_margin"
+      },
+      "parameters": {
+        "C": 10,
+        "gamma": 0.01
+      },
+      "prediction_behavior": {
+        "predicted_classes": [
+          0,
+          1
+        ],
+        "predicted_negative_count": 253,
+        "predicted_negative_rate": 0.060861197979312005,
+        "predicted_positive_count": 3904,
+        "predicted_positive_rate": 0.939138802020688,
+        "selection_effect": "report_only_no_reselection",
+        "status": "severely_positive_biased"
+      },
+      "svm_branch": "rbf",
+      "test_rows_fit": 0,
+      "test_rows_scored": 0,
+      "timing": {
+        "fit_duration_seconds": 668.5077984,
+        "predict_duration_seconds": 76.51663409999946,
+        "prediction_seconds_per_record": 0.018406695718065785,
+        "score_duration_seconds": 76.65706619999946,
+        "score_seconds_per_record": 0.018440477796487723
+      },
+      "validation_record_count": 4157
+    }
+  ],
+  "partition_counts": {
+    "test": 4096,
+    "train": 19305,
+    "validation": 4157
+  },
+  "partition_usage": {
+    "evaluation": {
+      "test": 0,
+      "train": 0,
+      "validation": 4157
+    },
+    "fit": {
+      "test": 0,
+      "train": 19305,
+      "validation": 0
+    }
+  },
+  "provenance": {
+    "completed_at_utc": "2026-11-07T13:46:07.820620+00:00",
+    "config_sha256": "b978deb696c99280d48065f4f4443a7247aef3efae0984200e3c765b5bb34496",
+    "environment": {
+      "packages": {
+        "joblib": "1.6.0",
+        "numpy": "2.4.6",
+        "scikit-learn": "1.9.0"
+      },
+      "platform": "Windows-10-10.0.26200-SP0",
+      "python": "3.11.15"
+    },
+    "feature_cache_key": "2a0242a78d41eeb6ef775bcd21ce3e2d65ff8324984d43290d645fa08e01793b",
+    "feature_content_fingerprint": "4584688cb66b9fadc9a3969c24a3cfe9dae1715fdb8f6e416d71ae4c357a47b1",
+    "feature_fingerprint": "4f5b57fbea74ae1ef6ccacb7a57ced28f956dbb5d0bcac7f331410e9974a89a5",
+    "feature_metadata_sha256": "68b6150114010c1608d546588b979bf1c2fa35079d26796d33cc7c7bf5640487",
+    "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+    "manifest_metadata_sha256": "63ff40365d648660c670853ffc03fffc94d950888e1632a0ce8c722b9b7e48b8",
+    "manifest_raw_sha256": "a3904850ed5f7a45954cc7f111808e517b204f6415207d467498d828846e2bba",
+    "rerun_command": ".venv/Scripts/python.exe -m malaria_detection.classical_validation --project-root . --config configs/pipeline.json --prior-interrupted-attempt",
+    "search_evidence_sha256": "f7dd89b7e68bed9f6aa12bb7074b5fcce15cd58d3faa45707545e2f35cff8c0e",
+    "selection_evidence_sha256": "7bf0ddbf1f8d400f8d580c12485f38ae1f4e80f36ef51603501a15a519739903",
+    "source_identity": {
+      "source_code_fingerprint": "4f3a044b3a1cc810fae64bc4eac7366e912283e3f11eb98ecec971e06226b688",
+      "source_file_count": 18
+    },
+    "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320"
+  },
+  "schema_version": 1,
+  "selection_effect": "report_only_no_reselection",
+  "status": "completed",
+  "test_evidence_consulted": false,
+  "validation_investigation_policy": {
+    "degeneracy_policy": {
+      "one_class_prediction_status": "degenerate",
+      "severe_positive_bias_predicted_positive_rate_above": 0.9,
+      "severe_positive_bias_specificity_below": 0.1
+    },
+    "evaluation_scope": "validation_partition_once",
+    "fit_scope": "training_partition",
+    "selection_effect": "report_only_no_reselection"
+  }
+}

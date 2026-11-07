@@ -60,3 +60,30 @@ change to the original benchmark artifact hash.
 cross-family rule, SVM advances to the optional ablation decision. Validation
 and held-out test evidence were not consulted. Each record has a companion
 SHA-256 file.
+
+## Phase 5 frozen classical validation
+
+`phase5_classical_validation.json` authenticates the frozen manifest, split,
+feature cache, complete search record, and selection chain before fitting. It
+fits only `gaussian_naive_bayes-06`, `random_forest-22`, and `svm-rbf-12` on all
+19,305 training rows, evaluates the 4,157 validation rows under native decision
+rules, and records zero test rows used for fitting or scoring. The report
+contains recall, precision, F1, accuracy, balanced accuracy, specificity,
+ROC-AUC, confusion-matrix counts, native score semantics, timing, package and
+source provenance, and the unchanged advancing SVM identity.
+
+The predeclared diagnostic rule is report-only: a one-class predictor is
+`degenerate`; otherwise specificity below `0.10` or predicted-positive rate
+above `0.90` is `severely_positive_biased`. GNB and Random Forest were not
+flagged. SVM was severely positive-biased, with recall `1.0000`, specificity
+`0.1198`, precision `0.5241`, F1 `0.6877`, and `93.91%` positive predictions.
+This result does not authorize threshold tuning, candidate replacement, or a
+change to classical advancement.
+
+The report records one interrupted earlier process attempt. That attempt wrote
+no artifact and exposed no metric to a decision-maker, but its in-memory model
+completion is unknown; the completed run may therefore have recomputed some
+validation predictions. The disclosure preserves the audit trail rather than
+describing the completed report as the only possible computational access.
+The companion SHA-256 is
+`088919699d25eb791185820191a7e55be000733e2856460268bc4292b62b1941`.

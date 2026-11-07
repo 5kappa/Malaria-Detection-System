@@ -1,7 +1,7 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 5 locked grouped classical searches complete; candidate-record
-verification and locked selection are the next implementation slices
+Status: Phase 5 classical search, frozen selection, and validation reporting
+complete; the sealed test partition remains unopened
 Created: 2026-10-12  
 Planning authority: `docs/specifications/modeling-direction.md`  
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
@@ -158,7 +158,7 @@ ablation reference.
 - [x] Select the SVM kernel/configuration under its locked rule.
 - [x] Select one advancing classical classifier under the locked recall-first
    grouped-CV rule; do not use validation or test performance for advancement.
-- [ ] Produce validation reports for the frozen classical baselines without
+- [x] Produce validation reports for the frozen classical baselines without
    opening the test set.
 
 Gate: three reproducible baseline classical pipelines exist, and exactly one
@@ -187,6 +187,37 @@ smallest. Random Forest resolved to `random_forest-22`. The cross-family rule
 selected `svm-rbf-12` as the advancing classical baseline at the recall stage.
 The complete decision is recorded in
 `reports/experiments/phase5_classical_selection.json`.
+
+Validation evidence (2026-11-07): before validation access, the report-only
+investigation policy classified a one-class predictor as `degenerate` and a
+nonconstant model as `severely_positive_biased` when specificity was below
+`0.10` or the predicted-positive rate was above `0.90`. These labels were
+frozen as diagnostic warnings with no authority to change candidates,
+thresholds, or classical advancement. The authenticated run fit only the three
+frozen winners on all 19,305 training rows and evaluated 4,157 validation rows;
+zero sealed-test rows reached fitting, prediction, or native scoring.
+
+Gaussian Naive Bayes produced recall `0.7507`, precision `0.7544`, F1 `0.7526`,
+specificity `0.7631`, balanced accuracy `0.7569`, and ROC-AUC `0.8297`. Random
+Forest produced recall `0.9575`, precision `0.9665`, F1 `0.9619`, specificity
+`0.9678`, balanced accuracy `0.9626`, and ROC-AUC `0.9913`. The frozen SVM
+produced recall `1.0000`, precision `0.5241`, F1 `0.6877`, specificity `0.1198`,
+balanced accuracy `0.5599`, and ROC-AUC `0.7961`; it predicted Parasitized for
+`93.91%` of validation rows and was therefore classified
+`severely_positive_biased`, not constant-positive. This poor trade-off is a
+measured limitation and does not replace `svm-rbf-12` as the advancing
+training-selected classical baseline.
+
+The immutable evidence is
+`reports/experiments/phase5_classical_validation.json`, authenticated by
+SHA-256
+`088919699d25eb791185820191a7e55be000733e2856460268bc4292b62b1941`.
+It transparently records one earlier interrupted, unreported attempt whose
+model completion is unknown: no metric was observed, no artifact was written,
+and no selection changed, but the completed reporting run may have re-evaluated
+models completed in memory before interruption. The final report is therefore
+the only completed report artifact, not a claim that validation was literally
+accessed by only one process attempt.
 
 ## Phase 6 — Implement and select the transfer-learned CNN
 

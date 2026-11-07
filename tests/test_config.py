@@ -2595,6 +2595,42 @@ def test_validate_config_rejects_threshold_optimization(
         validate_config(valid_config)
 
 
+def test_validate_config_locks_classical_validation_investigation_policy() -> None:
+    valid_config = load_config("configs/pipeline.json")
+
+    assert valid_config["evaluation"]["classical_validation"] == {
+        "fit_scope": "training_partition",
+        "evaluation_scope": "validation_partition_once",
+        "selection_effect": "report_only_no_reselection",
+        "degeneracy_policy": {
+            "one_class_prediction_status": "degenerate",
+            "severe_positive_bias_specificity_below": 0.1,
+            "severe_positive_bias_predicted_positive_rate_above": 0.9,
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("severe_positive_bias_specificity_below", 0.0),
+        ("severe_positive_bias_specificity_below", True),
+        ("severe_positive_bias_predicted_positive_rate_above", 1.0),
+    ],
+)
+def test_validate_config_rejects_invalid_classical_validation_bias_thresholds(
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["evaluation"]["classical_validation"]["degeneracy_policy"][
+        setting_name
+    ] = invalid_value
+
+    with pytest.raises(ValueError, match="Classical validation"):
+        validate_config(valid_config)
+
+
 # ====================================
 # ARTIFACTS
 # ====================================

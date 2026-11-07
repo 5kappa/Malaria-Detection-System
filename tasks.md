@@ -92,7 +92,7 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 - [ ] Run the training-only CNN hardware feasibility check for EfficientNetB0 and ResNet50.
 - [ ] If both backbones are feasible, apply the locked three-seed validation selection protocol; otherwise document the feasible approved choice.
 - [x] Persist fold-level scores, mean, standard deviation, chosen parameters, and training duration.
-- [ ] Use validation only where the locked protocol calls for it, including CNN backbone selection; report frozen classical validation results without changing classical advancement.
+- [x] Report the frozen classical validation results without changing classical advancement; CNN backbone validation selection remains pending in its own phase.
 - [ ] Apply each predeclared recall-first/F1/variability ordering and review precision/false-positive trade-offs.
 - [x] Select one classical baseline to advance using grouped-CV recall, the 0.005 recall window, F1, variability, latency, artifact size, then stable key.
 - [ ] Hold the scheduled scope gate before optional ablation or final test evaluation.

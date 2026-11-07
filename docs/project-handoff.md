@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-11-06
+Last updated: 2026-11-07
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -8,13 +8,14 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase5-shared-folds`, created from refreshed
-  `origin/main` at `83a70e9` after the Phase 5 classical-registry merge.
-- Latest committed implementation baseline: `83a70e9`, which ignores generated
-  Graphify output over the merged Phase 5 classical-registry implementation.
-- Latest measured full suite: 1,752 passed in 16.34 seconds on 2026-11-06 on
-  the Phase 5 classical-selection working tree. Repository-wide Ruff passed for
-  the milestone scope; the separate untracked exploratory notebook is excluded.
+- Active branch: `codex/phase5-shared-folds`, synchronized with origin at
+  `960ae66` before the Phase 5 validation working tree.
+- Latest committed implementation baseline: `960ae66` (`fix: harden classical
+  benchmark evidence`).
+- Latest measured full suite: 1,774 passed in 17.39 seconds on 2026-11-07 on
+  the Phase 5 classical-validation working tree. Ruff passes across `src` and
+  `tests`; repository-wide Ruff reports only import ordering in the unrelated
+  untracked exploratory notebook.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -174,12 +175,37 @@ tracked specifications; phase history and gates belong in the roadmap.
   to its configuration, manifest, source files, or any manifest-listed image
   before loading configuration or opening the output. Its saved rerun command
   is built from the actual resolved CLI paths rather than fixed defaults.
+- Phase 5 validation is complete for the three frozen classical winners. The
+  evaluator authenticates the manifest and split, full feature cache, complete
+  search evidence, selection source chain, and exact frozen candidate identities
+  before fitting. It fits 19,305 training rows, evaluates 4,157 validation rows,
+  and passes zero sealed-test rows to fitting, prediction, or native scoring.
+  Frozen report writes refuse incomplete or existing output pairs.
+- Validation metrics were: GNB recall `0.7507`, precision `0.7544`, F1 `0.7526`,
+  specificity `0.7631`, balanced accuracy `0.7569`, ROC-AUC `0.8297`; Random
+  Forest recall `0.9575`, precision `0.9665`, F1 `0.9619`, specificity `0.9678`,
+  balanced accuracy `0.9626`, ROC-AUC `0.9913`; SVM recall `1.0000`, precision
+  `0.5241`, F1 `0.6877`, specificity `0.1198`, balanced accuracy `0.5599`,
+  ROC-AUC `0.7961`.
+- The predeclared report-only investigation classified the SVM as
+  `severely_positive_biased`: it predicted Parasitized for `93.91%` of
+  validation rows, with 1,858 false positives and zero false negatives. It was
+  not constant-positive. Validation does not change `svm-rbf-12` parameters,
+  its native zero decision boundary, or its advancement to optional ablation.
+- The immutable validation report is
+  `reports/experiments/phase5_classical_validation.json`, with SHA-256
+  `088919699d25eb791185820191a7e55be000733e2856460268bc4292b62b1941`.
+  It records one earlier interrupted, unreported process attempt whose in-memory
+  model completion is unknown. No prior metric was observed or used, no artifact
+  was written, and no selection changed, but the completed reporting run may
+  have recomputed models completed before interruption.
 
 ## Immediate next slice
 
-Produce validation reports for the three frozen classical baselines without
-changing the selected configurations or the advancing SVM. Keep the held-out
-test partition sealed.
+Begin Phase 6 with the training-only RX 6600 feasibility check for the approved
+EfficientNetB0 and ResNet50 backbones. Keep the held-out test partition sealed,
+and do not change the frozen classical candidates or advancing SVM based on
+their validation results.
 
 ## Workstation setup
 

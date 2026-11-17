@@ -12,11 +12,15 @@ from torch import nn
 import malaria_detection.cnn_stability_runner as stability_runner
 from malaria_detection.cnn_data import build_cnn_data_loaders
 from malaria_detection.cnn_stability_runner import (
+    ACTIVE_CHECKPOINT_SCHEMA_VERSION,
     IDENTITY_KEYS,
     TrainingPaused,
+    _active_checkpoint_path,
     _checkpoint_path,
     _load_active_checkpoint,
     _pause_request_path,
+    _publish_active_checkpoint,
+    _publish_completed_seed,
     _train_seed_resumable,
     _validate_resume_report,
     read_stability_status,
@@ -52,6 +56,32 @@ def _run(seed: int, stage1_epoch: int, stage2_epoch: int, f1: float) -> dict:
 
 def _identity() -> dict[str, object]:
     return {key: f"locked-{key}" for key in IDENTITY_KEYS}
+
+
+def _report_with_active_checkpoint(
+    report_path: Path,
+) -> tuple[dict[str, object], Path]:
+    checkpoint_path = _active_checkpoint_path(report_path, 42, 1, 1)
+    torch.save(
+        {
+            "schema_version": ACTIVE_CHECKPOINT_SCHEMA_VERSION,
+            "seed": 42,
+            "generation": 1,
+        },
+        checkpoint_path,
+    )
+    report: dict[str, object] = {
+        "status": "running",
+        "active_seed": 42,
+        "active_progress": {"seed": 42, "stage": 1, "completed_epoch": 1},
+        "active_checkpoint_path": checkpoint_path.name,
+        "active_checkpoint_sha256": hashlib.sha256(
+            checkpoint_path.read_bytes()
+        ).hexdigest(),
+        "runs": [],
+    }
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    return report, checkpoint_path
 
 
 def test_stability_summary_reports_variability_and_median_epochs() -> None:
@@ -253,3 +283,109 @@ def test_active_epoch_checkpoint_resumes_same_seed(
 
     assert [record.epoch for record in stage1.history] == [1, 2]
     assert [record.epoch for record in stage2.history] == [1, 2]
+
+
+def test_failed_epoch_report_publish_preserves_authenticated_generation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report_path = tmp_path / "stability.json"
+    report, previous_path = _report_with_active_checkpoint(report_path)
+    previous_sha256 = hashlib.sha256(previous_path.read_bytes()).hexdigest()
+    original_persist = stability_runner._persist_report
+
+    def fail_persist(_path: Path, _report: dict[str, object]) -> None:
+        raise OSError("simulated report publication failure")
+
+    monkeypatch.setattr(stability_runner, "_persist_report", fail_persist)
+    with pytest.raises(OSError, match="publication failure"):
+        _publish_active_checkpoint(
+            checkpoint_payload={"generation": 2},
+            active_progress={"seed": 42, "stage": 1, "completed_epoch": 2},
+            report=report,
+            report_path=report_path,
+            seed=42,
+            stage=1,
+            completed_epoch=2,
+        )
+
+    next_path = _active_checkpoint_path(report_path, 42, 1, 2)
+    persisted = json.loads(report_path.read_text(encoding="utf-8"))
+    assert previous_path.is_file()
+    assert hashlib.sha256(previous_path.read_bytes()).hexdigest() == previous_sha256
+    assert report["active_checkpoint_path"] == previous_path.name
+    assert persisted["active_checkpoint_path"] == previous_path.name
+    assert next_path.is_file()
+    assert _load_active_checkpoint(report, report_path, 42)["generation"] == 1
+
+    def observe_persist(path: Path, next_report: dict[str, object]) -> None:
+        assert previous_path.is_file()
+        original_persist(path, next_report)
+
+    monkeypatch.setattr(stability_runner, "_persist_report", observe_persist)
+    _publish_active_checkpoint(
+        checkpoint_payload={"generation": 2},
+        active_progress={"seed": 42, "stage": 1, "completed_epoch": 2},
+        report=report,
+        report_path=report_path,
+        seed=42,
+        stage=1,
+        completed_epoch=2,
+    )
+
+    assert report["active_checkpoint_path"] == next_path.name
+    assert json.loads(report_path.read_text(encoding="utf-8"))[
+        "active_checkpoint_path"
+    ] == next_path.name
+    assert next_path.is_file()
+    assert not previous_path.exists()
+
+
+def test_failed_seed_report_publish_preserves_active_checkpoint(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report_path = tmp_path / "stability.json"
+    report, previous_path = _report_with_active_checkpoint(report_path)
+    original_persist = stability_runner._persist_report
+    run_record = {"seed": 42, "checkpoint_path": "seed-42.pt"}
+
+    def fail_persist(_path: Path, _report: dict[str, object]) -> None:
+        raise OSError("simulated seed report publication failure")
+
+    monkeypatch.setattr(stability_runner, "_persist_report", fail_persist)
+    with pytest.raises(OSError, match="publication failure"):
+        _publish_completed_seed(
+            report=report,
+            report_path=report_path,
+            seed=42,
+            completed_runs=[],
+            run_record=run_record,
+        )
+
+    assert previous_path.is_file()
+    assert report["active_checkpoint_path"] == previous_path.name
+    assert report["runs"] == []
+    persisted = json.loads(report_path.read_text(encoding="utf-8"))
+    assert persisted["active_checkpoint_path"] == previous_path.name
+    assert persisted["runs"] == []
+
+    def observe_persist(path: Path, next_report: dict[str, object]) -> None:
+        assert previous_path.is_file()
+        original_persist(path, next_report)
+
+    monkeypatch.setattr(stability_runner, "_persist_report", observe_persist)
+    _publish_completed_seed(
+        report=report,
+        report_path=report_path,
+        seed=42,
+        completed_runs=[],
+        run_record=run_record,
+    )
+
+    assert report["active_checkpoint_path"] is None
+    assert report["runs"] == [run_record]
+    assert json.loads(report_path.read_text(encoding="utf-8"))["runs"] == [
+        run_record
+    ]
+    assert not previous_path.exists()

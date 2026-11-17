@@ -1,6 +1,7 @@
 """Run and resume the locked three-seed EfficientNet-B0 stability study."""
 
 import argparse
+import copy
 import gc
 import hashlib
 import importlib
@@ -212,8 +213,27 @@ def _cpu_checkpoint_value(value: object) -> object:
     return value
 
 
-def _active_checkpoint_path(report_path: Path) -> Path:
-    return report_path.with_name(f"{report_path.stem}_active_checkpoint.pt")
+def _active_checkpoint_path(
+    report_path: Path,
+    seed: int,
+    stage: int,
+    completed_epoch: int,
+) -> Path:
+    return report_path.with_name(
+        f"{report_path.stem}_active_seed_{seed}_stage_{stage}_"
+        f"epoch_{completed_epoch}.pt"
+    )
+
+
+def _active_checkpoint_paths(report_path: Path) -> list[Path]:
+    prefix = f"{report_path.stem}_active_"
+    return sorted(
+        path
+        for path in report_path.parent.iterdir()
+        if path.is_file()
+        and path.name.startswith(prefix)
+        and path.suffix == ".pt"
+    )
 
 
 def _pause_request_path(report_path: Path) -> Path:
@@ -572,18 +592,98 @@ def _persist_report(path: Path, report: dict[str, object]) -> None:
     _write_json_atomic(path, report)
 
 
+def _recorded_active_checkpoint_path(
+    report: Mapping[str, object],
+    report_path: Path,
+    seed: int,
+) -> Path | None:
+    recorded_path = report.get("active_checkpoint_path")
+    recorded_sha256 = report.get("active_checkpoint_sha256")
+    progress = report.get("active_progress")
+    if recorded_path is None and recorded_sha256 is None and progress is None:
+        return None
+    if (
+        not isinstance(recorded_path, str)
+        or not isinstance(recorded_sha256, str)
+        or not isinstance(progress, Mapping)
+    ):
+        raise TypeError("Active CNN checkpoint identity is incomplete")
+    stage = progress.get("stage")
+    completed_epoch = progress.get("completed_epoch")
+    if not isinstance(stage, int) or not isinstance(completed_epoch, int):
+        raise TypeError("Active CNN checkpoint progress is incomplete")
+    expected_path = _active_checkpoint_path(
+        report_path,
+        seed,
+        stage,
+        completed_epoch,
+    )
+    if recorded_path != expected_path.name:
+        raise ValueError("Active CNN checkpoint path does not match its generation")
+    return expected_path
+
+
+def _publish_active_checkpoint(
+    *,
+    checkpoint_payload: Mapping[str, object],
+    active_progress: Mapping[str, object],
+    report: dict[str, object],
+    report_path: Path,
+    seed: int,
+    stage: int,
+    completed_epoch: int,
+) -> None:
+    previous_path = _recorded_active_checkpoint_path(report, report_path, seed)
+    next_path = _active_checkpoint_path(
+        report_path,
+        seed,
+        stage,
+        completed_epoch,
+    )
+    checkpoint_sha256 = _save_torch_atomic(checkpoint_payload, next_path)
+    next_report = copy.deepcopy(report)
+    next_report["active_checkpoint_path"] = next_path.name
+    next_report["active_checkpoint_sha256"] = checkpoint_sha256
+    next_report["active_progress"] = dict(active_progress)
+    next_report["status"] = "running"
+    _persist_report(report_path, next_report)
+    report.clear()
+    report.update(next_report)
+    if previous_path is not None and previous_path != next_path:
+        previous_path.unlink(missing_ok=True)
+
+
+def _publish_completed_seed(
+    *,
+    report: dict[str, object],
+    report_path: Path,
+    seed: int,
+    completed_runs: Sequence[Mapping[str, object]],
+    run_record: Mapping[str, object],
+) -> None:
+    previous_path = _recorded_active_checkpoint_path(report, report_path, seed)
+    next_report = copy.deepcopy(report)
+    next_report["runs"] = [*completed_runs, dict(run_record)]
+    next_report["active_seed"] = None
+    next_report["active_progress"] = None
+    next_report["active_checkpoint_path"] = None
+    next_report["active_checkpoint_sha256"] = None
+    _persist_report(report_path, next_report)
+    report.clear()
+    report.update(next_report)
+    if previous_path is not None:
+        previous_path.unlink(missing_ok=True)
+
+
 def _load_active_checkpoint(
     report: Mapping[str, object],
     report_path: Path,
     seed: int,
 ) -> dict[str, object] | None:
-    recorded_path = report.get("active_checkpoint_path")
-    recorded_sha256 = report.get("active_checkpoint_sha256")
-    if recorded_path is None and recorded_sha256 is None:
+    expected_path = _recorded_active_checkpoint_path(report, report_path, seed)
+    if expected_path is None:
         return None
-    expected_path = _active_checkpoint_path(report_path)
-    if recorded_path != expected_path.name or not isinstance(recorded_sha256, str):
-        raise ValueError("Active CNN checkpoint identity is incomplete")
+    recorded_sha256 = cast(str, report["active_checkpoint_sha256"])
     if not expected_path.is_file():
         raise FileNotFoundError("Active CNN checkpoint is missing")
     if _sha256_file(expected_path) != recorded_sha256:
@@ -648,7 +748,6 @@ def _train_seed_resumable(
     report_path: Path,
     resume_checkpoint: Mapping[str, object] | None,
 ) -> tuple[torch.nn.Module, StageTrainingResult, StageTrainingResult, float]:
-    active_checkpoint_path = _active_checkpoint_path(report_path)
     pause_request_path = _pause_request_path(report_path)
     stage1_result: StageTrainingResult | None = None
     session_started = time.perf_counter()
@@ -694,14 +793,8 @@ def _train_seed_resumable(
                 prior_elapsed_seconds + time.perf_counter() - session_started
             ),
         }
-        checkpoint_sha256 = _save_torch_atomic(
-            checkpoint_payload,
-            active_checkpoint_path,
-        )
         latest = history[-1]
-        report["active_checkpoint_path"] = active_checkpoint_path.name
-        report["active_checkpoint_sha256"] = checkpoint_sha256
-        report["active_progress"] = {
+        active_progress = {
             "seed": seed,
             "stage": stage,
             "completed_epoch": latest.epoch,
@@ -719,8 +812,15 @@ def _train_seed_resumable(
             "best_validation_loss": stopper.best_validation_loss,
             "epochs_without_improvement": stopper.epochs_without_improvement,
         }
-        report["status"] = "running"
-        _persist_report(report_path, report)
+        _publish_active_checkpoint(
+            checkpoint_payload=checkpoint_payload,
+            active_progress=active_progress,
+            report=report,
+            report_path=report_path,
+            seed=seed,
+            stage=stage,
+            completed_epoch=latest.epoch,
+        )
         if pause_request_path.exists():
             pause_request_path.unlink()
             report["status"] = "paused"
@@ -925,9 +1025,11 @@ def run_stability_study(
                 "CNN seed checkpoint already exists without a resumable report: "
                 f"{existing_checkpoints[0]}"
             )
-        if _active_checkpoint_path(resolved_report).exists():
+        existing_active_checkpoints = _active_checkpoint_paths(resolved_report)
+        if existing_active_checkpoints:
             raise FileExistsError(
-                "Active CNN checkpoint exists without a resumable report"
+                "Active CNN checkpoint exists without a resumable report: "
+                f"{existing_active_checkpoints[0]}"
             )
         if _pause_request_path(resolved_report).exists():
             raise FileExistsError("Stale CNN pause request exists without a report")
@@ -1005,14 +1107,14 @@ def run_stability_study(
                 "checkpoint_path": checkpoint_path.name,
                 "checkpoint_sha256": checkpoint_sha256,
             }
+            _publish_completed_seed(
+                report=report,
+                report_path=resolved_report,
+                seed=seed,
+                completed_runs=completed_runs,
+                run_record=run_record,
+            )
             completed_runs.append(run_record)
-            report["runs"] = completed_runs
-            report["active_seed"] = None
-            report["active_progress"] = None
-            report["active_checkpoint_path"] = None
-            report["active_checkpoint_sha256"] = None
-            _active_checkpoint_path(resolved_report).unlink(missing_ok=True)
-            _persist_report(resolved_report, report)
             print(f"Completed seed {seed}; checkpoint authenticated.", flush=True)
             pause_path = _pause_request_path(resolved_report)
             if pause_path.exists() and len(completed_runs) < len(seeds):

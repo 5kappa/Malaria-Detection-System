@@ -16,6 +16,7 @@ from malaria_detection.cnn_stability_runner import (
     IDENTITY_KEYS,
     TrainingPaused,
     _active_checkpoint_path,
+    _active_checkpoint_paths,
     _checkpoint_path,
     _load_active_checkpoint,
     _pause_request_path,
@@ -98,6 +99,15 @@ def test_stability_summary_reports_variability_and_median_epochs() -> None:
     assert summary["median_best_stage1_epoch"] == 5
     assert summary["median_best_stage2_epoch"] == 9
     assert summary["seed_selection_performed"] is False
+
+
+def test_active_checkpoint_discovery_allows_missing_report_directory(
+    tmp_path: Path,
+) -> None:
+    report_path = tmp_path / "not-created" / "stability.json"
+
+    assert _active_checkpoint_paths(report_path) == []
+    assert not report_path.parent.exists()
 
 
 def test_resume_authenticates_and_preserves_completed_seed_prefix(

@@ -227,13 +227,16 @@ def _active_checkpoint_path(
 
 def _active_checkpoint_paths(report_path: Path) -> list[Path]:
     prefix = f"{report_path.stem}_active_"
-    return sorted(
-        path
-        for path in report_path.parent.iterdir()
-        if path.is_file()
-        and path.name.startswith(prefix)
-        and path.suffix == ".pt"
-    )
+    try:
+        return sorted(
+            path
+            for path in report_path.parent.iterdir()
+            if path.is_file()
+            and path.name.startswith(prefix)
+            and path.suffix == ".pt"
+        )
+    except FileNotFoundError:
+        return []
 
 
 def _pause_request_path(report_path: Path) -> Path:

@@ -8,11 +8,11 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase5-shared-folds`, synchronized with origin at
-  `960ae66` before the Phase 5 validation working tree.
-- Latest committed implementation baseline: `960ae66` (`fix: harden classical
-  benchmark evidence`).
-- Latest measured full suite: 1,821 passed in 25.83 seconds on 2026-11-17 on
+- Active branch: `codex/phase6-cnn-stability`, synchronized with origin at
+  `43933d7` before the checkpoint-publication hardening fix.
+- Latest committed implementation baseline: `43933d7` (`feat: complete phase 6
+  cnn stability study`).
+- Latest measured full suite: 1,823 passed in 28.92 seconds on 2026-11-17 on
   the Phase 6 closure working tree. Ruff passes across `src` and `tests`.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
@@ -239,6 +239,12 @@ tracked specifications; phase history and gates belong in the roadmap.
   skips completed seeds, and continues the active seed at its next epoch. A
   separate `--preflight-only` path checks one batch per development partition
   and one DirectML forward pass.
+- Active-epoch checkpoints use generation-specific seed/stage/epoch filenames.
+  Each new generation is written first, the report is atomically published with
+  its path and checksum second, and only then is the previously authenticated
+  generation removed. Seed completion follows the same publish-before-delete
+  ordering, so interruption or report-write failure preserves the last
+  resumable checkpoint.
 - Phase 6 CNN stability characterization is complete for seeds 42, 43, and 44.
   Mean validation recall was `0.9487` with standard deviation `0.0046`, mean F1
   was `0.9569` with standard deviation `0.0003`, and mean ROC-AUC was `0.9920`

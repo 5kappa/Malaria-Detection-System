@@ -93,7 +93,7 @@ files. Update it after structural changes.
 - `tests/test_cnn_data.py`, `tests/test_cnn_training.py`, and
   `tests/test_cnn_stability_runner.py`: authenticated loader isolation,
   two-stage stopping/restoration, progress, stability summary, and resumable
-  checkpoint-integrity tests.
+  checkpoint-integrity tests, including report-publication failure recovery.
 - `tests/test_features.py`: synthetic locked-parameter, dimensionality,
   finiteness, repeatability, foreground-mask delegation, empty-mask, and
   histogram-normalization tests for the three baseline feature extractors and

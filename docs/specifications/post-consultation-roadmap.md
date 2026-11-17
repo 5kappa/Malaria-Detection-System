@@ -219,23 +219,46 @@ models completed in memory before interruption. The final report is therefore
 the only completed report artifact, not a claim that validation was literally
 accessed by only one process attempt.
 
-## Phase 6 — Implement and select the transfer-learned CNN
+## Phase 6 — Implement the transfer-learned CNN
 
 Purpose: produce one reproducible CNN pipeline for the main four-model study.
 
-- [ ] Run the training-only RX 6600 feasibility check for EfficientNetB0 and
+- [x] Run the training-only RX 6600 feasibility check for EfficientNetB0 and
    ResNet50; record device, errors, memory, and time per batch.
-- [ ] Lock compatible PyTorch/Torchvision/DirectML versions and batch size from
+- [x] Lock compatible PyTorch/Torchvision/DirectML versions and batch size from
    measured feasibility rather than assumption.
-- [ ] Implement CNN-only flips and 90-degree rotations for training data.
-- [ ] Implement the one-logit head, two-stage freeze/fine-tune schedule,
+- [x] Implement seeded CNN-only horizontal/vertical flips and 90-degree
+   rotations behind a training-only preprocessing API.
+- [x] Implement the one-logit head, two-stage freeze/fine-tune schedule,
    `BCEWithLogitsLoss`, AdamW, and validation-loss early stopping.
-- [ ] If both backbones are feasible, train seeds 42, 43, and 44 and apply the
-   locked recall/F1/variability/efficiency selection rule.
-- [ ] Save trusted weights-only checkpoints, metadata, training history, and
+- [x] Preselect ImageNet-pretrained EfficientNetB0 for scope and efficiency;
+   retain ResNet50 only in the completed hardware-feasibility evidence.
+- [x] Implement the authenticated, epoch-checkpointed three-seed stability
+   runner with status/pause/resume controls and a non-training DirectML preflight.
+- [x] Train EfficientNetB0 with seeds 42, 43, and 44 to characterize training
+   stability without performing a predictive backbone comparison.
+- [x] Save trusted weights-only checkpoints, metadata, training history, and
    transformation fingerprints.
 
-Gate: one backbone and training protocol are frozen using non-test evidence.
+Gate: complete. The preselected EfficientNetB0 backbone and training protocol
+are frozen using non-test evidence.
+
+Stability evidence (2026-11-09): all three predeclared EfficientNetB0 runs
+completed using 19,305 training and 4,157 validation images while the 4,096-image
+test partition remained sealed. Mean validation recall was `0.9487` with
+standard deviation `0.0046`; mean F1 was `0.9569` with standard deviation
+`0.0003`; and mean ROC-AUC was `0.9920` with standard deviation `0.0001`. No
+favorable seed was selected and no predictive backbone comparison was
+performed. The reviewed evidence is
+`reports/experiments/phase6_cnn_stability_review.json`, which authenticates the
+complete raw report and the three local weights-only checkpoints.
+
+The final refit protocol is frozen at seed `42`, seven Stage-1 epochs, twenty
+Stage-2 epochs, and the native `0.5` decision boundary. The epoch counts are the
+median best epochs across seeds 42, 43, and 44. Seeds 42 and 44 reached their
+lowest observed Stage-2 validation BCE at the predeclared twenty-epoch cap; the
+cap remains frozen rather than being extended after inspecting validation
+evidence.
 
 ## Phase 7 — Complete baseline artifacts, inference, and dashboard
 

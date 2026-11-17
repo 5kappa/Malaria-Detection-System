@@ -78,7 +78,7 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 - [x] Build the Gaussian Naive Bayes pipeline with fold-local StandardScaler and no PCA.
 - [x] Build the Random Forest pipeline with bounded forest parameters and parallel CPU use.
 - [x] Build the SVM pipeline with fold-local StandardScaler, LinearSVC/RBF-SVC branches, and probability estimation disabled.
-- [ ] Build the transfer-learning CNN path with an allowlisted EfficientNetB0 or ResNet50 backbone and the locked binary head.
+- [x] Build the transfer-learning CNN path with the preselected EfficientNetB0 backbone and locked binary head.
 - [x] Encode the locked seven-candidate GNB, 30-candidate Random Forest, and 21-candidate SVM search spaces.
 - [x] Keep PCA out of every baseline pipeline.
 - [x] Add tests proving the classical registry has exactly three entries and unknown keys fail; the CNN registry entry remains pending.
@@ -89,10 +89,14 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 - [x] Load the fixed manifest and cached features rather than resplitting in memory.
 - [x] Generate one shuffled five-fold `StratifiedGroupKFold` assignment on the training partition using `leakage_group_id` and seed 42.
 - [x] Reuse those folds for exhaustive GNB search, seeded randomized Random Forest search, and exhaustive SVM search.
-- [ ] Run the training-only CNN hardware feasibility check for EfficientNetB0 and ResNet50.
-- [ ] If both backbones are feasible, apply the locked three-seed validation selection protocol; otherwise document the feasible approved choice.
+- [x] Run the training-only CNN hardware feasibility check for EfficientNetB0 and ResNet50.
+- [x] Preselect EfficientNetB0 for scope and efficiency while retaining both backbones in the historical feasibility evidence.
+- [x] Implement seeded training-only flips and quarter-turn rotations without augmenting validation, test, or inference images.
+- [x] Implement the locked two-stage CNN schedule with validation-BCE early stopping and best-checkpoint restoration.
+- [x] Implement the authenticated preflight and epoch-checkpointed status/pause/resume controls for the three-seed EfficientNetB0 stability runner.
+- [x] Run the locked three-seed EfficientNetB0 stability protocol and freeze the final refit schedule at seed 42, seven Stage-1 epochs, and twenty Stage-2 epochs.
 - [x] Persist fold-level scores, mean, standard deviation, chosen parameters, and training duration.
-- [x] Report the frozen classical validation results without changing classical advancement; CNN backbone validation selection remains pending in its own phase.
+- [x] Report the frozen classical validation results without changing classical advancement and review the completed EfficientNetB0 stability evidence without selecting a favorable seed.
 - [ ] Apply each predeclared recall-first/F1/variability ordering and review precision/false-positive trade-offs.
 - [x] Select one classical baseline to advance using grouped-CV recall, the 0.005 recall window, F1, variability, latency, artifact size, then stable key.
 - [ ] Hold the scheduled scope gate before optional ablation or final test evaluation.

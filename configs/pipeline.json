@@ -91,6 +91,13 @@
           "efficientnet_b0": "EfficientNet_B0_Weights.IMAGENET1K_V1",
           "resnet50": "ResNet50_Weights.IMAGENET1K_V2"
         }
+      },
+      "augmentation": {
+        "enabled": true,
+        "scope": "training_partition_only",
+        "horizontal_flip_probability": 0.5,
+        "vertical_flip_probability": 0.5,
+        "rotation_degrees": [0, 90, 180, 270]
       }
     }
   },
@@ -203,6 +210,18 @@
       "latency_statistic": "mean_seconds_per_image",
       "serialization_format": "joblib",
       "serialization_compression": 3
+    },
+    "cnn_hardware_feasibility": {
+      "data_scope": "training_partition",
+      "backbones": [
+        "efficientnet_b0",
+        "resnet50"
+      ],
+      "device_backend": "directml",
+      "batch_size": 8,
+      "warmup_batches": 1,
+      "measured_batches": 3,
+      "random_seed": 42
     }
   },
   "models": {
@@ -353,6 +372,32 @@
     "cnn": {
       "display_name": "Convolutional Neural Network",
       "enabled": true,
+      "backbone": "efficientnet_b0",
+      "pretrained_weight_identifier": "EfficientNet_B0_Weights.IMAGENET1K_V1",
+      "training_protocol": {
+        "objective": "bce_with_logits",
+        "optimizer": "adamw",
+        "weight_decay": 0.0001,
+        "device_backend": "directml",
+        "batch_size": 8,
+        "seeds": [42, 43, 44],
+        "data_loader_workers": 0,
+        "early_stopping": {
+          "monitor": "validation_bce",
+          "patience": 4,
+          "restore_best": true
+        },
+        "stage1": {
+          "max_epochs": 15,
+          "learning_rate": 0.001,
+          "trainable_scope": "classification_head"
+        },
+        "stage2": {
+          "max_epochs": 20,
+          "learning_rate": 0.00001,
+          "trainable_scope": "final_feature_stage_and_head"
+        }
+      },
       "score": {
         "type": "sigmoid_probability",
         "calibrated": false,
@@ -471,8 +516,7 @@
         "framework": "pytorch_torchvision",
         "metadata_schema_version": 1,
         "allowed_backbones": [
-          "efficientnet_b0",
-          "resnet50"
+          "efficientnet_b0"
         ],
         "compatibility": {
           "transform_fingerprint_sources": [

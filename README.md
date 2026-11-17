@@ -30,7 +30,7 @@ The current local dataset contains 27,558 images: 13,779 in each class. Raw data
 
 ## Planned model pipelines
 
-The three classical models share a locked 1,838-value baseline: HOG (1,764), a foreground-only uniform-LBP histogram (26), and foreground-only HSV histograms (48), extracted from aspect-preserving, black-padded 64 by 64 RGB images. The CNN uses a separate 128 by 128 aspect-preserving, black-padded tensor path. EfficientNetB0 and ResNet50 are candidate backbones within the single CNN family; one will be selected under the recorded hardware and validation protocol.
+The three classical models share a locked 1,838-value baseline: HOG (1,764), a foreground-only uniform-LBP histogram (26), and foreground-only HSV histograms (48), extracted from aspect-preserving, black-padded 64 by 64 RGB images. The CNN uses a separate 128 by 128 aspect-preserving, black-padded tensor path. ImageNet-pretrained EfficientNetB0 is the preselected CNN backbone; ResNet50 was retained only in the completed training-only hardware-feasibility record.
 
 Parasitized recall is the primary model-selection metric, with F1 as the secondary metric. The manifest merges same-patient and exact-duplicate relationships into one `leakage_group_id`; both the fixed 70/15/15 partitions and the five classical cross-validation folds keep each resulting component intact.
 
@@ -145,6 +145,60 @@ workstation. Extraction currently has no checkpoint/resume mechanism, so rerun
 the command from the beginning after an interruption. Temporary cache files are
 cleaned up after an ordinary failure, and incompatible or incomplete cache
 pairs are rejected when loaded.
+
+## EfficientNetB0 stability training
+
+Phase 6 uses the fixed manifest to train the same EfficientNetB0 protocol with
+seeds 42, 43, and 44. Before the overnight run, execute the preflight from the
+repository root. It authenticates the manifest, opens one training batch and
+one validation batch, and performs one DirectML forward pass. It does not train
+the model, write stability evidence, or open test images.
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner `
+  --preflight-only
+```
+
+After the preflight reports `"status": "ready"`, start the full run:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner
+```
+
+The runner writes progress after every epoch and atomically updates
+`reports/experiments/phase6_cnn_stability.json`. A completed seed receives its
+own weights-only checkpoint in the same directory. Inspect progress from a
+second PowerShell window with:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --status
+```
+
+Request a safe pause with:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --pause
+```
+
+The training process finishes its current epoch, saves the model, optimizer,
+early-stopping history, best checkpoint, shuffle state, augmentation state, and
+Torch random state, then exits with status `paused`. Resume with:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --resume
+```
+
+Resume authenticates the source, environment, configuration, manifest, split,
+preprocessing, and completed checkpoint checksums. Completed seeds are skipped;
+the active seed continues at the next epoch. `Ctrl+C` can also be recovered
+from the most recent completed-epoch checkpoint, although `--pause` is the
+preferred clean shutdown. Any identity drift fails closed instead of combining
+incompatible runs. The held-out test partition is never loaded by this command.
 
 The future dashboard launch command will be:
 

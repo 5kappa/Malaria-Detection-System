@@ -924,6 +924,41 @@ def test_validate_config_requires_weight_derived_cnn_normalization(
         validate_config(valid_config)
 
 
+def test_pipeline_config_locks_training_only_cnn_augmentation(
+    valid_config: dict,
+) -> None:
+    assert valid_config["image_preprocessing"]["cnn"]["augmentation"] == {
+        "enabled": True,
+        "scope": "training_partition_only",
+        "horizontal_flip_probability": 0.5,
+        "vertical_flip_probability": 0.5,
+        "rotation_degrees": [0, 90, 180, 270],
+    }
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("enabled", False),
+        ("scope", "all_partitions"),
+        ("horizontal_flip_probability", 1.0),
+        ("vertical_flip_probability", 1.0),
+        ("rotation_degrees", [0, 45, 90]),
+    ],
+)
+def test_validate_config_rejects_changed_cnn_augmentation_protocol(
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["image_preprocessing"]["cnn"]["augmentation"][
+        setting_name
+    ] = invalid_value
+
+    with pytest.raises(ValueError, match="CNN augmentation"):
+        validate_config(valid_config)
+
+
 # ====================================
 # FEATURES - HOG, LBP, HSV, CACHE
 # ====================================
@@ -1932,6 +1967,99 @@ def test_pipeline_config_locks_classical_selection_benchmark(
     }
 
 
+def test_pipeline_config_locks_measured_cnn_hardware_feasibility(
+    valid_config: dict,
+) -> None:
+    assert valid_config["training"]["cnn_hardware_feasibility"] == {
+        "data_scope": "training_partition",
+        "backbones": ["efficientnet_b0", "resnet50"],
+        "device_backend": "directml",
+        "batch_size": 8,
+        "warmup_batches": 1,
+        "measured_batches": 3,
+        "random_seed": 42,
+    }
+
+
+def test_pipeline_config_locks_efficientnet_b0_as_the_cnn_backbone(
+    valid_config: dict,
+) -> None:
+    assert valid_config["models"]["cnn"]["backbone"] == "efficientnet_b0"
+    assert valid_config["models"]["cnn"]["pretrained_weight_identifier"] == (
+        "EfficientNet_B0_Weights.IMAGENET1K_V1"
+    )
+    assert valid_config["artifacts"]["registry"]["cnn"][
+        "allowed_backbones"
+    ] == ["efficientnet_b0"]
+
+
+def test_pipeline_config_locks_two_stage_cnn_training_protocol(
+    valid_config: dict,
+) -> None:
+    assert valid_config["models"]["cnn"]["training_protocol"] == {
+        "objective": "bce_with_logits",
+        "optimizer": "adamw",
+        "weight_decay": 0.0001,
+        "device_backend": "directml",
+        "batch_size": 8,
+        "seeds": [42, 43, 44],
+        "data_loader_workers": 0,
+        "early_stopping": {
+            "monitor": "validation_bce",
+            "patience": 4,
+            "restore_best": True,
+        },
+        "stage1": {
+            "max_epochs": 15,
+            "learning_rate": 0.001,
+            "trainable_scope": "classification_head",
+        },
+        "stage2": {
+            "max_epochs": 20,
+            "learning_rate": 0.00001,
+            "trainable_scope": "final_feature_stage_and_head",
+        },
+    }
+
+
+def test_validate_config_rejects_changed_cnn_early_stopping_patience(
+    valid_config: dict,
+) -> None:
+    valid_config["models"]["cnn"]["training_protocol"]["early_stopping"][
+        "patience"
+    ] = 5
+
+    with pytest.raises(ValueError, match="training protocol"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "invalid_value"),
+    [
+        ("backbone", "resnet50"),
+        ("pretrained_weight_identifier", "ResNet50_Weights.IMAGENET1K_V2"),
+    ],
+)
+def test_validate_config_rejects_unselected_cnn_backbone_contract(
+    setting_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["models"]["cnn"][setting_name] = invalid_value
+
+    with pytest.raises(ValueError, match="Model cnn"):
+        validate_config(valid_config)
+
+
+def test_validate_config_rejects_changed_cnn_hardware_batch_size(
+    valid_config: dict,
+) -> None:
+    valid_config["training"]["cnn_hardware_feasibility"]["batch_size"] = 16
+
+    with pytest.raises(ValueError, match="CNN hardware feasibility"):
+        validate_config(valid_config)
+
+
 def test_validate_config_requires_selected_candidate_refit(
     valid_config: dict,
 ) -> None:
@@ -2686,7 +2814,7 @@ EXPECTED_CNN_ARTIFACT_ENTRY = {
     "artifact_filename": "weights.pt",
     "framework": "pytorch_torchvision",
     "metadata_schema_version": 1,
-    "allowed_backbones": ["efficientnet_b0", "resnet50"],
+    "allowed_backbones": ["efficientnet_b0"],
     "compatibility": EXPECTED_CNN_ARTIFACT_COMPATIBILITY,
 }
 
@@ -3048,8 +3176,8 @@ def test_validate_config_rejects_cnn_transform_key_for_classical_model(
 @pytest.mark.parametrize(
     "invalid_backbones",
     [
+        ["resnet50"],
         ["resnet50", "efficientnet_b0"],
-        ["efficientnet_b0"],
         ["efficientnet_b0", "resnet50", "custom_backbone"],
         ["efficientnet_b0", "efficientnet_b0"],
         ["efficientnet_b0", True],

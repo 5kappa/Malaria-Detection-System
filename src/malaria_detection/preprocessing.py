@@ -1,3 +1,4 @@
+import random
 from collections.abc import Iterable, Mapping
 from io import BytesIO
 from typing import TypeAlias, cast
@@ -32,6 +33,12 @@ TORCHVISION_NORMALIZATION_BY_WEIGHT_IDENTIFIER = {
         (0.485, 0.456, 0.406),
         (0.229, 0.224, 0.225),
     ),
+}
+ROTATION_TRANSPOSE_BY_DEGREES = {
+    0: None,
+    90: Image.Transpose.ROTATE_90,
+    180: Image.Transpose.ROTATE_180,
+    270: Image.Transpose.ROTATE_270,
 }
 
 
@@ -251,6 +258,59 @@ def preprocess_cnn_image(
         family_name="CNN",
     )
 
+    return _normalize_cnn_spatial_image(spatial_image, cnn_config, backbone)
+
+
+def augment_cnn_training_image(
+    spatial_image: Image.Image,
+    augmentation_config: Mapping[str, object],
+    random_generator: random.Random,
+) -> Image.Image:
+    """Return one seeded training-only orientation without mutating the input."""
+    if spatial_image.mode != "RGB":
+        raise ValueError("CNN augmentation input must use RGB mode")
+    if spatial_image.width != spatial_image.height:
+        raise ValueError("CNN augmentation input must be square")
+
+    augmented_image = spatial_image.copy()
+    horizontal_probability = cast(
+        float,
+        augmentation_config["horizontal_flip_probability"],
+    )
+    vertical_probability = cast(
+        float,
+        augmentation_config["vertical_flip_probability"],
+    )
+    rotation_degrees = cast(
+        list[int],
+        augmentation_config["rotation_degrees"],
+    )
+
+    if random_generator.random() < horizontal_probability:
+        augmented_image = ImageOps.mirror(augmented_image)
+    if random_generator.random() < vertical_probability:
+        augmented_image = ImageOps.flip(augmented_image)
+
+    selected_rotation = random_generator.choice(rotation_degrees)
+    try:
+        transpose_operation = ROTATION_TRANSPOSE_BY_DEGREES[selected_rotation]
+    except KeyError as error:
+        raise ValueError(
+            f"Unsupported CNN augmentation rotation: {selected_rotation}"
+        ) from error
+    if transpose_operation is not None:
+        augmented_image = augmented_image.transpose(transpose_operation)
+
+    return augmented_image
+
+
+def _normalize_cnn_spatial_image(
+    spatial_image: Image.Image,
+    cnn_config: Mapping[str, object],
+    backbone: str,
+) -> np.ndarray:
+    """Normalize one canonical CNN image using its official weight contract."""
+
     normalization_config = cast(
         Mapping[str, object],
         cnn_config["normalization"],
@@ -289,6 +349,36 @@ def preprocess_cnn_image(
     return np.ascontiguousarray(normalized_pixels.transpose(2, 0, 1))
 
 
+def preprocess_cnn_training_image(
+    image_input: ImageInput,
+    shared_config: Mapping[str, object],
+    cnn_config: Mapping[str, object],
+    backbone: str,
+    random_generator: random.Random,
+) -> np.ndarray:
+    """Return one seeded augmented training tensor for the selected backbone."""
+    spatial_image = _preprocess_spatial_image(
+        image_input,
+        shared_config,
+        cnn_config,
+        family_name="CNN",
+    )
+    augmentation_config = cast(
+        Mapping[str, object],
+        cnn_config["augmentation"],
+    )
+    augmented_image = augment_cnn_training_image(
+        spatial_image,
+        augmentation_config,
+        random_generator,
+    )
+    return _normalize_cnn_spatial_image(
+        augmented_image,
+        cnn_config,
+        backbone,
+    )
+
+
 def preprocess_cnn_batch(
     image_inputs: Iterable[ImageInput],
     shared_config: Mapping[str, object],
@@ -307,6 +397,29 @@ def preprocess_cnn_batch(
     ]
     if not preprocessed_images:
         raise ValueError("CNN batch must contain at least one image")
+    return np.ascontiguousarray(np.stack(preprocessed_images, axis=0))
+
+
+def preprocess_cnn_training_batch(
+    image_inputs: Iterable[ImageInput],
+    shared_config: Mapping[str, object],
+    cnn_config: Mapping[str, object],
+    backbone: str,
+    random_generator: random.Random,
+) -> np.ndarray:
+    """Stack seeded training-only CNN transforms into one NCHW batch."""
+    preprocessed_images = [
+        preprocess_cnn_training_image(
+            image_input,
+            shared_config,
+            cnn_config,
+            backbone,
+            random_generator,
+        )
+        for image_input in image_inputs
+    ]
+    if not preprocessed_images:
+        raise ValueError("CNN training batch must contain at least one image")
     return np.ascontiguousarray(np.stack(preprocessed_images, axis=0))
 
 

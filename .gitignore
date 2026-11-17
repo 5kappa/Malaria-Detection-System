@@ -33,6 +33,9 @@ data/processed/*
 # Trained artifacts and generated reports
 models/*
 !models/.gitkeep
+reports/experiments/phase6_cnn_seed_*_weights.pt
+reports/experiments/phase6_cnn_stability_active_*.pt
+reports/experiments/phase6_cnn_stability.pause
 reports/figures/*
 !reports/figures/.gitkeep
 reports/environment.*.json

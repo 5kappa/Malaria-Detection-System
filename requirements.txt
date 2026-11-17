@@ -17,6 +17,11 @@ Pillow==12.3.0
 opencv-python-headless==4.14.0.94
 scikit-image==0.26.0
 
+# Transfer learning and AMD DirectML training
+torch==2.4.1
+torchvision==0.19.1
+torch-directml==0.2.5.dev240914
+
 # Evaluation and reporting
 matplotlib==3.11.1
 seaborn==0.13.2

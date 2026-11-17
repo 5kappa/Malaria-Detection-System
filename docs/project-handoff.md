@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-11-07
+Last updated: 2026-11-17
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -8,14 +8,12 @@ tracked specifications; phase history and gates belong in the roadmap.
 
 ## Current position
 
-- Active branch: `codex/phase5-shared-folds`, synchronized with origin at
-  `960ae66` before the Phase 5 validation working tree.
-- Latest committed implementation baseline: `960ae66` (`fix: harden classical
-  benchmark evidence`).
-- Latest measured full suite: 1,774 passed in 17.39 seconds on 2026-11-07 on
-  the Phase 5 classical-validation working tree. Ruff passes across `src` and
-  `tests`; repository-wide Ruff reports only import ordering in the unrelated
-  untracked exploratory notebook.
+- Active branch: `codex/phase6-cnn-stability`, synchronized with origin at
+  `43933d7` before the checkpoint-publication hardening fix.
+- Latest committed implementation baseline: `43933d7` (`feat: complete phase 6
+  cnn stability study`).
+- Latest measured full suite: 1,823 passed in 28.92 seconds on 2026-11-17 on
+  the Phase 6 closure working tree. Ruff passes across `src` and `tests`.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -199,13 +197,79 @@ tracked specifications; phase history and gates belong in the roadmap.
   model completion is unknown. No prior metric was observed or used, no artifact
   was written, and no selection changed, but the completed reporting run may
   have recomputed models completed before interruption.
+- Phase 6 hardware feasibility is complete at batch size 8 on the AMD Radeon RX
+  6600 using Python 3.11.15, PyTorch 2.4.1, Torchvision 0.19.1, and
+  torch-directml 0.2.5.dev240914. Both EfficientNetB0 and ResNet50 completed
+  the locked frozen-head and final-stage-unfrozen optimizer steps using only an
+  authenticated balanced training batch; zero validation or test images were
+  opened. ResNet50 is operationally feasible, but this result does not select
+  a predictive winner.
+- The reviewed feasibility evidence is
+  `reports/experiments/phase6_cnn_hardware_feasibility_review.json`. It binds
+  the preserved raw report by SHA-256, records conservative DirectML allocation
+  estimates of 22.75 MiB for EfficientNetB0 Stage 2 and 275.17 MiB for
+  ResNet50 Stage 2, and documents that `aten::log_sigmoid_forward` fell back to
+  CPU. The three-batch timings are feasibility evidence rather than a stable
+  speed comparison.
+- EfficientNetB0 is now preselected as the sole active CNN backbone based on
+  scope control and efficiency, not predictive superiority. ResNet50 remains
+  in the historical feasibility evidence only. The three EfficientNetB0 seeds
+  will characterize training stability rather than perform backbone selection.
+- The CNN augmentation slice is complete. A separate seeded training API
+  applies independent horizontal and vertical flips followed by a randomly
+  selected 0, 90, 180, or 270 degree transpose after canonical square padding
+  and resizing and before weight normalization. The existing deterministic
+  single-image and batch APIs remain augmentation-free for validation, test,
+  and dashboard inference.
+- The reusable two-stage EfficientNetB0 trainer is complete. Stage 1 trains
+  only the one-logit head; Stage 2 begins from Stage 1's lowest-validation-BCE
+  checkpoint and unfreezes only the final feature stage plus the head. Both
+  stages keep BatchNorm frozen, use AdamW, stop after four consecutive epochs
+  without improvement, and restore the lowest-loss checkpoint rather than the
+  final attempted epoch. The locked limits are 15 and 20 epochs.
+- The completed three-seed stability runner authenticates the fixed manifest,
+  uses seeded augmentation only for 19,305 training rows, uses deterministic
+  preprocessing for 4,157 validation rows, and never constructs a test loader.
+  It records per-epoch histories and validation metrics, saves one CPU
+  weights-only checkpoint after each completed seed, and atomically updates a
+  resumable report. `--status` reads current seed/stage/epoch evidence, while
+  `--pause` finishes the active epoch and saves model, optimizer, early-stopping,
+  shuffle, augmentation, and Torch random states. Resume checksum-verifies the
+  completed leading seed sequence, rejects source/environment/config/data drift,
+  skips completed seeds, and continues the active seed at its next epoch. A
+  separate `--preflight-only` path checks one batch per development partition
+  and one DirectML forward pass.
+- Active-epoch checkpoints use generation-specific seed/stage/epoch filenames.
+  Each new generation is written first, the report is atomically published with
+  its path and checksum second, and only then is the previously authenticated
+  generation removed. Seed completion follows the same publish-before-delete
+  ordering, so interruption or report-write failure preserves the last
+  resumable checkpoint.
+- Phase 6 CNN stability characterization is complete for seeds 42, 43, and 44.
+  Mean validation recall was `0.9487` with standard deviation `0.0046`, mean F1
+  was `0.9569` with standard deviation `0.0003`, and mean ROC-AUC was `0.9920`
+  with standard deviation `0.0001`. No favorable seed was selected, no
+  predictive backbone comparison was performed, and the held-out test
+  partition remained sealed.
+- The reviewed stability evidence is
+  `reports/experiments/phase6_cnn_stability_review.json`. It authenticates the
+  complete raw report and three local weights-only checkpoints. All checkpoint
+  hashes match and each checkpoint loads as a 360-entry state dictionary with
+  PyTorch's weights-only loader. The checkpoint binaries remain local and are
+  excluded from Git.
+- The final EfficientNetB0 refit protocol is frozen at seed `42`, seven Stage-1
+  epochs, twenty Stage-2 epochs, and decision boundary `0.5`. These are the
+  median best epoch counts across the three stability runs. The twenty-epoch
+  Stage-2 cap is retained rather than extended after reviewing validation
+  evidence.
 
 ## Immediate next slice
 
-Begin Phase 6 with the training-only RX 6600 feasibility check for the approved
-EfficientNetB0 and ResNet50 backbones. Keep the held-out test partition sealed,
-and do not change the frozen classical candidates or advancing SVM based on
-their validation results.
+Begin Phase 7 by implementing and verifying the trusted four-model artifact,
+single-image inference, and dashboard path using development and validation
+evidence only. Keep the held-out test partition sealed until the later scope
+gate and final evaluation, and do not claim that EfficientNetB0 was selected as
+the best CNN backbone.
 
 ## Workstation setup
 

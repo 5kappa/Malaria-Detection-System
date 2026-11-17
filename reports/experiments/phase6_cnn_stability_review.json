@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-11-17",
+  "source_evidence": {
+    "path": "reports/experiments/phase6_cnn_stability.json",
+    "sha256": "1fe306709a9da78e8cd327900be5b167d3ea2b406487b1b12a5150bd636fc2af",
+    "source_schema_version": 1,
+    "status": "complete",
+    "completed_at_utc": "2026-11-09T03:34:07.845673+08:00"
+  },
+  "data_guard": {
+    "training_record_count": 19305,
+    "validation_record_count": 4157,
+    "test_record_count": 4096,
+    "test_partition_opened": false,
+    "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+    "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+    "cnn_transform_fingerprint": "23f0c92ddf9070faa7a8c07a66ea31733a52f6226b9c86a6ab1ea41f194590bd"
+  },
+  "model_identity": {
+    "backbone": "efficientnet_b0",
+    "pretrained_weight_identifier": "EfficientNet_B0_Weights.IMAGENET1K_V1",
+    "output_logits": 1,
+    "decision_boundary": 0.5
+  },
+  "stability_conclusion": {
+    "seeds": [42, 43, 44],
+    "seed_selection_performed": false,
+    "predictive_backbone_comparison_performed": false,
+    "mean_accuracy": 0.9579023334135194,
+    "std_accuracy": 0.0001964148619022374,
+    "mean_balanced_accuracy": 0.9577603559625535,
+    "std_balanced_accuracy": 0.0002330283457220573,
+    "mean_f1": 0.9568634186463454,
+    "std_f1": 0.00033180397045386623,
+    "mean_precision": 0.9652301454185923,
+    "std_precision": 0.004213471040999119,
+    "mean_recall": 0.9486803519061584,
+    "std_recall": 0.004602296152435817,
+    "mean_specificity": 0.9668403600189484,
+    "std_specificity": 0.004307020905411601,
+    "mean_roc_auc": 0.9920351572756028,
+    "std_roc_auc": 0.00010647952727664416,
+    "interpretation": "Validation performance was consistent across the three predeclared seeds. The runs characterize optimization stability and do not select a favorable seed or establish predictive superiority over another CNN backbone."
+  },
+  "checkpoint_evidence": [
+    {
+      "seed": 42,
+      "local_path": "reports/experiments/phase6_cnn_seed_42_weights.pt",
+      "sha256": "7a5b83a900e1f4e8502a5d8778b7523afd53d02ce22d2fcf734a2a79015e4044",
+      "weights_only_load_verified": true,
+      "state_dict_entry_count": 360
+    },
+    {
+      "seed": 43,
+      "local_path": "reports/experiments/phase6_cnn_seed_43_weights.pt",
+      "sha256": "a0e0228422c09803fdf8a6776c8df1a33b87c155284072dcd9dc4fa72c5f1a70",
+      "weights_only_load_verified": true,
+      "state_dict_entry_count": 360
+    },
+    {
+      "seed": 44,
+      "local_path": "reports/experiments/phase6_cnn_seed_44_weights.pt",
+      "sha256": "63d2662b610024013713b376cc35c5dc1e8c8f2ca5b1c9803f746a083e865bf6",
+      "weights_only_load_verified": true,
+      "state_dict_entry_count": 360
+    }
+  ],
+  "frozen_final_refit_protocol": {
+    "seed": 42,
+    "data_scope": "train_plus_validation",
+    "stage1_epochs": 7,
+    "stage2_epochs": 20,
+    "epoch_rule": "median_best_epoch_across_predeclared_stability_seeds",
+    "test_evaluations": 1,
+    "test_partition_remains_sealed_until_final_evaluation": true
+  },
+  "limitations": {
+    "stage2_cap": "Seeds 42 and 44 reached their lowest observed Stage-2 validation BCE at the predeclared 20-epoch cap. The cap is retained rather than extended after inspecting validation evidence.",
+    "seed42_timing": "Seed 42 Stage-1 epoch 8 recorded about 64.84 minutes because elapsed wall-clock time included an interruption or inactive interval. It is not representative compute time and does not affect the saved weights or validation metrics.",
+    "evidence_scope": "All reported predictive metrics are validation evidence; no held-out test result is present."
+  }
+}

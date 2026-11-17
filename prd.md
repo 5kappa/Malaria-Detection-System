@@ -26,7 +26,7 @@ The project shall implement exactly these model families:
 3. Support Vector Machine (SVM)
 4. Convolutional Neural Network (CNN)
 
-LinearSVC and RBF-SVC are candidate configurations within the one SVM family. EfficientNetB0 and ResNet50 are candidate backbones within the one CNN family. The locked selection protocols choose one final configuration for each family; they do not expand the four-model allowlist. No classifier outside this allowlist is in scope.
+LinearSVC and RBF-SVC are candidate configurations within the one SVM family. ImageNet-pretrained EfficientNetB0 is the preselected backbone for the one CNN family; ResNet50 appears only in the completed hardware-feasibility evidence. The project does not claim that EfficientNetB0 is the best CNN architecture. These decisions do not expand the four-model allowlist, and no classifier outside this allowlist is in scope.
 
 ## 4. Users and stakeholders
 
@@ -109,10 +109,10 @@ Feature parameters and output length must be centralized in configuration and re
 - Exhaustively evaluate the seven locked GNB `var_smoothing` candidates.
 - Use the seeded 30-candidate Random Forest randomized search over the locked space.
 - Exhaustively evaluate the locked 21-candidate LinearSVC/RBF-SVC grid with SVC probability estimation disabled.
-- For the CNN, first run the training-only hardware feasibility check, then apply the locked non-test EfficientNetB0/ResNet50 selection protocol; the CNN does not use the classical hyperparameter-search process.
+- For the CNN, retain the completed training-only EfficientNetB0/ResNet50 hardware-feasibility evidence, then train only the preselected EfficientNetB0 backbone; the CNN does not use the classical hyperparameter-search process.
 - Set and record random seeds wherever the estimator supports one.
 - Prevent any unapproved estimator from being registered, trained, serialized, or displayed.
-- Record candidate-level and fold-level scores, selected parameters or backbone, duration, seeds, and reproducibility metadata required by each model protocol.
+- Record candidate-level and fold-level scores, selected classical parameters, the preselected CNN backbone, duration, seeds, and reproducibility metadata required by each model protocol.
 
 ### FR-7: Evaluation
 
@@ -163,7 +163,7 @@ Feature parameters and output length must be centralized in configuration and re
 
 ### Training acceptance
 
-- [ ] Exactly four baseline model-family results are produced: GNB, Random Forest, the selected SVM configuration, and the selected CNN backbone.
+- [ ] Exactly four baseline model-family results are produced: GNB, Random Forest, the selected SVM configuration, and the preselected EfficientNetB0 CNN.
 - [ ] Every model uses the same saved patient partitions and its documented classical-feature or CNN-transform definition.
 - [ ] No scaler or other learned preprocessing component is fitted using validation or test patients; PCA is absent from the baseline.
 - [ ] Cross-validation, validation, and test metrics are labeled separately.
@@ -204,7 +204,7 @@ Feature parameters and output length must be centralized in configuration and re
 |---|---|---|
 | Duplicate or same-patient images cross data partitions | Inflated test performance | Group the outer split by canonical patient identity and separately constrain exact duplicate groups to one partition. |
 | Train/inference transformation mismatch | Incorrect dashboard results | Centralize each model-family transform and serialize its fingerprint with every artifact. |
-| Classical searches or CNN training exceed local resources | Incomplete experiments or unstable runtimes | Keep the locked bounded searches, record hardware measurements, and run the CNN feasibility gate before backbone comparison. |
+| Classical searches or CNN training exceed local resources | Incomplete experiments or unstable runtimes | Keep the locked bounded searches, record hardware measurements, and preselect the feasible EfficientNetB0 architecture before full CNN training. |
 | A high overall accuracy hides infected false negatives | Unsafe interpretation | Make Parasitized recall and confusion-matrix false negatives primary review items. |
 | Native model scores are mistaken for calibrated confidence | Misleading interpretation | Label the output as an uncalibrated model score, show its score type and native boundary, and avoid cross-family numeric comparisons. |
 | New dependency versions change serialized-model behavior | Artifacts fail to load | Pin versions and record them in artifact metadata. |

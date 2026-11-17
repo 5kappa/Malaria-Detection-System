@@ -42,10 +42,10 @@ files. Update it after structural changes.
   leakage-identity validation.
 - `src/malaria_detection/preprocessing.py`: shared deterministic image decoding;
   shared aspect-preserving centered black-padding and bilinear-resize geometry;
-  the 64 by 64 RGB classical path and exact-black foreground-mask rule; and the
-  128 by 128 CNN path returning a contiguous normalized CHW float32 array for
-  either approved Torchvision weight identifier, plus NCHW batch stacking that
-  delegates every image to that canonical one-image transform.
+  the 64 by 64 RGB classical path and exact-black foreground-mask rule; the
+  augmentation-free 128 by 128 CNN validation/test/inference path; and separate
+  seeded training-only horizontal/vertical flips and quarter-turn rotations
+  applied before weight normalization, with contiguous NCHW batch adapters.
 - `src/malaria_detection/features.py`: deterministic locked HOG, global
   uniform-LBP, and per-channel HSV extractors for canonical 64 by 64 classical
   images, including shared foreground-mask delegation, empty-mask handling,
@@ -78,12 +78,22 @@ files. Update it after structural changes.
   foreground-mask audit driver and JSON evidence writer.
 - `src/malaria_detection/cnn_geometry_audit.py`: reproducible training-only
   source-dimension, aspect-ratio, and CNN-padding audit driver.
+- `src/malaria_detection/cnn_data.py`: authenticated, partition-restricted
+  PyTorch datasets and deterministic single-process training/validation loaders.
+- `src/malaria_detection/cnn_training.py`: one-logit two-stage training,
+  validation-BCE early stopping, best-checkpoint restoration, and epoch progress.
+- `src/malaria_detection/cnn_stability_runner.py`: DirectML preflight and
+  resumable seeds-42/43/44 stability evidence with weights-only checkpoints.
 - `app/`: planned Streamlit presentation layer.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
 - `tests/test_preprocessing.py`: synthetic shared image-decoding, classical and
-  CNN preprocessing, batch/single-image parity, canonical-transform delegation,
-  weight-normalization, and foreground-mask contract tests.
+  CNN preprocessing, batch/single-image parity, seeded augmentation,
+  augmentation isolation, weight-normalization, and foreground-mask tests.
+- `tests/test_cnn_data.py`, `tests/test_cnn_training.py`, and
+  `tests/test_cnn_stability_runner.py`: authenticated loader isolation,
+  two-stage stopping/restoration, progress, stability summary, and resumable
+  checkpoint-integrity tests.
 - `tests/test_features.py`: synthetic locked-parameter, dimensionality,
   finiteness, repeatability, foreground-mask delegation, empty-mask, and
   histogram-normalization tests for the three baseline feature extractors and
@@ -110,7 +120,9 @@ files. Update it after structural changes.
 - `tests/test_cnn_geometry_audit.py`: synthetic proof that CNN geometry auditing
   authenticates the frozen identities before access and opens training images
   only.
-- `notebooks/`: exploration only; production logic belongs in `src/`.
+- `notebooks/01_exploratory_data_analysis.ipynb`: compact retrospective EDA
+  using manifest-wide integrity summaries and training-only image exploration;
+  production logic remains in `src/`.
 
 ## Local and generated paths
 
@@ -133,7 +145,8 @@ files. Update it after structural changes.
   sealed-manifest training-only CNN source-geometry and padding audit.
 - `reports/experiments/`: reviewed immutable experiment evidence and companion
   checksums, including the authenticated classical-search snapshot and frozen
-  SVM selection record; mutable checkpoints remain under ignored generated-data
-  paths.
+  SVM selection record. The Phase 6 CNN stability review authenticates its raw
+  report and local seed checkpoints; `.pt` model binaries and mutable
+  checkpoints remain ignored.
 - `reports/figures/`: generated evaluation figures.
 

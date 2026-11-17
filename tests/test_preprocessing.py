@@ -1,18 +1,23 @@
+import random
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageOps
 
 from malaria_detection import preprocessing
 from malaria_detection.preprocessing import (
     ImageDecodingError,
+    augment_cnn_training_image,
     create_foreground_mask,
     decode_image,
     preprocess_classical_image,
     preprocess_cnn_batch,
     preprocess_cnn_image,
+    preprocess_cnn_training_batch,
+    preprocess_cnn_training_image,
 )
 
 SHARED_CONFIG = {
@@ -44,6 +49,13 @@ CNN_CONFIG = {
             "efficientnet_b0": "EfficientNet_B0_Weights.IMAGENET1K_V1",
             "resnet50": "ResNet50_Weights.IMAGENET1K_V2",
         },
+    },
+    "augmentation": {
+        "enabled": True,
+        "scope": "training_partition_only",
+        "horizontal_flip_probability": 0.5,
+        "vertical_flip_probability": 0.5,
+        "rotation_degrees": [0, 90, 180, 270],
     },
 }
 
@@ -353,6 +365,148 @@ def test_preprocess_cnn_image_rejects_unknown_weight_identifier() -> None:
             SHARED_CONFIG,
             cnn_config,
             "efficientnet_b0",
+        )
+
+
+def test_augment_cnn_training_image_applies_seeded_orientation_without_mutation(
+) -> None:
+    source_image = Image.new("RGB", (2, 2))
+    source_image.putdata(
+        [
+            (255, 0, 0),
+            (0, 255, 0),
+            (0, 0, 255),
+            (255, 255, 0),
+        ]
+    )
+    original_pixels = np.asarray(source_image).copy()
+    random_generator = Mock(spec=random.Random)
+    random_generator.random.side_effect = [0.1, 0.9]
+    random_generator.choice.return_value = 90
+    expected_image = ImageOps.mirror(source_image).transpose(
+        Image.Transpose.ROTATE_90
+    )
+
+    augmented_image = augment_cnn_training_image(
+        source_image,
+        CNN_CONFIG["augmentation"],
+        random_generator,
+    )
+
+    assert np.array_equal(np.asarray(augmented_image), np.asarray(expected_image))
+    assert np.array_equal(np.asarray(source_image), original_pixels)
+    random_generator.choice.assert_called_once_with([0, 90, 180, 270])
+
+
+@pytest.mark.parametrize(
+    ("source_image", "expected_message"),
+    [
+        (Image.new("L", (2, 2)), "RGB mode"),
+        (Image.new("RGB", (3, 2)), "square"),
+    ],
+)
+def test_augment_cnn_training_image_rejects_noncanonical_input(
+    source_image: Image.Image,
+    expected_message: str,
+) -> None:
+    with pytest.raises(ValueError, match=expected_message):
+        augment_cnn_training_image(
+            source_image,
+            CNN_CONFIG["augmentation"],
+            random.Random(42),
+        )
+
+
+def test_preprocess_cnn_training_image_is_reproducible_for_fixed_seed() -> None:
+    source_image = Image.new("RGB", (4, 2))
+    source_image.putdata(
+        [
+            (10, 20, 30),
+            (40, 50, 60),
+            (70, 80, 90),
+            (100, 110, 120),
+            (130, 140, 150),
+            (160, 170, 180),
+            (190, 200, 210),
+            (220, 230, 240),
+        ]
+    )
+
+    first = preprocess_cnn_training_image(
+        source_image,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        "efficientnet_b0",
+        random.Random(42),
+    )
+    second = preprocess_cnn_training_image(
+        source_image,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        "efficientnet_b0",
+        random.Random(42),
+    )
+
+    assert np.array_equal(first, second)
+
+
+def test_deterministic_cnn_preprocessing_never_calls_training_augmentation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_if_called(*_args: object, **_kwargs: object) -> Image.Image:
+        raise AssertionError("Training augmentation reached deterministic preprocessing")
+
+    monkeypatch.setattr(
+        preprocessing,
+        "augment_cnn_training_image",
+        fail_if_called,
+    )
+
+    output = preprocess_cnn_image(
+        Image.new("RGB", (2, 2), color=(128, 128, 128)),
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        "efficientnet_b0",
+    )
+
+    assert output.shape == (3, 128, 128)
+
+
+def test_preprocess_cnn_training_batch_is_seeded_and_contiguous() -> None:
+    image_inputs = [
+        Image.new("RGB", (2, 2), color=(64, 32, 16)),
+        Image.new("RGB", (2, 2), color=(16, 32, 64)),
+    ]
+
+    first = preprocess_cnn_training_batch(
+        image_inputs,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        "efficientnet_b0",
+        random.Random(42),
+    )
+    second = preprocess_cnn_training_batch(
+        image_inputs,
+        SHARED_CONFIG,
+        CNN_CONFIG,
+        "efficientnet_b0",
+        random.Random(42),
+    )
+
+    assert first.shape == (2, 3, 128, 128)
+    assert first.dtype == np.float32
+    assert first.flags.c_contiguous
+    assert np.array_equal(first, second)
+
+
+def test_preprocess_cnn_training_batch_rejects_empty_input() -> None:
+    with pytest.raises(ValueError, match="at least one image"):
+        preprocess_cnn_training_batch(
+            [],
+            SHARED_CONFIG,
+            CNN_CONFIG,
+            "efficientnet_b0",
+            random.Random(42),
         )
 
 

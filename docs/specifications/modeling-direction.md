@@ -222,8 +222,8 @@ do not generalize to all classical machine learning or all deep learning.
   representation and approximate the cell-label proportions in every
   partition. Exact cell balance is secondary to source isolation.
 - Base random seed: `42` where supported. The only planned repeated-seed
-  exception is the locked CNN backbone comparison using `42`, `43`, and `44`;
-  the final CNN artifact returns to seed `42`.
+  exception is EfficientNetB0 stability characterization using `42`, `43`, and
+  `44`; the final CNN artifact returns to seed `42`.
 - Baseline classical image preprocessing: RGB conversion, aspect-preserving
   centered black square padding, and bilinear resizing to 64 by 64.
 - Primary selection metric: Parasitized recall.
@@ -331,15 +331,15 @@ third-party model already trained on this malaria-cell collection must not be
 used because its prior exposure to validation or test patients cannot be ruled
 out.
 
-The approved backbone candidates are **EfficientNetB0** and **ResNet50**, both
-with official ImageNet-pretrained weights. They are candidates within the one
-CNN model family, not two permanent additions to the main model lineup. At CNN
-implementation time, both must first undergo the same small training-only
-hardware feasibility check. That check records device detection, errors, peak
-memory, and time per batch but does not select a model using predictive
-performance. If both are feasible, a later locked non-test selection protocol
-will choose one final backbone. The held-out test set must not influence that
-choice.
+The hardware-feasibility candidates were **EfficientNetB0** and **ResNet50**,
+both with official ImageNet-pretrained weights. Both completed the same small
+training-only check, which recorded device detection, errors, conservative
+memory evidence, and time per batch without opening validation or test images.
+After that check, **EfficientNetB0 was preselected** for the CNN family based on
+scope control and efficiency rather than predictive superiority. ResNet50 is
+not an active training candidate. Consequently, the project evaluates one CNN
+architecture and must not claim to have identified the best-performing CNN
+backbone.
 
 ### Locked CNN implementation protocol
 
@@ -386,8 +386,9 @@ choice.
 - **Decision threshold:** use `0.5` for the baseline comparison. Threshold
   optimization is not part of the baseline protocol.
 - **Reproducibility:** use the fixed patient partitions and random seeds `42`,
-  `43`, and `44` for backbone comparison; record package versions, weight
-  identifier, transformations, split fingerprint, seed, and training history.
+  `43`, and `44` to characterize EfficientNetB0 training stability; record
+  package versions, weight identifier, transformations, split fingerprint,
+  seed, and training history.
 
 The predeclared CNN geometry audit used all 19,305 training images and opened
 zero validation or held-out test images. Geometric padding fraction was defined
@@ -412,14 +413,20 @@ SHA-256 and decoded dimensions before aggregation. The executable driver is
 the raw generated-manifest hash, Python and package versions, the preprocessing
 implementation revision, and the exact rerun command.
 
-If both backbones pass the hardware check, train each with all three seeds and
-select by highest mean validation Parasitized recall. If the recall difference
-is no more than `0.005`, select higher mean F1, then lower recall variability,
-then EfficientNetB0 for efficiency. Do not select a favorable random seed. For
-the final artifact, use seed `42`, refit the selected backbone on training plus
-validation for the median best Stage-1 and Stage-2 epoch counts observed across
-that backbone's three development runs, and evaluate exactly once on the
-held-out test partition.
+The EfficientNetB0 stability study completed for seeds `42`, `43`, and `44`
+without selecting a favorable random seed. Mean validation recall was `0.9487`
+with standard deviation `0.0046`, mean F1 was `0.9569` with standard deviation
+`0.0003`, and mean ROC-AUC was `0.9920` with standard deviation `0.0001`.
+These runs characterize optimization stability; they do not constitute an
+architecture search. The reviewed record is
+`reports/experiments/phase6_cnn_stability_review.json`.
+
+For the final artifact, use seed `42`, refit EfficientNetB0 on training plus
+validation for the frozen median best epoch counts of seven Stage-1 epochs and
+twenty Stage-2 epochs, and evaluate exactly once on the held-out test partition.
+The native decision boundary remains `0.5`. Seeds 42 and 44 reached their lowest
+observed Stage-2 validation BCE at the predeclared twenty-epoch cap; retain that
+cap rather than extending the schedule after inspecting validation evidence.
 
 Save the final CNN as a PyTorch `state_dict` plus trusted metadata rather than
 as a serialized arbitrary Python model. Streamlit inference must reconstruct

@@ -21,9 +21,10 @@ The main comparison contains exactly four model families:
 4. Convolutional Neural Network (CNN)
 
 LinearSVC and RBF-SVC are candidate configurations within the single SVM
-family. EfficientNetB0 and ResNet50 are candidate backbones within the single
-CNN family. Their predeclared selection protocols choose one final
-configuration per family; they do not expand the four-model allowlist.
+family. ImageNet-pretrained EfficientNetB0 is the preselected backbone for the
+single CNN family; ResNet50 was evaluated only for hardware feasibility. The
+project does not claim to identify the best CNN architecture, and these choices
+do not expand the four-model allowlist.
 
 ## Data and leakage boundary
 

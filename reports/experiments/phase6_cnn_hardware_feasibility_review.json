@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "source_evidence": {
+    "path": "reports/experiments/phase6_cnn_hardware_feasibility.json",
+    "sha256": "15d4351906daec1e4dca72f4f7736b5019438d8f6b8d3160be73f2e46a6ab549",
+    "source_schema_version": 1
+  },
+  "conclusion": {
+    "efficientnet_b0_operationally_feasible": true,
+    "resnet50_operationally_feasible": true,
+    "batch_size": 8,
+    "selects_predictive_winner": false
+  },
+  "environment": {
+    "device": "AMD Radeon RX 6600",
+    "python": "3.11.15",
+    "torch": "2.4.1",
+    "torchvision": "0.19.1",
+    "torch_directml": "0.2.5.dev240914"
+  },
+  "data_guard": {
+    "partition": "train",
+    "validation_images_opened": 0,
+    "test_images_opened": 0,
+    "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+    "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320"
+  },
+  "measurements": {
+    "efficientnet_b0": {
+      "total_parameters": 4008829,
+      "stage1_median_seconds_per_batch": 0.010036900000159221,
+      "stage1_peak_directml_allocation_mb": 17.8303999900818,
+      "stage2_median_seconds_per_batch": 0.0130683000002136,
+      "stage2_peak_directml_allocation_mb": 22.7456000205129
+    },
+    "resnet50": {
+      "total_parameters": 23510081,
+      "stage1_median_seconds_per_batch": 0.0100198000000091,
+      "stage1_peak_directml_allocation_mb": 95.8650879859924,
+      "stage2_median_seconds_per_batch": 0.0575835999998162,
+      "stage2_peak_directml_allocation_mb": 275.17158418335
+    }
+  },
+  "memory_method": {
+    "calculation": "sum(torch_directml.gpu_memory(device_id, 1))",
+    "unit": "MiB-equivalent DirectML tile allocation",
+    "calibration_tensor_mib": 256.0,
+    "calibration_estimate_mib": 268.43545600771904,
+    "limitation": "Backend allocation estimate, not system-wide dedicated-VRAM peak."
+  },
+  "observed_warning": {
+    "operator": "aten::log_sigmoid_forward",
+    "behavior": "DirectML fell back to CPU during BCEWithLogitsLoss.",
+    "interpretation": "The run proves functional feasibility, but timings include CPU fallback overhead."
+  },
+  "timing_limitation": "Only three batches were measured; timings are feasibility evidence, not a stable performance comparison."
+}

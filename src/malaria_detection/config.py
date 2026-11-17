@@ -173,6 +173,13 @@ EXPECTED_CNN_WEIGHT_IDENTIFIERS = {
     "efficientnet_b0": "EfficientNet_B0_Weights.IMAGENET1K_V1",
     "resnet50": "ResNet50_Weights.IMAGENET1K_V2",
 }
+EXPECTED_CNN_AUGMENTATION = {
+    "enabled": True,
+    "scope": "training_partition_only",
+    "horizontal_flip_probability": 0.5,
+    "vertical_flip_probability": 0.5,
+    "rotation_degrees": [0, 90, 180, 270],
+}
 ALLOWED_IMAGE_OUTPUT_COLOR_MODES = frozenset({"RGB"})
 ALLOWED_IMAGE_RESIZE_INTERPOLATION_METHODS = frozenset({"bilinear"})
 ALLOWED_IMAGE_PADDING_MODES = frozenset({"center_square"})
@@ -197,6 +204,7 @@ REQUIRED_CNN_IMAGE_KEYS = frozenset(
     {
         *REQUIRED_CLASSICAL_IMAGE_KEYS,
         "normalization",
+        "augmentation",
     }
 )
 REQUIRED_CNN_NORMALIZATION_KEYS = frozenset(
@@ -348,6 +356,7 @@ REQUIRED_TRAINING_KEYS = frozenset(
         "error_score",
         "quick_mode",
         "selection_benchmark",
+        "cnn_hardware_feasibility",
     }
 )
 REQUIRED_QUICK_MODE_KEYS = frozenset({"enabled", "maximum_samples"})
@@ -360,6 +369,15 @@ EXPECTED_SELECTION_BENCHMARK = {
     "latency_statistic": "mean_seconds_per_image",
     "serialization_format": "joblib",
     "serialization_compression": 3,
+}
+EXPECTED_CNN_HARDWARE_FEASIBILITY = {
+    "data_scope": "training_partition",
+    "backbones": ["efficientnet_b0", "resnet50"],
+    "device_backend": "directml",
+    "batch_size": 8,
+    "warmup_batches": 1,
+    "measured_batches": 3,
+    "random_seed": 42,
 }
 
 
@@ -384,6 +402,39 @@ REQUIRED_MODEL_CONFIG_KEYS = frozenset(
 REQUIRED_CLASSICAL_MODEL_CONFIG_KEYS = REQUIRED_MODEL_CONFIG_KEYS | {
     "baseline_pipeline",
     "search",
+}
+REQUIRED_CNN_MODEL_CONFIG_KEYS = REQUIRED_MODEL_CONFIG_KEYS | {
+    "backbone",
+    "pretrained_weight_identifier",
+    "training_protocol",
+}
+EXPECTED_CNN_BACKBONE = "efficientnet_b0"
+EXPECTED_CNN_PRETRAINED_WEIGHT_IDENTIFIER = (
+    "EfficientNet_B0_Weights.IMAGENET1K_V1"
+)
+EXPECTED_CNN_TRAINING_PROTOCOL = {
+    "objective": "bce_with_logits",
+    "optimizer": "adamw",
+    "weight_decay": 1e-4,
+    "device_backend": "directml",
+    "batch_size": 8,
+    "seeds": [42, 43, 44],
+    "data_loader_workers": 0,
+    "early_stopping": {
+        "monitor": "validation_bce",
+        "patience": 4,
+        "restore_best": True,
+    },
+    "stage1": {
+        "max_epochs": 15,
+        "learning_rate": 1e-3,
+        "trainable_scope": "classification_head",
+    },
+    "stage2": {
+        "max_epochs": 20,
+        "learning_rate": 1e-5,
+        "trainable_scope": "final_feature_stage_and_head",
+    },
 }
 REQUIRED_BASELINE_PIPELINE_KEYS = frozenset(
     {"scaling", "scaler_fit_scope", "pca"}
@@ -568,7 +619,7 @@ EXPECTED_CNN_ARTIFACT_TYPE = "pytorch_state_dict_weights_only"
 EXPECTED_CLASSICAL_ARTIFACT_FRAMEWORK = "scikit-learn"
 EXPECTED_CNN_ARTIFACT_FRAMEWORK = "pytorch_torchvision"
 EXPECTED_JOBLIB_COMPRESSION = 3
-EXPECTED_CNN_BACKBONES = ("efficientnet_b0", "resnet50")
+EXPECTED_CNN_BACKBONES = (EXPECTED_CNN_BACKBONE,)
 EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     "feature_schema_version": SUPPORTED_FEATURE_SCHEMA_VERSION,
     "preprocessing_fingerprint_sources": [
@@ -1246,6 +1297,19 @@ def _validate_cnn_image_config(cnn_config: object) -> None:
             "Torchvision weights"
         )
 
+    augmentation_config = _validate_dictionary(
+        cnn_config["augmentation"],
+        "CNN augmentation configuration",
+    )
+    if not _values_match_with_exact_types(
+        augmentation_config,
+        EXPECTED_CNN_AUGMENTATION,
+    ):
+        raise ValueError(
+            "CNN augmentation configuration does not match the locked "
+            "training-only protocol"
+        )
+
 
 def _validate_image_config(image_config: object) -> None:
     """Validate shared, classical, and CNN image-preprocessing contracts."""
@@ -1655,6 +1719,7 @@ def _validate_training_config(
     error_score = training_config["error_score"]
     quick_mode_config = training_config["quick_mode"]
     selection_benchmark = training_config["selection_benchmark"]
+    cnn_hardware_feasibility = training_config["cnn_hardware_feasibility"]
     _validate_boolean(
         refit_selected_candidate,
         "Training refit selected candidate",
@@ -1697,6 +1762,17 @@ def _validate_training_config(
     ):
         raise ValueError(
             "Training selection benchmark does not match the locked protocol"
+        )
+    cnn_hardware_feasibility = _validate_dictionary(
+        cnn_hardware_feasibility,
+        "CNN hardware feasibility",
+    )
+    if not _values_match_with_exact_types(
+        cnn_hardware_feasibility,
+        EXPECTED_CNN_HARDWARE_FEASIBILITY,
+    ):
+        raise ValueError(
+            "CNN hardware feasibility does not match the locked measured protocol"
         )
 
 
@@ -1825,7 +1901,7 @@ def _validate_model_config_shell(model_key: str, model_config: object) -> None:
     required_keys = (
         REQUIRED_CLASSICAL_MODEL_CONFIG_KEYS
         if model_key in CLASSICAL_MODEL_KEYS
-        else REQUIRED_MODEL_CONFIG_KEYS
+        else REQUIRED_CNN_MODEL_CONFIG_KEYS
     )
     model_config = _validate_configuration_object(
         model_config,
@@ -1845,6 +1921,35 @@ def _validate_model_config_shell(model_key: str, model_config: object) -> None:
     _validate_model_score_config(model_key, model_config["score"])
 
     if model_key not in CLASSICAL_MODEL_KEYS:
+        backbone = _validate_string(
+            model_config["backbone"],
+            f"{name} backbone",
+        )
+        if backbone != EXPECTED_CNN_BACKBONE:
+            raise ValueError(
+                f"{name} backbone must be {EXPECTED_CNN_BACKBONE}"
+            )
+
+        weight_identifier = _validate_string(
+            model_config["pretrained_weight_identifier"],
+            f"{name} pretrained weight identifier",
+        )
+        if weight_identifier != EXPECTED_CNN_PRETRAINED_WEIGHT_IDENTIFIER:
+            raise ValueError(
+                f"{name} pretrained weight identifier must be "
+                f"{EXPECTED_CNN_PRETRAINED_WEIGHT_IDENTIFIER}"
+            )
+        training_protocol = _validate_dictionary(
+            model_config["training_protocol"],
+            f"{name} training protocol",
+        )
+        if not _values_match_with_exact_types(
+            training_protocol,
+            EXPECTED_CNN_TRAINING_PROTOCOL,
+        ):
+            raise ValueError(
+                f"{name} training protocol does not match the locked protocol"
+            )
         return
 
     pipeline_config = _validate_configuration_object(

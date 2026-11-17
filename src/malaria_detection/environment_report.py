@@ -18,6 +18,9 @@ TRACKED_PACKAGES: tuple[str, ...] = (
     "matplotlib",
     "seaborn",
     "tqdm",
+    "torch",
+    "torchvision",
+    "torch-directml",
     "pytest",
 )
 

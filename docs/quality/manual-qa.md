@@ -49,8 +49,14 @@ Automated tests remain the first line of verification.
   folds and their predeclared search procedures.
 - Learned preprocessing is fitted only inside the permitted training fold or
   partition.
-- CNN feasibility and backbone comparison use only the approved non-test
-  protocol.
+- CNN feasibility and EfficientNetB0 stability characterization use only the
+  approved non-test protocol.
+- CNN stability preflight opens one training and one validation batch, reports
+  one-logit output compatibility, and opens no test image.
+- Stability pause finishes the current epoch and records a readable paused
+  status; resume preserves checksum-verified completed seeds, continues the
+  active seed at its next epoch, and rejects source, environment, configuration,
+  transform, manifest, split, or checkpoint drift.
 - Cross-validation, validation, and held-out test evidence remain separately
   labeled.
 - Parasitized recall, F1, precision, false positives/negatives, balanced

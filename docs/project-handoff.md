@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-11-17
+Last updated: 2026-11-18
 
 Read this file for the current project state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; detailed decisions belong in the
@@ -12,8 +12,10 @@ tracked specifications; phase history and gates belong in the roadmap.
   `43933d7` before the checkpoint-publication hardening fix.
 - Latest committed implementation baseline: `43933d7` (`feat: complete phase 6
   cnn stability study`).
-- Latest measured full suite: 1,823 passed in 28.92 seconds on 2026-11-17 on
-  the Phase 6 closure working tree. Ruff passes across `src` and `tests`.
+- Latest measured full suite: 1,927 passed with two recorded scikit-learn SVC
+  deprecation warnings in 32.18 seconds on 2026-11-18 after completing Phase 7
+  development publication and four-model dashboard verification. Ruff passes
+  across `src`, `tests`, and `app`.
 - The post-consultation Phase 1 contract migration is complete.
 - Completed slices cover the four-model identity contract, leakage-safe outer
   grouping, five-fold `StratifiedGroupKFold` using merged
@@ -262,14 +264,106 @@ tracked specifications; phase history and gates belong in the roadmap.
   median best epoch counts across the three stability runs. The twenty-epoch
   Stage-2 cap is retained rather than extended after reviewing validation
   evidence.
+- Phase 7 trusted artifact loading now authenticates fixed local paths, adjacent
+  metadata identity, exact class and native-score semantics, raw artifact
+  SHA-256, recomputed manifest and split assignments, and family-specific
+  feature or transform compatibility before deserialization. The three
+  classical loaders then require their exact fitted pipeline structures; SVM
+  is restricted to `svm-rbf-12`. The CNN loader uses weights-only CPU loading,
+  strict state-dictionary matching, finite tensors, and offline reconstruction
+  with `pretrained=False`.
+- Artifact metadata schema v2 now requires lifecycle provenance. The active
+  Phase 7 contract accepts only artifacts explicitly labeled
+  `development_demo`, fitted on `training_partition`, backed by
+  `validation_only` evaluation evidence, and containing no final-test evidence.
+  This prevents a stability checkpoint from being relabeled as the future
+  train-plus-validation final refit merely by copying or renaming it. The
+  dashboard exposes the authenticated artifact role and training scope.
+- Phase 7 now has a CNN development-artifact publication boundary. It accepts
+  only bytes matching the seed-42 checksum in the tracked stability review,
+  requires that review to show the test partition remained sealed, validates
+  the weights-only state dictionary strictly against the offline EfficientNetB0
+  architecture, recomputes split and transform identities, refuses to
+  overwrite either fixed output, prepares both temporary files, then commits
+  `weights.pt` before `metadata.json`. Published metadata records seed 42, the
+  stability-checkpoint source role, source checksum, and review identity; the
+  loader rejects false seed, source-role, or source-checksum claims.
+- Phase 7 development publication completed on 2026-11-18. GNB candidate
+  `gaussian_naive_bayes-06` fitted 19,305 training rows in 0.82 seconds and
+  produced SHA-256
+  `d61c64dd8d705afbcea8a08f9e33d4a0b68e49fc8121ad82c712ae2d7fac40a5`;
+  RF candidate `random_forest-22` fitted the same rows in 989.35 seconds and
+  produced
+  `28fc9b642326a2fa22d4dffb826b50a05113c6b06b9a0aaf1fb40ee1addacf2b`;
+  SVM candidate `svm-rbf-12` fitted them in 787.69 seconds and produced
+  `c4ce644792f4005b4b96f6badc879055dd1f6d2b9446e1c8d842fc278e91924a`.
+  Each records zero validation/test rows fitted. The CNN artifact exactly
+  preserves the reviewed seed-42 checksum
+  `7a5b83a900e1f4e8502a5d8778b7523afd53d02ce22d2fcf734a2a79015e4044`.
+  All four pairs freshly reloaded and no temporary staging file remained.
+- A development-evidence dashboard verification used validation image
+  `C100P61ThinF_IMG_20150918_144104_cell_162.png`. All four selectors rendered
+  Parasitized without UI errors or exceptions: GNB score `1.0000`, RF score
+  `0.9957`, SVM decision margin `0.0055`, and CNN sigmoid score `0.9940`.
+  These are model-native uncalibrated scores and are not cross-model confidence
+  comparisons. No held-out test image or final-test metric was used.
+- Measured offline CNN reconstruction on 2026-11-18 authenticated the reviewed
+  seed-42 checkpoint SHA-256
+  `7a5b83a900e1f4e8502a5d8778b7523afd53d02ce22d2fcf734a2a79015e4044`,
+  strictly loaded all 360 entries with no missing or unexpected keys, and
+  produced one finite `(1, 1)` CPU output from a synthetic float32
+  `(1, 3, 128, 128)` tensor in evaluation mode without requesting pretrained
+  weights. This verifies reconstruction plumbing, not preprocessing parity,
+  calibration, predictive validity, or the future final-refit artifact.
+- Phase 7 classical single-image inference now delegates to the canonical
+  deterministic preprocessing and 1,838-feature composition path, invokes the
+  selected pipeline's native prediction API, and returns one shared result
+  contract. GNB and Random Forest expose the Parasitized-class probability with
+  no invented universal boundary; SVM exposes its signed decision margin and
+  preserves the inclusive native `0.0` boundary. All scores are explicitly
+  uncalibrated.
+- Phase 7 CNN single-image inference now delegates to the canonical
+  deterministic EfficientNetB0 transform, requires one finite float32 CHW
+  image and exactly one finite `(1, 1)` logit, runs in evaluation/inference
+  mode, and applies sigmoid exactly once. It preserves the frozen inclusive
+  `0.5` boundary, so a zero logit produces score `0.5` and class Parasitized;
+  the score remains explicitly uncalibrated.
+- The first Phase 7 dashboard slice now renders the configured four-model
+  single selector and educational disclaimer, rejects oversized or unapproved
+  uploads before decoding, validates decoded image dimensions before preview,
+  loads only the selected trusted artifact, and uses content-derived config and
+  artifact identities to invalidate its model cache. It displays the predicted
+  class and native uncalibrated score, marks final-test fields as unavailable
+  while the test partition is sealed, and reports selected-model failures
+  without fallback. A headless Streamlit smoke run renders the shell with zero
+  application exceptions. Additional harness checks preserve native-score
+  display for a Parasitized result, verify classical-versus-CNN adapter
+  dispatch, and require selected-model errors to state that no fallback ran.
+  Model details display the model-family compatibility fingerprint that artifact
+  loading has already required to match metadata, separately from the complete
+  configuration-file hash. Tests prove dashboard-only wording does not change
+  the CNN transform identity while a relevant preprocessing change does.
+  Cache tests prove identity stability for unchanged inputs and invalidation
+  when configuration, artifact, or metadata bytes change without a filename
+  change; the subsequent trusted loader remains responsible for accepting a
+  legitimately regenerated pair or rejecting a checksum mismatch.
 
 ## Immediate next slice
 
-Begin Phase 7 by implementing and verifying the trusted four-model artifact,
-single-image inference, and dashboard path using development and validation
-evidence only. Keep the held-out test partition sealed until the later scope
-gate and final evaluation, and do not claim that EfficientNetB0 was selected as
-the best CNN backbone.
+Phase 7 is complete: all four training-only development artifact pairs publish,
+authenticate, reload, infer, and render through the dashboard while the held-out
+test remains sealed. Begin the roadmap's Phase 7.5 whole-codebase complexity
+audit next. Do not mislabel these development artifacts as future
+train-plus-validation final refits, and do not claim that EfficientNetB0 was
+selected as the best CNN backbone.
+
+After the Phase 7 gate is met, complete the roadmap's Phase 7.5 audit of the
+entire codebase before holding the Phase 8 scope gate. Do not infer that code is
+removable solely because direct callers are absent: account for CLI entry
+points, indirect and dynamic use, framework discovery, generated artifacts,
+and documented workflows. Simplification must preserve supported behavior,
+measured evidence, required safety and reproducibility contracts, and the
+sealed test partition.
 
 ## Workstation setup
 

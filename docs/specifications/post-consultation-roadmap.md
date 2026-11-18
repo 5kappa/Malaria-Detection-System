@@ -264,20 +264,53 @@ evidence.
 
 Purpose: obtain a complete fallback capstone before optional expansion.
 
-- [ ] Implement the allowlisted artifact registry for three joblib pipelines and
+- [x] Implement the allowlisted artifact registry for three joblib pipelines and
    one CNN state dictionary.
-- [ ] Implement framework-independent single-image inference with native model
+- [x] Implement framework-independent single-image inference with native model
    scores and decision boundaries.
-- [ ] Verify offline CNN reconstruction and CPU inference without network access.
-- [ ] Build the one-model-at-a-time Streamlit selector, result display, expandable
+- [x] Verify offline CNN reconstruction and CPU inference without network access.
+- [x] Build the one-model-at-a-time Streamlit selector, result display, expandable
    details, feature/configuration identity, and educational disclaimer.
-- [ ] Add parity, cache-invalidation, corrupt-artifact, missing-artifact, and
+- [x] Add parity, cache-invalidation, corrupt-artifact, missing-artifact, and
    dashboard smoke tests.
-- [ ] Demonstrate the entire project using development/validation evidence only;
+- [x] Demonstrate the entire project using development/validation evidence only;
    do not publish final-test metrics yet.
 
 Gate: dataset-to-dashboard behavior works for all four model families and the
 baseline project could be submitted if optional work is declined.
+
+Current gate status: **met on 2026-11-18**. The three frozen classical winners
+were fitted on 19,305 training rows with zero validation/test rows passed to
+fit, and the reviewed seed-42 stability checkpoint was published only as a
+training-only development-demo CNN artifact. All four fixed artifact pairs
+freshly reloaded, and the Streamlit harness produced a result for every model
+selector on one validation image with no application error or exception. The
+held-out test partition remained sealed and no final-test metric was produced.
+
+## Phase 7.5 — Audit and reduce whole-codebase accidental complexity
+
+Purpose: carefully audit and simplify the entire completed codebase before
+deciding whether to expand its scope.
+
+- [ ] Inventory modules, command-line entry points, abstractions, validation
+  layers, tests, configuration, documentation, dependencies, and duplicated
+  checks across the entire repository.
+- [ ] Trace direct and indirect callers, CLI execution, framework discovery,
+  callbacks, dynamic imports, generated artifacts, and documented workflows
+  before classifying any code as unused or removable.
+- [ ] Distinguish essential reproducibility, leakage, artifact-safety, and
+  educational requirements from complexity that no longer earns its cost.
+- [ ] Remove or consolidate unnecessary indirection in small reviewable slices.
+- [ ] Preserve public behavior, recorded experiment evidence, and the sealed
+  test partition while simplifying.
+- [ ] Run focused tests after each slice and the full suite before closing the
+  audit.
+- [ ] Record retained complexity and its concrete justification.
+
+Gate: the complete baseline still passes its full suite, CLI checks, and manual
+dashboard checks; every removal has evidence that no supported execution path
+or recorded workflow depends on it; and each retained nontrivial abstraction or
+validation layer has a documented purpose.
 
 ## Phase 8 — Hold the scope gate
 

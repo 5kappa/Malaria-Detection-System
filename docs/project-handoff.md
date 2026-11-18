@@ -354,6 +354,11 @@ tracked specifications; phase history and gates belong in the roadmap.
   change even if every path remains in the same partition. CNN publication also
   compares the reviewed manifest, split, and transform fingerprints with the
   authenticated current inputs before copying the reviewed seed-42 weights.
+- CNN model details now display the selected seed-42 checkpoint's own validation
+  recall and F1 rather than the three-seed stability averages. The dashboard
+  authenticates the complete stability report against the checksum sealed in
+  the tracked review and confirms that the run checksum identifies the reviewed
+  seed-42 checkpoint before using its metrics.
 
 ## Immediate next slice
 

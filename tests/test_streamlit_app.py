@@ -257,8 +257,28 @@ def test_validation_metrics_use_development_evidence() -> None:
 
     assert classical_recall == pytest.approx(0.9574780058651027)
     assert classical_f1 == pytest.approx(0.9619445126442425)
-    assert cnn_recall == pytest.approx(0.9486803519061584)
-    assert cnn_f1 == pytest.approx(0.9568634186463454)
+    assert cnn_recall == pytest.approx(0.9540566959921799)
+    assert cnn_f1 == pytest.approx(0.9573320255026974)
+
+
+def test_cnn_validation_metrics_reject_changed_stability_report(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report_path = tmp_path / "phase6_cnn_stability.json"
+    report_path.write_text("{}", encoding="utf-8")
+    review_path = tmp_path / "phase6_cnn_stability_review.json"
+    review_path.write_text(
+        '{"source_evidence":{"path":"phase6_cnn_stability.json",'
+        '"sha256":"' + "0" * 64 + '"}}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(streamlit_app, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(streamlit_app, "CNN_STABILITY_PATH", report_path)
+    monkeypatch.setattr(streamlit_app, "CNN_VALIDATION_PATH", review_path)
+
+    with pytest.raises(ValueError, match="reviewed checksum"):
+        streamlit_app._load_validation_metrics("cnn")
 
 
 @pytest.mark.parametrize(

@@ -36,6 +36,9 @@ CLASSICAL_VALIDATION_PATH = (
 CNN_VALIDATION_PATH = (
     PROJECT_ROOT / "reports" / "experiments" / "phase6_cnn_stability_review.json"
 )
+CNN_STABILITY_PATH = (
+    PROJECT_ROOT / "reports" / "experiments" / "phase6_cnn_stability.json"
+)
 
 ModelLoader = Callable[[Mapping[str, Any], Path], object]
 MODEL_LOADERS: dict[str, ModelLoader] = {
@@ -137,9 +140,33 @@ def _predict_selected_model(
 
 def _load_validation_metrics(model_key: str) -> tuple[float, float]:
     if model_key == "cnn":
-        report = json.loads(CNN_VALIDATION_PATH.read_text(encoding="utf-8"))
-        conclusion = report["stability_conclusion"]
-        return float(conclusion["mean_recall"]), float(conclusion["mean_f1"])
+        review = json.loads(CNN_VALIDATION_PATH.read_text(encoding="utf-8"))
+        source_evidence = review["source_evidence"]
+        expected_source_path = CNN_STABILITY_PATH.relative_to(PROJECT_ROOT).as_posix()
+        if source_evidence["path"] != expected_source_path:
+            raise ValueError("CNN validation evidence points to an unexpected report")
+        if _sha256_path(CNN_STABILITY_PATH) != source_evidence["sha256"]:
+            raise ValueError("CNN validation report does not match its reviewed checksum")
+
+        report = json.loads(CNN_STABILITY_PATH.read_text(encoding="utf-8"))
+        if report.get("status") != "complete" or (
+            report.get("test_partition_opened") is not False
+        ):
+            raise ValueError("CNN validation report is incomplete or opened test data")
+        seed_42_runs = [run for run in report["runs"] if run.get("seed") == 42]
+        if len(seed_42_runs) != 1:
+            raise ValueError("CNN validation report must contain exactly one seed-42 run")
+        reviewed_seed_42 = [
+            record
+            for record in review["checkpoint_evidence"]
+            if record.get("seed") == 42
+        ]
+        if len(reviewed_seed_42) != 1 or (
+            seed_42_runs[0]["checkpoint_sha256"] != reviewed_seed_42[0]["sha256"]
+        ):
+            raise ValueError("CNN seed-42 validation evidence is not the reviewed model")
+        metrics = seed_42_runs[0]["validation_metrics"]
+        return float(metrics["recall"]), float(metrics["f1"])
 
     report = json.loads(CLASSICAL_VALIDATION_PATH.read_text(encoding="utf-8"))
     for model_record in report["models"]:

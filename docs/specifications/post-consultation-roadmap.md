@@ -286,6 +286,11 @@ training-only development-demo CNN artifact. All four fixed artifact pairs
 freshly reloaded, and the Streamlit harness produced a result for every model
 selector on one validation image with no application error or exception. The
 held-out test partition remained sealed and no final-test metric was produced.
+Artifact metadata schema v3 now binds each published model to both the immutable
+manifest identity and the split-assignment identity. Reviewed CNN publication
+rejects mismatched manifest, split, or transform provenance, and dashboard cache
+invalidation includes both manifest files so a cached model cannot bypass fresh
+dataset authentication.
 
 ## Phase 7.5 — Audit and reduce whole-codebase accidental complexity
 

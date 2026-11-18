@@ -83,12 +83,17 @@ def artifact_cache_identity(
     model_key: str,
     config: Mapping[str, Any],
 ) -> str:
-    """Fingerprint current config and artifact-pair bytes for cache invalidation."""
+    """Fingerprint all files that govern whether a cached artifact is trusted."""
     paths = resolve_trusted_artifact_paths(model_key, config, PROJECT_ROOT)
+    manifest_path = (
+        PROJECT_ROOT / str(config["paths"]["manifest_path"])
+    ).resolve()
     components = (
         _sha256_path(CONFIG_PATH),
         _sha256_path(paths.artifact),
         _sha256_path(paths.metadata),
+        _sha256_path(manifest_path),
+        _sha256_path(manifest_path.with_suffix(".json")),
     )
     return hashlib.sha256("\n".join(components).encode("utf-8")).hexdigest()
 

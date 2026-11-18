@@ -37,6 +37,14 @@ class ArtifactPaths:
     metadata: Path
 
 
+@dataclass(frozen=True)
+class DatasetIdentity:
+    """Authenticated identities for dataset contents and split assignments."""
+
+    manifest_fingerprint: str
+    split_fingerprint: str
+
+
 REQUIRED_METADATA_IDENTITY_FIELDS = frozenset(
     {
         "schema_version",
@@ -46,6 +54,7 @@ REQUIRED_METADATA_IDENTITY_FIELDS = frozenset(
         "display_name",
         "classes",
         "positive_class",
+        "manifest_fingerprint",
         "split_fingerprint",
         "score_type",
         "decision_boundary",
@@ -208,11 +217,11 @@ def fingerprint_cnn_transform_configuration(config: Config) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
-def load_authenticated_split_fingerprint(
+def load_authenticated_dataset_identity(
     config: Config,
     project_root: Path,
-) -> str:
-    """Authenticate and return the exact persisted split-assignment identity."""
+) -> DatasetIdentity:
+    """Authenticate and return dataset-content and split-assignment identities."""
     resolved_root = project_root.resolve()
     manifest_path = (resolved_root / config["paths"]["manifest_path"]).resolve()
     manifest_metadata_path = manifest_path.with_suffix(".json").resolve()
@@ -261,7 +270,18 @@ def load_authenticated_split_fingerprint(
         raise ValueError(
             "Dataset manifest split assignments do not match their fingerprint"
         )
-    return recomputed_split_fingerprint
+    return DatasetIdentity(
+        manifest_fingerprint=manifest_fingerprint,
+        split_fingerprint=recomputed_split_fingerprint,
+    )
+
+
+def load_authenticated_split_fingerprint(
+    config: Config,
+    project_root: Path,
+) -> str:
+    """Authenticate the manifest and return its split-assignment identity."""
+    return load_authenticated_dataset_identity(config, project_root).split_fingerprint
 
 
 def load_authenticated_artifact_metadata(
@@ -269,7 +289,7 @@ def load_authenticated_artifact_metadata(
     config: Config,
     paths: ArtifactPaths,
     *,
-    expected_split_fingerprint: str,
+    expected_dataset_identity: DatasetIdentity,
 ) -> dict[str, Any]:
     """Load and authenticate loader-routing metadata without model loading."""
     try:
@@ -307,7 +327,8 @@ def load_authenticated_artifact_metadata(
         "display_name": model_config["display_name"],
         "classes": expected_classes,
         "positive_class": config["data"]["positive_class"],
-        "split_fingerprint": expected_split_fingerprint,
+        "manifest_fingerprint": expected_dataset_identity.manifest_fingerprint,
+        "split_fingerprint": expected_dataset_identity.split_fingerprint,
         "score_type": model_config["score"]["type"],
         "decision_boundary": model_config["score"]["decision_boundary"],
         "lifecycle": config["artifacts"]["lifecycle"],
@@ -445,12 +466,12 @@ def load_trusted_gaussian_naive_bayes_pipeline(
     """Authenticate and load the fixed fitted Gaussian Naive Bayes pipeline."""
     model_key = "gaussian_naive_bayes"
     paths = resolve_trusted_artifact_paths(model_key, config, project_root)
-    split_fingerprint = load_authenticated_split_fingerprint(config, project_root)
+    dataset_identity = load_authenticated_dataset_identity(config, project_root)
     load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
-        expected_split_fingerprint=split_fingerprint,
+        expected_dataset_identity=dataset_identity,
     )
 
     try:
@@ -499,12 +520,12 @@ def load_trusted_random_forest_pipeline(
     """Authenticate and load the fixed fitted Random Forest pipeline."""
     model_key = "random_forest"
     paths = resolve_trusted_artifact_paths(model_key, config, project_root)
-    split_fingerprint = load_authenticated_split_fingerprint(config, project_root)
+    dataset_identity = load_authenticated_dataset_identity(config, project_root)
     load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
-        expected_split_fingerprint=split_fingerprint,
+        expected_dataset_identity=dataset_identity,
     )
 
     try:
@@ -557,12 +578,12 @@ def load_trusted_svm_pipeline(
     """Authenticate and load the frozen fitted RBF SVM pipeline."""
     model_key = "svm"
     paths = resolve_trusted_artifact_paths(model_key, config, project_root)
-    split_fingerprint = load_authenticated_split_fingerprint(config, project_root)
+    dataset_identity = load_authenticated_dataset_identity(config, project_root)
     load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
-        expected_split_fingerprint=split_fingerprint,
+        expected_dataset_identity=dataset_identity,
     )
 
     try:
@@ -610,12 +631,12 @@ def load_trusted_cnn_model(
     """Reconstruct the frozen CNN offline and load its weights-only state."""
     model_key = "cnn"
     paths = resolve_trusted_artifact_paths(model_key, config, project_root)
-    split_fingerprint = load_authenticated_split_fingerprint(config, project_root)
+    dataset_identity = load_authenticated_dataset_identity(config, project_root)
     metadata = load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
-        expected_split_fingerprint=split_fingerprint,
+        expected_dataset_identity=dataset_identity,
     )
 
     try:

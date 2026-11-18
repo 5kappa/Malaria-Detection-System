@@ -133,7 +133,10 @@ def test_load_selected_model_rejects_unknown_key(
         streamlit_app._load_selected_model("unknown", pipeline_config)
 
 
-@pytest.mark.parametrize("changed_file", ["config", "artifact", "metadata"])
+@pytest.mark.parametrize(
+    "changed_file",
+    ["config", "artifact", "metadata", "manifest", "manifest_metadata"],
+)
 def test_artifact_cache_identity_changes_with_bound_file_contents(
     changed_file: str,
     tmp_path: Path,
@@ -143,11 +146,14 @@ def test_artifact_cache_identity_changes_with_bound_file_contents(
         "config": tmp_path / "pipeline.json",
         "artifact": tmp_path / "pipeline.joblib",
         "metadata": tmp_path / "metadata.json",
+        "manifest": tmp_path / "manifest.csv",
+        "manifest_metadata": tmp_path / "manifest.json",
     }
     for name, path in paths.items():
         path.write_bytes(f"initial-{name}".encode())
 
     monkeypatch.setattr(streamlit_app, "CONFIG_PATH", paths["config"])
+    monkeypatch.setattr(streamlit_app, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(
         streamlit_app,
         "resolve_trusted_artifact_paths",
@@ -157,13 +163,46 @@ def test_artifact_cache_identity_changes_with_bound_file_contents(
         ),
     )
 
-    initial_identity = streamlit_app.artifact_cache_identity("svm", {})
-    repeated_identity = streamlit_app.artifact_cache_identity("svm", {})
+    config = {"paths": {"manifest_path": "manifest.csv"}}
+    initial_identity = streamlit_app.artifact_cache_identity("svm", config)
+    repeated_identity = streamlit_app.artifact_cache_identity("svm", config)
     paths[changed_file].write_bytes(f"changed-{changed_file}".encode())
-    changed_identity = streamlit_app.artifact_cache_identity("svm", {})
+    changed_identity = streamlit_app.artifact_cache_identity("svm", config)
 
     assert repeated_identity == initial_identity
     assert changed_identity != initial_identity
+
+
+def test_artifact_cache_identity_rejects_missing_manifest_dependency(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path = tmp_path / "pipeline.json"
+    artifact_path = tmp_path / "pipeline.joblib"
+    metadata_path = tmp_path / "metadata.json"
+    manifest_path = tmp_path / "manifest.csv"
+    manifest_metadata_path = tmp_path / "manifest.json"
+    for path in (
+        config_path,
+        artifact_path,
+        metadata_path,
+        manifest_path,
+        manifest_metadata_path,
+    ):
+        path.write_bytes(b"present")
+    monkeypatch.setattr(streamlit_app, "CONFIG_PATH", config_path)
+    monkeypatch.setattr(streamlit_app, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(
+        streamlit_app,
+        "resolve_trusted_artifact_paths",
+        lambda *_args: ArtifactPaths(artifact_path, metadata_path),
+    )
+    manifest_metadata_path.unlink()
+
+    with pytest.raises(FileNotFoundError):
+        streamlit_app.artifact_cache_identity(
+            "svm", {"paths": {"manifest_path": "manifest.csv"}}
+        )
 
 
 @pytest.mark.parametrize(

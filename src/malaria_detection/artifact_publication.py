@@ -9,6 +9,7 @@ import os
 import shutil
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -20,9 +21,10 @@ import torch
 from malaria_detection.artifacts import (
     EXPECTED_CNN_DEVELOPMENT_SEED,
     EXPECTED_CNN_SOURCE_CHECKPOINT_ROLE,
+    DatasetIdentity,
     configured_artifact_paths,
     fingerprint_cnn_transform_configuration,
-    load_authenticated_split_fingerprint,
+    load_authenticated_dataset_identity,
     load_trusted_cnn_model,
     load_trusted_gaussian_naive_bayes_pipeline,
     load_trusted_random_forest_pipeline,
@@ -45,6 +47,12 @@ CNN_STABILITY_REVIEW_RELATIVE_PATH = Path(
     "reports/experiments/phase6_cnn_stability_review.json"
 )
 CLASSICAL_MODEL_ORDER = ("gaussian_naive_bayes", "random_forest", "svm")
+
+
+@dataclass(frozen=True)
+class ReviewedCnnIdentity:
+    checkpoint_sha256: str
+    review_sha256: str
 
 
 def _sha256_file(path: Path) -> str:
@@ -81,14 +89,31 @@ def _validate_cnn_checkpoint(path: Path, backbone: str) -> None:
         ) from error
 
 
-def _reviewed_seed42_identity(project_root: Path) -> tuple[str, str]:
+def _reviewed_seed42_identity(
+    project_root: Path,
+    current_dataset_identity: DatasetIdentity,
+    current_transform_fingerprint: str,
+) -> ReviewedCnnIdentity:
     review_path = (project_root.resolve() / CNN_STABILITY_REVIEW_RELATIVE_PATH).resolve()
     try:
         review = json.loads(review_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise ValueError("CNN stability review is not valid UTF-8 JSON") from error
-    if review.get("data_guard", {}).get("test_partition_opened") is not False:
+    data_guard = review.get("data_guard", {})
+    if data_guard.get("test_partition_opened") is not False:
         raise ValueError("CNN stability review must keep the test partition sealed")
+    expected_review_identity = {
+        "manifest_fingerprint": current_dataset_identity.manifest_fingerprint,
+        "split_fingerprint": current_dataset_identity.split_fingerprint,
+        "cnn_transform_fingerprint": current_transform_fingerprint,
+    }
+    for field_name, expected_value in expected_review_identity.items():
+        reviewed_value = data_guard.get(field_name)
+        if not isinstance(reviewed_value, str) or reviewed_value != expected_value:
+            raise ValueError(
+                f"CNN stability review {field_name!r} does not match the "
+                "authenticated publication identity"
+            )
     matching_records = [
         record
         for record in review.get("checkpoint_evidence", [])
@@ -113,14 +138,17 @@ def _reviewed_seed42_identity(project_root: Path) -> tuple[str, str]:
         raise ValueError(
             "CNN stability review seed-42 checksum is not hexadecimal"
         ) from error
-    return expected_sha256.lower(), _sha256_file(review_path)
+    return ReviewedCnnIdentity(
+        checkpoint_sha256=expected_sha256.lower(),
+        review_sha256=_sha256_file(review_path),
+    )
 
 
 def _cnn_development_metadata(
     config: Config,
     *,
     artifact_sha256: str,
-    split_fingerprint: str,
+    dataset_identity: DatasetIdentity,
     source_review_sha256: str,
 ) -> dict[str, Any]:
     model_key = "cnn"
@@ -142,7 +170,8 @@ def _cnn_development_metadata(
             )
         ],
         "positive_class": config["data"]["positive_class"],
-        "split_fingerprint": split_fingerprint,
+        "manifest_fingerprint": dataset_identity.manifest_fingerprint,
+        "split_fingerprint": dataset_identity.split_fingerprint,
         "score_type": model_config["score"]["type"],
         "decision_boundary": model_config["score"]["decision_boundary"],
         "lifecycle": config["artifacts"]["lifecycle"],
@@ -183,17 +212,19 @@ def publish_cnn_development_artifact(
     resolved_source = source_checkpoint.resolve()
     if not resolved_source.is_file():
         raise FileNotFoundError("CNN development source checkpoint is missing")
-    expected_source_sha256, source_review_sha256 = _reviewed_seed42_identity(
-        project_root
+    dataset_identity = load_authenticated_dataset_identity(config, project_root)
+    reviewed_identity = _reviewed_seed42_identity(
+        project_root,
+        dataset_identity,
+        fingerprint_cnn_transform_configuration(config),
     )
     actual_source_sha256 = _sha256_file(resolved_source)
-    if actual_source_sha256 != expected_source_sha256:
+    if actual_source_sha256 != reviewed_identity.checkpoint_sha256:
         raise ValueError(
             "CNN development source does not match reviewed seed-42 checkpoint"
         )
     _validate_cnn_checkpoint(resolved_source, str(config["models"]["cnn"]["backbone"]))
 
-    split_fingerprint = load_authenticated_split_fingerprint(config, project_root)
     paths = configured_artifact_paths("cnn", config, project_root)
     if paths.artifact.exists() or paths.metadata.exists():
         raise FileExistsError(
@@ -210,8 +241,8 @@ def publish_cnn_development_artifact(
         metadata = _cnn_development_metadata(
             config,
             artifact_sha256=artifact_sha256,
-            split_fingerprint=split_fingerprint,
-            source_review_sha256=source_review_sha256,
+            dataset_identity=dataset_identity,
+            source_review_sha256=reviewed_identity.review_sha256,
         )
         temporary_metadata.write_text(
             json.dumps(metadata, indent=2, sort_keys=True) + "\n",
@@ -233,7 +264,7 @@ def _classical_development_metadata(
     config: Config,
     *,
     artifact_sha256: str,
-    split_fingerprint: str,
+    dataset_identity: DatasetIdentity,
     fit_record_count: int,
     selection_evidence_sha256: str,
 ) -> dict[str, Any]:
@@ -254,7 +285,8 @@ def _classical_development_metadata(
             )
         ],
         "positive_class": config["data"]["positive_class"],
-        "split_fingerprint": split_fingerprint,
+        "manifest_fingerprint": dataset_identity.manifest_fingerprint,
+        "split_fingerprint": dataset_identity.split_fingerprint,
         "score_type": model_config["score"]["type"],
         "decision_boundary": model_config["score"]["decision_boundary"],
         "lifecycle": config["artifacts"]["lifecycle"],
@@ -434,7 +466,10 @@ def publish_classical_development_artifacts(
                 candidate,
                 config,
                 artifact_sha256=artifact_sha256,
-                split_fingerprint=expected_split_fingerprint,
+                dataset_identity=DatasetIdentity(
+                    manifest_fingerprint=expected_manifest_fingerprint,
+                    split_fingerprint=expected_split_fingerprint,
+                ),
                 fit_record_count=int(training_indices.size),
                 selection_evidence_sha256=selection_evidence_sha256,
             )
@@ -518,8 +553,13 @@ def run_configured_development_publication(
             f"Development artifact outputs already exist; refusing overwrite: {names}"
         )
 
-    expected_source_sha256, _review_sha256 = _reviewed_seed42_identity(resolved_root)
-    if _sha256_file(resolved_source_checkpoint) != expected_source_sha256:
+    dataset_identity = load_authenticated_dataset_identity(config, resolved_root)
+    reviewed_identity = _reviewed_seed42_identity(
+        resolved_root,
+        dataset_identity,
+        fingerprint_cnn_transform_configuration(config),
+    )
+    if _sha256_file(resolved_source_checkpoint) != reviewed_identity.checkpoint_sha256:
         raise ValueError(
             "CNN development source does not match reviewed seed-42 checkpoint"
         )
@@ -527,8 +567,6 @@ def run_configured_development_publication(
         resolved_source_checkpoint,
         str(config["models"]["cnn"]["backbone"]),
     )
-    load_authenticated_split_fingerprint(config, resolved_root)
-
     classical_records = publish_classical_development_artifacts(
         resolved_root,
         config,

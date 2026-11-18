@@ -331,8 +331,9 @@ tracked specifications; phase history and gates belong in the roadmap.
 - The first Phase 7 dashboard slice now renders the configured four-model
   single selector and educational disclaimer, rejects oversized or unapproved
   uploads before decoding, validates decoded image dimensions before preview,
-  loads only the selected trusted artifact, and uses content-derived config and
-  artifact identities to invalidate its model cache. It displays the predicted
+  loads only the selected trusted artifact, and uses content-derived config,
+  artifact-pair, and manifest-pair identities to invalidate its model cache. It
+  displays the predicted
   class and native uncalibrated score, marks final-test fields as unavailable
   while the test partition is sealed, and reports selected-model failures
   without fallback. A headless Streamlit smoke run renders the shell with zero
@@ -344,9 +345,15 @@ tracked specifications; phase history and gates belong in the roadmap.
   configuration-file hash. Tests prove dashboard-only wording does not change
   the CNN transform identity while a relevant preprocessing change does.
   Cache tests prove identity stability for unchanged inputs and invalidation
-  when configuration, artifact, or metadata bytes change without a filename
-  change; the subsequent trusted loader remains responsible for accepting a
-  legitimately regenerated pair or rejecting a checksum mismatch.
+  when configuration, artifact, artifact metadata, manifest, or manifest
+  metadata bytes change without a filename change. A deleted manifest
+  dependency also fails before a cached model can be returned.
+- Phase 7 artifact metadata schema v3 binds every model to both the immutable
+  manifest fingerprint and the path-to-partition split fingerprint. Fresh loads
+  therefore reject a model when labels, patient identities, or image checksums
+  change even if every path remains in the same partition. CNN publication also
+  compares the reviewed manifest, split, and transform fingerprints with the
+  authenticated current inputs before copying the reviewed seed-42 weights.
 
 ## Immediate next slice
 

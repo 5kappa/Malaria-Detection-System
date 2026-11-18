@@ -17,8 +17,10 @@ from torch import nn
 from malaria_detection import artifacts
 from malaria_detection.artifacts import (
     ArtifactPaths,
+    DatasetIdentity,
     fingerprint_cnn_transform_configuration,
     load_authenticated_artifact_metadata,
+    load_authenticated_dataset_identity,
     load_authenticated_split_fingerprint,
     load_trusted_cnn_model,
     load_trusted_gaussian_naive_bayes_pipeline,
@@ -36,6 +38,11 @@ from malaria_detection.manifest import (
 from malaria_detection.registry import build_classical_pipeline
 
 SPLIT_FINGERPRINT = "a" * 64
+MANIFEST_FINGERPRINT = "b" * 64
+DATASET_IDENTITY = DatasetIdentity(
+    manifest_fingerprint=MANIFEST_FINGERPRINT,
+    split_fingerprint=SPLIT_FINGERPRINT,
+)
 
 
 @pytest.fixture
@@ -54,6 +61,7 @@ def _valid_metadata(model_key: str, pipeline_config: dict) -> dict:
         "display_name": model_config["display_name"],
         "classes": ["Uninfected", "Parasitized"],
         "positive_class": "Parasitized",
+        "manifest_fingerprint": MANIFEST_FINGERPRINT,
         "split_fingerprint": SPLIT_FINGERPRINT,
         "score_type": model_config["score"]["type"],
         "decision_boundary": model_config["score"]["decision_boundary"],
@@ -132,12 +140,18 @@ def _artifact_paths(tmp_path: Path, metadata: object) -> ArtifactPaths:
     return ArtifactPaths(artifact=artifact_path, metadata=metadata_path)
 
 
-def _write_authenticated_manifest(project_root: Path, pipeline_config: dict) -> str:
+def _write_authenticated_manifest(
+    project_root: Path,
+    pipeline_config: dict,
+    *,
+    train_class_name: str = "Parasitized",
+    train_label: int = 1,
+) -> str:
     rows = [
         {
             "relative_path": "data/train.png",
-            "class_name": "Parasitized",
-            "label": 1,
+            "class_name": train_class_name,
+            "label": train_label,
             "canonical_patient_id": "patient-train",
             "sha256": "1" * 64,
             "leakage_group_id": "group-train",
@@ -171,7 +185,7 @@ def _write_authenticated_manifest(project_root: Path, pipeline_config: dict) -> 
         }
     )
     manifest_path = project_root / pipeline_config["paths"]["manifest_path"]
-    manifest_path.parent.mkdir(parents=True)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
     with manifest_path.open("w", encoding="utf-8", newline="") as manifest_file:
         writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
         writer.writeheader()
@@ -226,6 +240,12 @@ def _write_classical_artifact(
         artifact_path.read_bytes()
     ).hexdigest()
     metadata["split_fingerprint"] = split_fingerprint
+    manifest_metadata_path = (
+        project_root / pipeline_config["paths"]["manifest_path"]
+    ).with_suffix(".json")
+    metadata["manifest_fingerprint"] = json.loads(
+        manifest_metadata_path.read_text(encoding="utf-8")
+    )["manifest_fingerprint"]
     (model_directory / "metadata.json").write_text(
         json.dumps(metadata),
         encoding="utf-8",
@@ -249,6 +269,12 @@ def _write_cnn_artifact(
     ).hexdigest()
     metadata["source_checkpoint_sha256"] = metadata["artifact_sha256"]
     metadata["split_fingerprint"] = split_fingerprint
+    manifest_metadata_path = (
+        project_root / pipeline_config["paths"]["manifest_path"]
+    ).with_suffix(".json")
+    metadata["manifest_fingerprint"] = json.loads(
+        manifest_metadata_path.read_text(encoding="utf-8")
+    )["manifest_fingerprint"]
     (model_directory / "metadata.json").write_text(
         json.dumps(metadata),
         encoding="utf-8",
@@ -326,7 +352,7 @@ def test_load_authenticated_artifact_metadata_accepts_matching_identity(
         "svm",
         pipeline_config,
         paths,
-        expected_split_fingerprint=SPLIT_FINGERPRINT,
+        expected_dataset_identity=DATASET_IDENTITY,
     )
 
     assert loaded == metadata
@@ -340,6 +366,7 @@ def test_load_authenticated_artifact_metadata_accepts_matching_identity(
         ("model_key", "svm"),
         ("classes", ["Parasitized", "Uninfected"]),
         ("positive_class", "Uninfected"),
+        ("manifest_fingerprint", "0" * 64),
         ("split_fingerprint", "0" * 64),
         ("score_type", "decision_margin"),
         ("decision_boundary", 0.5),
@@ -370,7 +397,7 @@ def test_load_authenticated_artifact_metadata_rejects_identity_mismatch(
             model_key,
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -387,7 +414,7 @@ def test_load_authenticated_artifact_metadata_rejects_missing_identity_field(
             "cnn",
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -402,7 +429,7 @@ def test_load_authenticated_artifact_metadata_rejects_non_dictionary_json(
             "random_forest",
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -418,7 +445,7 @@ def test_load_authenticated_artifact_metadata_rejects_malformed_json(
             "random_forest",
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -436,7 +463,7 @@ def test_load_authenticated_artifact_metadata_rejects_changed_artifact_bytes(
             model_key,
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -456,7 +483,7 @@ def test_load_authenticated_artifact_metadata_rejects_invalid_artifact_hash(
             model_key,
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -484,7 +511,7 @@ def test_load_authenticated_classical_metadata_rejects_feature_mismatch(
             model_key,
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -502,7 +529,7 @@ def test_load_authenticated_classical_metadata_recomputes_feature_fingerprint(
             model_key,
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -520,7 +547,7 @@ def test_load_authenticated_classical_metadata_requires_feature_identity_fields(
             model_key,
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -533,6 +560,23 @@ def test_load_authenticated_split_fingerprint_recomputes_persisted_assignment(
     assert (
         load_authenticated_split_fingerprint(pipeline_config, tmp_path) == expected
     )
+
+
+def test_load_authenticated_dataset_identity_returns_manifest_and_split(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    expected_split = _write_authenticated_manifest(tmp_path, pipeline_config)
+    manifest_metadata_path = (
+        tmp_path / pipeline_config["paths"]["manifest_path"]
+    ).with_suffix(".json")
+    expected_manifest = json.loads(
+        manifest_metadata_path.read_text(encoding="utf-8")
+    )["manifest_fingerprint"]
+
+    assert load_authenticated_dataset_identity(
+        pipeline_config, tmp_path
+    ) == DatasetIdentity(expected_manifest, expected_split)
 
 
 def test_load_authenticated_split_fingerprint_rejects_changed_assignment(
@@ -579,6 +623,34 @@ def test_load_trusted_gaussian_naive_bayes_pipeline_returns_fitted_pipeline(
     assert isinstance(loaded, Pipeline)
     assert loaded.n_features_in_ == 1838
     assert loaded.classes_.tolist() == [0, 1]
+
+
+def test_loader_rejects_changed_manifest_with_unchanged_split(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    split_fingerprint = _write_authenticated_manifest(tmp_path, pipeline_config)
+    pipeline = build_classical_pipeline("gaussian_naive_bayes", pipeline_config)
+    pipeline.set_params(classifier__var_smoothing=1e-7)
+    features = np.zeros((4, pipeline_config["features"]["total_values"]))
+    pipeline.fit(features, np.asarray([0, 1, 0, 1]))
+    _write_gaussian_naive_bayes_artifact(
+        tmp_path,
+        pipeline_config,
+        pipeline,
+        split_fingerprint,
+    )
+
+    rewritten_split = _write_authenticated_manifest(
+        tmp_path,
+        pipeline_config,
+        train_class_name="Uninfected",
+        train_label=0,
+    )
+
+    assert rewritten_split == split_fingerprint
+    with pytest.raises(ValueError, match="manifest_fingerprint"):
+        load_trusted_gaussian_naive_bayes_pipeline(pipeline_config, tmp_path)
 
 
 def test_load_trusted_gaussian_naive_bayes_pipeline_rejects_non_pipeline(
@@ -769,7 +841,7 @@ def test_load_authenticated_svm_metadata_rejects_nonselected_candidate(
             "svm",
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -843,7 +915,7 @@ def test_load_authenticated_cnn_metadata_rejects_incompatible_identity(
             "cnn",
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 
@@ -871,7 +943,7 @@ def test_load_authenticated_cnn_metadata_rejects_false_development_provenance(
             "cnn",
             pipeline_config,
             paths,
-            expected_split_fingerprint=SPLIT_FINGERPRINT,
+            expected_dataset_identity=DATASET_IDENTITY,
         )
 
 

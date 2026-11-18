@@ -442,7 +442,7 @@
         "artifact_type": "sklearn_pipeline_joblib",
         "artifact_filename": "pipeline.joblib",
         "framework": "scikit-learn",
-        "metadata_schema_version": 2,
+        "metadata_schema_version": 3,
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
@@ -468,7 +468,7 @@
         "artifact_type": "sklearn_pipeline_joblib",
         "artifact_filename": "pipeline.joblib",
         "framework": "scikit-learn",
-        "metadata_schema_version": 2,
+        "metadata_schema_version": 3,
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
@@ -494,7 +494,7 @@
         "artifact_type": "sklearn_pipeline_joblib",
         "artifact_filename": "pipeline.joblib",
         "framework": "scikit-learn",
-        "metadata_schema_version": 2,
+        "metadata_schema_version": 3,
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
@@ -520,7 +520,7 @@
         "artifact_type": "pytorch_state_dict_weights_only",
         "artifact_filename": "weights.pt",
         "framework": "pytorch_torchvision",
-        "metadata_schema_version": 2,
+        "metadata_schema_version": 3,
         "allowed_backbones": [
           "efficientnet_b0"
         ],

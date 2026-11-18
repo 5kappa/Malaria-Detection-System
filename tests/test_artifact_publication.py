@@ -14,6 +14,8 @@ from malaria_detection.artifact_publication import (
     publish_cnn_development_artifact,
 )
 from malaria_detection.artifacts import (
+    DatasetIdentity,
+    fingerprint_cnn_transform_configuration,
     load_authenticated_artifact_metadata,
     resolve_trusted_artifact_paths,
 )
@@ -31,7 +33,7 @@ def pipeline_config() -> dict:
     return load_config(Path("configs/pipeline.json"))
 
 
-def _write_manifest(project_root: Path, config: dict) -> str:
+def _write_manifest(project_root: Path, config: dict) -> DatasetIdentity:
     rows = [
         {
             "relative_path": "data/train.png",
@@ -91,10 +93,15 @@ def _write_manifest(project_root: Path, config: dict) -> str:
         ),
         encoding="utf-8",
     )
-    return split_fingerprint
+    return DatasetIdentity(manifest_fingerprint, split_fingerprint)
 
 
-def _write_stability_review(project_root: Path, checkpoint: Path) -> None:
+def _write_stability_review(
+    project_root: Path,
+    checkpoint: Path,
+    config: dict,
+    dataset_identity: DatasetIdentity,
+) -> None:
     review_path = (
         project_root
         / artifact_publication.CNN_STABILITY_REVIEW_RELATIVE_PATH
@@ -103,7 +110,14 @@ def _write_stability_review(project_root: Path, checkpoint: Path) -> None:
     review_path.write_text(
         json.dumps(
             {
-                "data_guard": {"test_partition_opened": False},
+                "data_guard": {
+                    "test_partition_opened": False,
+                    "manifest_fingerprint": dataset_identity.manifest_fingerprint,
+                    "split_fingerprint": dataset_identity.split_fingerprint,
+                    "cnn_transform_fingerprint": (
+                        fingerprint_cnn_transform_configuration(config)
+                    ),
+                },
                 "checkpoint_evidence": [
                     {
                         "seed": 42,
@@ -139,11 +153,13 @@ def test_publish_cnn_development_artifact_writes_artifact_then_metadata(
     pipeline_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    split_fingerprint = _write_manifest(tmp_path, pipeline_config)
+    dataset_identity = _write_manifest(tmp_path, pipeline_config)
     source_model = nn.Sequential(nn.Linear(2, 1))
     source_checkpoint = tmp_path / "seed42.pt"
     torch.save(source_model.state_dict(), source_checkpoint)
-    _write_stability_review(tmp_path, source_checkpoint)
+    _write_stability_review(
+        tmp_path, source_checkpoint, pipeline_config, dataset_identity
+    )
     monkeypatch.setattr(
         artifact_publication,
         "build_stage1_model",
@@ -172,7 +188,7 @@ def test_publish_cnn_development_artifact_writes_artifact_then_metadata(
         "cnn",
         pipeline_config,
         paths,
-        expected_split_fingerprint=split_fingerprint,
+        expected_dataset_identity=dataset_identity,
     )
     assert metadata["training_seed"] == 42
     assert metadata["source_checkpoint_role"] == "stability_seed_checkpoint"
@@ -188,11 +204,13 @@ def test_publish_cnn_development_artifact_refuses_existing_pair(
     pipeline_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _write_manifest(tmp_path, pipeline_config)
+    dataset_identity = _write_manifest(tmp_path, pipeline_config)
     source_model = nn.Sequential(nn.Linear(2, 1))
     source_checkpoint = tmp_path / "seed42.pt"
     torch.save(source_model.state_dict(), source_checkpoint)
-    _write_stability_review(tmp_path, source_checkpoint)
+    _write_stability_review(
+        tmp_path, source_checkpoint, pipeline_config, dataset_identity
+    )
     monkeypatch.setattr(
         artifact_publication,
         "build_stage1_model",
@@ -221,7 +239,10 @@ def test_publish_cnn_development_artifact_rejects_unreviewed_checkpoint(
     unreviewed_checkpoint = tmp_path / "unreviewed.pt"
     torch.save({"weight": torch.zeros(1)}, reviewed_checkpoint)
     torch.save({"weight": torch.ones(1)}, unreviewed_checkpoint)
-    _write_stability_review(tmp_path, reviewed_checkpoint)
+    dataset_identity = _write_manifest(tmp_path, pipeline_config)
+    _write_stability_review(
+        tmp_path, reviewed_checkpoint, pipeline_config, dataset_identity
+    )
 
     with pytest.raises(ValueError, match="does not match reviewed seed-42"):
         publish_cnn_development_artifact(
@@ -229,6 +250,36 @@ def test_publish_cnn_development_artifact_rejects_unreviewed_checkpoint(
             pipeline_config,
             tmp_path,
         )
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    [
+        "manifest_fingerprint",
+        "split_fingerprint",
+        "cnn_transform_fingerprint",
+    ],
+)
+def test_publish_cnn_rejects_review_identity_mismatch(
+    field_name: str,
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    dataset_identity = _write_manifest(tmp_path, pipeline_config)
+    checkpoint = tmp_path / "seed42.pt"
+    torch.save({"weight": torch.zeros(1)}, checkpoint)
+    _write_stability_review(
+        tmp_path, checkpoint, pipeline_config, dataset_identity
+    )
+    review_path = (
+        tmp_path / artifact_publication.CNN_STABILITY_REVIEW_RELATIVE_PATH
+    )
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    review["data_guard"][field_name] = "0" * 64
+    review_path.write_text(json.dumps(review), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=field_name):
+        publish_cnn_development_artifact(checkpoint, pipeline_config, tmp_path)
 
 
 def test_publish_cnn_development_artifact_rejects_final_lifecycle(

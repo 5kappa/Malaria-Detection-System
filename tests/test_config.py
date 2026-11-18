@@ -2805,7 +2805,7 @@ EXPECTED_CLASSICAL_ARTIFACT_ENTRY = {
     "artifact_type": "sklearn_pipeline_joblib",
     "artifact_filename": "pipeline.joblib",
     "framework": "scikit-learn",
-    "metadata_schema_version": 2,
+    "metadata_schema_version": 3,
     "joblib_compression": 3,
 }
 EXPECTED_CNN_ARTIFACT_ENTRY = {
@@ -2813,7 +2813,7 @@ EXPECTED_CNN_ARTIFACT_ENTRY = {
     "artifact_type": "pytorch_state_dict_weights_only",
     "artifact_filename": "weights.pt",
     "framework": "pytorch_torchvision",
-    "metadata_schema_version": 2,
+    "metadata_schema_version": 3,
     "allowed_backbones": ["efficientnet_b0"],
     "compatibility": EXPECTED_CNN_ARTIFACT_COMPATIBILITY,
 }
@@ -3009,7 +3009,7 @@ def test_validate_config_rejects_cross_wired_cnn_artifact_settings(
 
 
 @pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("invalid_value", [None, True, "2", 0, 1, 3, [], {}])
+@pytest.mark.parametrize("invalid_value", [None, True, "3", 0, 1, 2, [], {}])
 def test_validate_config_requires_supported_metadata_schema_version(
     model_key: str,
     invalid_value: object,

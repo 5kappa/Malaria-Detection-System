@@ -84,7 +84,34 @@ files. Update it after structural changes.
   validation-BCE early stopping, best-checkpoint restoration, and epoch progress.
 - `src/malaria_detection/cnn_stability_runner.py`: DirectML preflight and
   resumable seeds-42/43/44 stability evidence with weights-only checkpoints.
-- `app/`: planned Streamlit presentation layer.
+- `src/malaria_detection/artifacts.py`: trusted artifact-pair discovery under
+  the fixed local models directory plus pre-deserialization authentication of
+  metadata routing identity, class order, native score semantics, and
+  explicit development-demo/training-only lifecycle provenance plus recomputed
+  artifact checksum, classical feature, and persisted
+  split-assignment compatibility; it also loads and runtime-validates the
+  fitted Gaussian Naive Bayes, unscaled Random Forest, and frozen RBF SVM
+  joblib families and reconstructs the allowlisted CNN from a strictly loaded,
+  finite weights-only state dictionary without pretrained downloads.
+- `src/malaria_detection/artifact_publication.py`: fail-closed publication of
+  all four development-demo artifacts. It authenticates manifest, split,
+  feature cache, frozen classical selection, and reviewed seed-42 CNN evidence;
+  fits the three frozen classical winners on training rows only; validates the
+  CNN state dictionary against the offline architecture; refuses overwrite;
+  stages outputs; commits each artifact before metadata; and freshly reloads
+  every pair.
+- `src/malaria_detection/inference.py`: framework-independent single-image
+  result contract; canonical classical preprocessing/feature dispatch with
+  native probability or decision-margin score semantics; and canonical CNN
+  preprocessing, one-logit inference, exactly-once sigmoid conversion, and the
+  inclusive frozen `0.5` boundary.
+- `app/streamlit_app.py`: Streamlit presentation layer with the configured
+  one-model selector, early upload size/extension/decoding validation, image
+  preview, content-aware artifact cache invalidation, selected-model-only
+  loading and inference, native uncalibrated score display, development-only
+  validation evidence, model-specific feature/transform and whole-config
+  identities, authenticated artifact role and training scope, sealed-test
+  labels, and educational disclaimer.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
 - `tests/test_preprocessing.py`: synthetic shared image-decoding, classical and
@@ -94,6 +121,25 @@ files. Update it after structural changes.
   `tests/test_cnn_stability_runner.py`: authenticated loader isolation,
   two-stage stopping/restoration, progress, stability summary, and resumable
   checkpoint-integrity tests, including report-publication failure recovery.
+- `tests/test_artifacts.py`: trusted artifact-path discovery, allowlist,
+  incomplete-pair, directory-containment, malformed-metadata, and exact
+  artifact/metadata/feature/split-identity tests plus fitted Gaussian Naive
+  Bayes, unscaled Random Forest, frozen-candidate RBF SVM joblib, and synthetic
+  offline CNN reconstruction tests.
+- `tests/test_artifact_publication.py`: reviewed-checkpoint authentication,
+  development-lifecycle enforcement, classical training-row isolation,
+  artifact-before-metadata commit ordering, overwrite refusal, and
+  temporary-file cleanup tests for development publication.
+- `tests/test_inference.py`: classical and CNN single-image preprocessing
+  delegation, native positive-class probability and decision-margin semantics,
+  exactly-once sigmoid conversion, inclusive boundary behavior, result
+  contracts, and invalid transform/output/score tests.
+- `tests/test_streamlit_app.py`: upload-validation ordering,
+  selected-model-only loading, classical/CNN adapter dispatch,
+  development-evidence metric routing, family-specific compatibility identity,
+  content-derived config/artifact/metadata cache invalidation, native-score
+  result rendering, no-fallback error rendering, and headless dashboard smoke
+  tests.
 - `tests/test_features.py`: synthetic locked-parameter, dimensionality,
   finiteness, repeatability, foreground-mask delegation, empty-mask, and
   histogram-normalization tests for the three baseline feature extractors and

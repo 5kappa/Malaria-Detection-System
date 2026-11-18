@@ -2805,7 +2805,7 @@ EXPECTED_CLASSICAL_ARTIFACT_ENTRY = {
     "artifact_type": "sklearn_pipeline_joblib",
     "artifact_filename": "pipeline.joblib",
     "framework": "scikit-learn",
-    "metadata_schema_version": 1,
+    "metadata_schema_version": 3,
     "joblib_compression": 3,
 }
 EXPECTED_CNN_ARTIFACT_ENTRY = {
@@ -2813,7 +2813,7 @@ EXPECTED_CNN_ARTIFACT_ENTRY = {
     "artifact_type": "pytorch_state_dict_weights_only",
     "artifact_filename": "weights.pt",
     "framework": "pytorch_torchvision",
-    "metadata_schema_version": 1,
+    "metadata_schema_version": 3,
     "allowed_backbones": ["efficientnet_b0"],
     "compatibility": EXPECTED_CNN_ARTIFACT_COMPATIBILITY,
 }
@@ -2827,6 +2827,12 @@ def test_pipeline_config_declares_explicit_trusted_artifact_registry(
     assert set(artifacts["registry"]) == set(MODEL_KEYS)
     assert artifacts["metadata_filename"] == "metadata.json"
     assert artifacts["trusted_local_artifacts_only"] is True
+    assert artifacts["lifecycle"] == {
+        "artifact_role": "development_demo",
+        "training_scope": "training_partition",
+        "evaluation_evidence_scope": "validation_only",
+        "final_test_evidence_present": False,
+    }
     for model_key in MODEL_KEYS[:-1]:
         assert artifacts["registry"][model_key] == {
             **EXPECTED_CLASSICAL_ARTIFACT_ENTRY,
@@ -3003,7 +3009,7 @@ def test_validate_config_rejects_cross_wired_cnn_artifact_settings(
 
 
 @pytest.mark.parametrize("model_key", MODEL_KEYS)
-@pytest.mark.parametrize("invalid_value", [None, True, "1", 0, 2, [], {}])
+@pytest.mark.parametrize("invalid_value", [None, True, "3", 0, 1, 2, [], {}])
 def test_validate_config_requires_supported_metadata_schema_version(
     model_key: str,
     invalid_value: object,
@@ -3049,6 +3055,37 @@ def test_validate_config_requires_trusted_local_artifacts_only(
     valid_config["artifacts"]["trusted_local_artifacts_only"] = False
 
     with pytest.raises(ValueError, match="must be true"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize("non_dictionary", [None, True, 1, "lifecycle", [], ()])
+def test_validate_config_requires_artifact_lifecycle_dictionary(
+    non_dictionary: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["lifecycle"] = non_dictionary
+
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("field_name", "invalid_value"),
+    [
+        ("artifact_role", "final_refit"),
+        ("training_scope", "train_plus_validation"),
+        ("evaluation_evidence_scope", "heldout_test"),
+        ("final_test_evidence_present", True),
+    ],
+)
+def test_validate_config_locks_development_artifact_lifecycle(
+    field_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["lifecycle"][field_name] = invalid_value
+
+    with pytest.raises(ValueError, match="development-demo"):
         validate_config(valid_config)
 
 
@@ -3230,6 +3267,8 @@ EXPECTED_DASHBOARD_SELECTOR = {
 EXPECTED_MODEL_DETAILS_FIELDS = [
     "score_type",
     "decision_boundary",
+    "artifact_role",
+    "training_scope",
     "validation_recall",
     "validation_f1",
     "final_test_recall",

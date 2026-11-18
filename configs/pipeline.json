@@ -430,13 +430,19 @@
     "schema_version": 1,
     "metadata_filename": "metadata.json",
     "trusted_local_artifacts_only": true,
+    "lifecycle": {
+      "artifact_role": "development_demo",
+      "training_scope": "training_partition",
+      "evaluation_evidence_scope": "validation_only",
+      "final_test_evidence_present": false
+    },
     "registry": {
       "gaussian_naive_bayes": {
         "model_family": "classical",
         "artifact_type": "sklearn_pipeline_joblib",
         "artifact_filename": "pipeline.joblib",
         "framework": "scikit-learn",
-        "metadata_schema_version": 1,
+        "metadata_schema_version": 3,
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
@@ -462,7 +468,7 @@
         "artifact_type": "sklearn_pipeline_joblib",
         "artifact_filename": "pipeline.joblib",
         "framework": "scikit-learn",
-        "metadata_schema_version": 1,
+        "metadata_schema_version": 3,
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
@@ -488,7 +494,7 @@
         "artifact_type": "sklearn_pipeline_joblib",
         "artifact_filename": "pipeline.joblib",
         "framework": "scikit-learn",
-        "metadata_schema_version": 1,
+        "metadata_schema_version": 3,
         "joblib_compression": 3,
         "compatibility": {
           "feature_schema_version": 1,
@@ -514,7 +520,7 @@
         "artifact_type": "pytorch_state_dict_weights_only",
         "artifact_filename": "weights.pt",
         "framework": "pytorch_torchvision",
-        "metadata_schema_version": 1,
+        "metadata_schema_version": 3,
         "allowed_backbones": [
           "efficientnet_b0"
         ],
@@ -561,6 +567,8 @@
     "model_details_fields": [
       "score_type",
       "decision_boundary",
+      "artifact_role",
+      "training_scope",
       "validation_recall",
       "validation_f1",
       "final_test_recall",

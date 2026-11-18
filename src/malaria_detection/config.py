@@ -608,7 +608,7 @@ REQUIRED_DEGENERACY_POLICY_KEYS = frozenset(
 
 # ARTIFACTS
 SUPPORTED_ARTIFACT_SCHEMA_VERSION = 1
-SUPPORTED_ARTIFACT_METADATA_SCHEMA_VERSION = 1
+SUPPORTED_ARTIFACT_METADATA_SCHEMA_VERSION = 3
 MINIMUM_JOBLIB_COMPRESSION = 0
 MAXIMUM_JOBLIB_COMPRESSION = 9
 EXPECTED_ARTIFACT_METADATA_FILENAME = "metadata.json"
@@ -620,6 +620,13 @@ EXPECTED_CLASSICAL_ARTIFACT_FRAMEWORK = "scikit-learn"
 EXPECTED_CNN_ARTIFACT_FRAMEWORK = "pytorch_torchvision"
 EXPECTED_JOBLIB_COMPRESSION = 3
 EXPECTED_CNN_BACKBONES = (EXPECTED_CNN_BACKBONE,)
+EXPECTED_ARTIFACT_LIFECYCLE = {
+    "artifact_role": "development_demo",
+    "training_scope": "training_partition",
+    "evaluation_evidence_scope": "validation_only",
+    "final_test_evidence_present": False,
+}
+REQUIRED_ARTIFACT_LIFECYCLE_KEYS = frozenset(EXPECTED_ARTIFACT_LIFECYCLE)
 EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
     "feature_schema_version": SUPPORTED_FEATURE_SCHEMA_VERSION,
     "preprocessing_fingerprint_sources": [
@@ -664,6 +671,7 @@ REQUIRED_ARTIFACT_KEYS = frozenset(
         "schema_version",
         "metadata_filename",
         "trusted_local_artifacts_only",
+        "lifecycle",
         "registry",
     }
 )
@@ -720,6 +728,8 @@ REQUIRED_DASHBOARD_SELECTOR_KEYS = frozenset(EXPECTED_DASHBOARD_SELECTOR)
 EXPECTED_MODEL_DETAILS_FIELDS = (
     "score_type",
     "decision_boundary",
+    "artifact_role",
+    "training_scope",
     "validation_recall",
     "validation_f1",
     "final_test_recall",
@@ -2130,6 +2140,17 @@ def _validate_artifacts_config(artifacts_config: object) -> None:
 
     if artifacts_config["trusted_local_artifacts_only"] is not True:
         raise ValueError("Trusted local artifacts only must be true")
+
+    lifecycle = _validate_configuration_object(
+        artifacts_config["lifecycle"],
+        REQUIRED_ARTIFACT_LIFECYCLE_KEYS,
+        "Artifact lifecycle",
+    )
+    if not _values_match_with_exact_types(lifecycle, EXPECTED_ARTIFACT_LIFECYCLE):
+        raise ValueError(
+            "Artifact lifecycle must identify development-demo artifacts fitted "
+            "on the training partition with validation-only evidence"
+        )
 
     registry = _validate_dictionary(
         artifacts_config["registry"],

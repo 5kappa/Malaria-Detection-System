@@ -387,8 +387,8 @@ backbone.
   optimization is not part of the baseline protocol.
 - **Reproducibility:** use the fixed patient partitions and random seeds `42`,
   `43`, and `44` to characterize EfficientNetB0 training stability; record
-  package versions, weight identifier, transformations, split fingerprint,
-  seed, and training history.
+  package versions, weight identifier, transformations, immutable manifest
+  fingerprint, split fingerprint, seed, and training history.
 
 The predeclared CNN geometry audit used all 19,305 training images and opened
 zero validation or held-out test images. Geometric padding fraction was defined
@@ -485,9 +485,10 @@ optimization, not part of the baseline.
   representation. The other two classical artifacts remain on the common
   1,838-value baseline. Metadata and the details panel must identify the exact
   feature-set fingerprint so this pipeline-level difference is explicit.
-- **Caching and failures:** cache the selected artifact by its path and
-  fingerprint, invalidate the cache when the artifact changes, and show a
-  readable selected-model error without attempting a different classifier.
+- **Caching and failures:** cache the selected artifact by the content identity
+  of its configuration, artifact pair, and manifest pair; invalidate the cache
+  when any dependency changes or disappears, and show a readable selected-model
+  error without attempting a different classifier.
 - **Deferred enhancements:** probability calibration, threshold optimization,
   ONNX export, Grad-CAM, uncertainty classes, and ensemble voting are not part
   of the baseline.

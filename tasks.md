@@ -119,26 +119,46 @@ Phase 2 began only after every Phase 1 migration item above was complete.
 
 ## Phase 8 — Inference service
 
-- [ ] Implement trusted artifact discovery and loading.
-- [ ] Validate schema version, class order, artifact type, and the applicable feature or transform fingerprint and shape.
-- [ ] Implement a framework-independent single-image prediction function.
+- [x] Implement trusted artifact discovery and loading.
+- [x] Validate schema version, class order, artifact type, and the applicable feature or transform fingerprint and shape.
+- [x] Implement a framework-independent single-image prediction function.
 - [ ] Return class, native model score, score type, threshold or boundary, elapsed time, and model metadata.
-- [ ] Provide readable errors for missing, incompatible, or corrupt artifacts.
-- [ ] Add integration tests covering every model artifact.
-- [ ] Confirm no uploaded serialized object can be loaded.
+- [x] Provide readable errors for missing, incompatible, or corrupt artifacts.
+- [x] Add integration tests covering every model artifact.
+- [x] Confirm no uploaded serialized object can be loaded.
 
 ## Phase 9 — Streamlit dashboard
 
-- [ ] Create `app/streamlit_app.py` with page title and educational-use disclaimer.
-- [ ] Add one selector containing the four approved trained models.
-- [ ] Add PNG/JPG/JPEG upload, file-size enforcement, and image preview.
-- [ ] Run inference only after input validation succeeds.
-- [ ] Display predicted class and native uncalibrated model score without calling it confidence or diagnostic probability.
-- [ ] Highlight a Parasitized result with appropriate educational wording.
-- [ ] Show selected-model validation/test recall and F1, score semantics, threshold or boundary, configuration identity, and inference latency under `Model details`.
-- [ ] Cache artifact loading while avoiding stale artifacts.
-- [ ] Handle missing models and invalid uploads without crashing.
-- [ ] Add a dashboard smoke test and manually verify all four model choices and both artifact formats.
+- [x] Create `app/streamlit_app.py` with page title and educational-use disclaimer.
+- [x] Add one selector containing the four approved trained models.
+- [x] Add PNG/JPG/JPEG upload, file-size enforcement, and image preview.
+- [x] Run inference only after input validation succeeds.
+- [x] Display predicted class and native uncalibrated model score without calling it confidence or diagnostic probability.
+- [x] Highlight a Parasitized result with appropriate educational wording.
+- [x] Show selected-model validation/test recall and F1, score semantics, threshold or boundary, configuration identity, and inference latency under `Model details`.
+- [x] Cache artifact loading while avoiding stale artifacts.
+- [x] Handle missing models and invalid uploads without crashing.
+- [x] Add a dashboard smoke test and manually verify all four model choices and both artifact formats.
+
+## Roadmap Phase 7.5 — Whole-codebase complexity audit
+
+The shared phase numbering and gate authority remain in
+`docs/specifications/post-consultation-roadmap.md`. Complete this audit after
+the roadmap's artifact, inference, and dashboard Phase 7 and before its Phase 8
+scope gate.
+
+- [ ] Inventory modules, CLI entry points, abstractions, validation layers,
+  tests, configuration, documentation, dependencies, and duplicated checks
+  across the entire repository.
+- [ ] Trace direct and indirect callers, CLI execution, framework discovery,
+  callbacks, dynamic imports, generated artifacts, and documented workflows
+  before classifying anything as unused.
+- [ ] Identify complexity that is not required for correctness,
+  reproducibility, leakage prevention, artifact safety, or clear teaching.
+- [ ] Simplify one behavior-preserving slice at a time with focused tests.
+- [ ] Run focused checks after each slice, then the full suite, supported CLI
+  checks, and dashboard checks before closing the audit.
+- [ ] Record why each remaining nontrivial layer is retained.
 
 ## Phase 10 — Documentation and capstone evidence
 

@@ -70,8 +70,8 @@ score. It does not vote or present an ensemble diagnosis.
   decisions and selection protocols.
 - `docs/specifications/post-consultation-roadmap.md`: the single shared phase
   roadmap and completion gates.
-- `tasks.md`: granular implementation checklist.
-- `docs/project-handoff.md`: current state and immediate next slice.
+- `tasks.md`: short checklist for the active phase only.
+- `docs/project-handoff.md`: current verified state and immediate action.
 - `configs/pipeline.json`: executable settings already represented in code;
-  during migration it must remain consistent with the tracked specifications.
+  it must remain consistent with the tracked specifications.
 

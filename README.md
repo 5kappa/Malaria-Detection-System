@@ -4,11 +4,12 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-The authenticated Phase 5 grouped classical search is complete: all 58 locked
-GNB, Random Forest, and SVM candidates ran over the same persisted five
-training folds, producing 290 completed fits with no failures. Candidate
-selection and validation reporting remain; keep the fixed held-out test
-partition sealed.
+Roadmap Phases 1 through 8 are complete. The authenticated development-demo
+artifacts and one-model-at-a-time dashboard cover GNB, Random Forest, SVM, and
+CNN. The Phase 8 scope gate declined optional feature ablation because the
+remaining schedule cannot support it, so Phase 9 is skipped and Phase 10 final
+evaluation is active. The fixed held-out test partition remains sealed until
+the final contracts are frozen.
 
 ## Dataset
 
@@ -200,7 +201,7 @@ from the most recent completed-epoch checkpoint, although `--pause` is the
 preferred clean shutdown. Any identity drift fails closed instead of combining
 incompatible runs. The held-out test partition is never loaded by this command.
 
-The future dashboard launch command will be:
+Launch the dashboard with:
 
 ```powershell
 streamlit run app/streamlit_app.py
@@ -209,15 +210,17 @@ streamlit run app/streamlit_app.py
 ## Documentation
 
 - `docs/project-overview.md` gives the concise, stable project identity and authority map.
-- `docs/project-handoff.md` records the current state and immediate next slice.
+- `docs/project-handoff.md` records the current verified state and immediate
+  action.
 - `prd.md` defines product scope, user stories, requirements, and acceptance criteria.
 - `architecture.md` defines the data, training, artifact, inference, and UI design.
-- `tasks.md` is the granular implementation checklist.
+- `tasks.md` is the short checklist for the active phase only.
 - `docs/specifications/modeling-direction.md` is the authority for the adviser-approved model lineup and experimental protocol.
 - `docs/specifications/post-consultation-roadmap.md` is the single shared phase roadmap and records completion gates.
 - `docs/specifications/post-consultation-conflicts.md` records legacy assumptions that must not be reintroduced.
 - `docs/quality/manual-qa.md` defines shared manual verification checks.
-- `configs/pipeline.json` contains executable settings already represented in code; during migration it must be interpreted consistently with the tracked specifications above.
+- `configs/pipeline.json` contains executable settings and must remain
+  consistent with the tracked specifications above.
 
 ## Important notice
 

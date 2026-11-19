@@ -1,9 +1,10 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 5 classical search, frozen selection, and validation reporting
-complete; the sealed test partition remains unopened
+Status: Phase 10 final evaluation active; Phases 1 through 8 are complete,
+Phase 9 was skipped, and the sealed test partition remains unopened
 Created: 2026-10-12  
-Planning authority: `docs/specifications/modeling-direction.md`  
+Phase and gate authority: this document
+Modeling authority: `docs/specifications/modeling-direction.md`
 Conflict inventory: `docs/specifications/post-consultation-conflicts.md`
 
 ## Objective
@@ -13,10 +14,10 @@ consultation design, then implement and evaluate the four approved model
 families without compromising patient isolation, reproducibility, or held-out
 test integrity.
 
-The first implementation activity is a controlled correction of the legacy
-contracts. Do not begin new model or feature work while requirements,
-configuration, validators, tests, and dashboard assumptions still describe the
-obsolete project.
+The working baseline now reaches from the authenticated dataset manifest to the
+four-model dashboard. Phase 8 decides whether optional ablation earns its cost
+or the common baseline should proceed directly to final refitting and the
+single held-out test evaluation.
 
 ## Working principles
 
@@ -292,61 +293,57 @@ rejects mismatched manifest, split, or transform provenance, and dashboard cache
 invalidation includes both manifest files so a cached model cannot bypass fresh
 dataset authentication.
 
-## Phase 7.5 — Audit and reduce whole-codebase accidental complexity
-
-Purpose: carefully audit and simplify the entire completed codebase before
-deciding whether to expand its scope.
-
-- [ ] Inventory modules, command-line entry points, abstractions, validation
-  layers, tests, configuration, documentation, dependencies, and duplicated
-  checks across the entire repository.
-- [ ] Trace direct and indirect callers, CLI execution, framework discovery,
-  callbacks, dynamic imports, generated artifacts, and documented workflows
-  before classifying any code as unused or removable.
-- [ ] Distinguish essential reproducibility, leakage, artifact-safety, and
-  educational requirements from complexity that no longer earns its cost.
-- [ ] Remove or consolidate unnecessary indirection in small reviewable slices.
-- [ ] Preserve public behavior, recorded experiment evidence, and the sealed
-  test partition while simplifying.
-- [ ] Run focused tests after each slice and the full suite before closing the
-  audit.
-- [ ] Record retained complexity and its concrete justification.
-
-Gate: the complete baseline still passes its full suite, CLI checks, and manual
-dashboard checks; every removal has evidence that no supported execution path
-or recorded workflow depends on it; and each retained nontrivial abstraction or
-validation layer has a documented purpose.
-
 ## Phase 8 — Hold the scope gate
 
 Purpose: protect completion and the held-out test.
 
-- [ ] Review actual remaining time, training cost, defects, documentation
+- [x] Review actual remaining time, training cost, defects, documentation
   status, and adviser expectations.
-- [ ] If the baseline needs stabilization, skip ablation and freeze it.
-- [ ] If the baseline is stable and capacity remains, authorize Phase 9.
-- [ ] Keep the test partition sealed at this gate.
-- [ ] Record the decision and rationale in the experiment log.
+- [x] Decide between freezing the stable baseline and authorizing Phase 9 based
+  on remaining capacity; choose the frozen-baseline path when capacity is
+  insufficient.
+- [x] Keep the test partition sealed at this gate.
+- [x] Record the decision and rationale in the experiment log.
+
+Current gate status: **met on 2026-11-19**. The Phase 7 baseline is merged and
+stable, but the remaining project schedule cannot support optional feature
+ablation without putting final refitting, evaluation, and capstone evidence at
+risk. The baseline feature scope, selected candidates, preprocessing, and
+native decision rules are therefore frozen without consulting the held-out
+test partition. Broad code-complexity refactoring remains deferred until after
+the capstone release.
 
 ## Phase 9 — Optional selected-classical feature ablation
 
 Purpose: test whether additional handcrafted information improves the strongest
 baseline classical pipeline.
 
-- [ ] Perform the training-only mask audit and freeze candidate-region thresholds.
-- [ ] Independently test 2 by 2 spatial LBP/HSV, the 11-value morphology block,
-   and the 15-value masked GLCM block.
-- [ ] Apply the locked grouped-CV and validation retention rule to each addition.
-- [ ] If multiple additions pass, test exactly one all-retained combination.
-- [ ] Freeze the resulting selected-classical representation and update its
-   metadata and dashboard details.
-- [ ] Report conclusions only for the advancing classifier.
+Status: **skipped by the Phase 8 scope decision on 2026-11-19**. Insufficient
+remaining time made this optional extension lower priority than completing the
+predeclared final refits, single held-out test evaluation, and capstone
+evidence. No ablation experiment was run and no test evidence informed this
+decision.
+
+The following optional work was not authorized:
+
+- Perform the training-only mask audit and freeze candidate-region thresholds.
+- Independently test 2 by 2 spatial LBP/HSV, the 11-value morphology block,
+  and the 15-value masked GLCM block.
+- Apply the locked grouped-CV and validation retention rule to each addition.
+- If multiple additions pass, test exactly one all-retained combination.
+- Freeze the resulting selected-classical representation and update its
+  metadata and dashboard details.
+- Report conclusions only for the advancing classifier.
 
 Gate: final feature scope is frozen without test evidence.
 
 ## Phase 10 — Final evaluation and optional uncertainty analysis
 
 Purpose: obtain the final unbiased comparison.
+
+Current status: **active on 2026-11-19**. The held-out test partition remains
+sealed until the frozen contracts are verified and the final train-plus-
+validation refit workflow is ready.
 
 - [ ] Freeze every final preprocessing, feature, model, and decision contract.
 - [ ] Refit each final pipeline on training plus validation under its locked
@@ -379,64 +376,3 @@ Purpose: make the work explainable, reproducible, and defensible.
 
 Gate: the repository, report, and demonstration tell the same methodological
 story and reproduce the recorded results.
-
-## Completed migration slices
-
-The first small slices established the migration pattern without beginning
-training or feature extraction:
-
-1. preserved the last pre-consultation repository state at shared commit
-   `72f4d56` and documented commit-based inspection without relying on an
-   unpublished local tag;
-2. replaced the executable five-model identity contract with the four approved
-   model keys and rejection of the three removed keys;
-3. required canonical-patient grouping plus a separate SHA-256 duplicate
-   constraint for the outer 70/15/15 partitions;
-4. required five-fold `StratifiedGroupKFold` for classical development, then
-   strengthened its group key to the merged `leakage_group_id` so an exact
-   duplicate cannot cross folds even when patient IDs disagree; and
-5. moved the adviser-approved decisions into tracked specifications and aligned
-   `README.md`, `prd.md`, `architecture.md`, and `tasks.md` with them;
-6. consolidated shared project memory into a tracked overview, handoff, agent
-   instructions, file map, and manual-QA guide, leaving only personal learning
-   evidence under ignored `learning/`; and
-7. replaced the single image-preprocessing contract with exact shared,
-   classical, and CNN sections. Both model-family branches now preserve aspect
-   ratio with centered black square padding and bilinear resizing: classical to
-   64 by 64 RGB and CNN to 128 by 128 RGB. The CNN additionally uses
-   normalization identified by the approved Torchvision weight for each
-   candidate backbone. Focused validation rejects missing, extra, cross-wired,
-   and unsupported settings; and
-8. locked the 1,838-value HOG-LBP-HSV classical feature contract, model-specific
-   scaling without PCA, the 7/30/21 grouped-fold search contracts, and each
-   model family's native score type and decision boundary. Configuration
-   validation and focused tests reject incorrect constituent dimensions,
-    feature order, search spaces, fold sources, scaling, PCA, and score fields;
-    and
-9. added an explicit trusted-local artifact registry: the three classical keys
-   route only to scikit-learn Pipeline joblib artifacts, while CNN routes only
-   to a PyTorch weights-only state dictionary with an allowlisted backbone.
-   The configuration rejects arbitrary loader metadata, cross-wired artifact
-   fields, and incompatible family-specific fingerprints; the dashboard
-   configuration locks one selected-model-only selector, generic `Model score`
-   wording, required detail fields, and no-fallback behavior.
-
-The verified implementation baseline before the preprocessing slice is commit
-`fcc3f9f`, whose full suite result was 1,201 passed and 1 skipped on
-2026-10-13. The preprocessing-contract slice on
-`codex/phase1-preprocessing-contracts` measured 1,286 passed on 2026-10-16.
-The classical feature/search/score contract slice on
-`codex/phase1-classical-search-contracts` measured 1,346 passed on
-2026-10-17, and Ruff lint passed on the same validated working tree. The
-artifact/dashboard contract slice began from merged parent `d91b6b8` and
-measured 1,502 passed and 1 skipped on 2026-10-17; Ruff lint passed
-(user-verified).
-
-## Next phase
-
-The Phase 5 classical registry constructs fresh unfitted pipelines for scaled
-GNB, unscaled seeded Random Forest, and configured scaled LinearSVC/RBF-SVC
-branches. Next, persist one shuffled five-fold `StratifiedGroupKFold`
-assignment over training rows only using `leakage_group_id` and seed 42, then
-reuse those exact folds for every classical candidate without using validation
-or sealed-test outcomes for fitting or model selection.

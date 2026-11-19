@@ -75,7 +75,7 @@ Malaria Detection System/
 |   |-- agent-instructions/           # shared agent workflow and file map
 |   |-- quality/                      # manual verification guidance
 |   |-- specifications/               # modeling decisions, roadmap, conflicts
-|   |-- project-handoff.md            # current state and immediate next slice
+|   |-- project-handoff.md            # current verified state and next action
 |   `-- project-overview.md           # stable project identity and authorities
 |-- legacy/
 |   `-- pre-consultation/README.md    # historical baseline access

@@ -5,6 +5,18 @@ enough to version with the source code. Mutable checkpoints, feature caches,
 datasets, and trained model binaries remain outside Git under their configured
 generated-data paths.
 
+## Phase 8 scope-gate decision
+
+The scope gate closed on 2026-11-19 without opening the held-out test
+partition. The remaining project schedule was judged insufficient for the
+optional selected-classical feature ablation in Phase 9 while still protecting
+the required final refits, one-time test evaluation, and capstone evidence.
+Phase 9 is therefore intentionally skipped. The existing baseline feature
+scope, selected candidates, preprocessing contracts, and native decision rules
+advance unchanged to Phase 10. No new experiment was run and no validation or
+test outcome was used to expand or revise the baseline; the gate decision was
+schedule-based, and the test partition remained sealed.
+
 ## Phase 5 classical grouped search
 
 `phase5_classical_search_results.json` is an exact snapshot of the completed

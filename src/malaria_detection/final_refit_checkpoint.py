@@ -47,6 +47,16 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _validated_sha256(value: object, name: str) -> str:
+    if not isinstance(value, str) or len(value) != 64:
+        raise ValueError(f"{name} must be SHA-256")
+    try:
+        bytes.fromhex(value)
+    except ValueError as error:
+        raise ValueError(f"{name} must be hexadecimal") from error
+    return value.lower()
+
+
 def _cpu_checkpoint_value(value: object) -> object:
     if isinstance(value, torch.Tensor):
         return value.detach().cpu().clone()
@@ -281,6 +291,41 @@ def _validate_progress_identity(
         raise ValueError("Final-refit progress identity mismatch")
 
 
+def _validate_completed_progress_identity(
+    progress: Mapping[str, object],
+    identity: FinalRefitCheckpointIdentity,
+) -> None:
+    if progress.get("schema_version") != FINAL_REFIT_PROGRESS_SCHEMA_VERSION:
+        raise ValueError("Final-refit progress schema is unsupported")
+    recorded_identity = progress.get("identity")
+    if not isinstance(recorded_identity, dict):
+        raise TypeError("Final-refit progress identity must be a dictionary")
+    expected_identity = identity.as_record()
+    if set(recorded_identity) != set(expected_identity):
+        raise ValueError("Completed final-refit progress identity mismatch")
+    for field_name, expected_value in expected_identity.items():
+        if field_name == "source_code_fingerprint":
+            continue
+        if recorded_identity[field_name] != expected_value:
+            raise ValueError("Completed final-refit progress identity mismatch")
+    _validated_sha256(
+        recorded_identity["source_code_fingerprint"],
+        "Completed final-refit source fingerprint",
+    )
+
+
+def completed_final_cnn_artifact_sha256(
+    progress: Mapping[str, object],
+) -> str:
+    """Return the authenticated CNN checksum from a completed progress ledger."""
+    if progress.get("status") != "complete_pending_test":
+        raise ValueError("Final-refit progress is not complete")
+    return _validated_sha256(
+        progress.get("final_cnn_artifact_sha256"),
+        "Final CNN artifact checksum",
+    )
+
+
 def _recorded_active_checkpoint_path(
     progress: Mapping[str, object],
     progress_path: Path,
@@ -390,6 +435,8 @@ def initialize_final_refit_progress(
 def read_final_refit_progress(
     progress_path: Path,
     identity: FinalRefitCheckpointIdentity,
+    *,
+    allow_completed_source_drift: bool = False,
 ) -> dict[str, object]:
     """Read and authenticate the persisted progress ledger."""
     try:
@@ -401,8 +448,15 @@ def read_final_refit_progress(
     if not isinstance(decoded, dict):
         raise TypeError("Final-refit progress ledger must be a dictionary")
     progress = cast(dict[str, object], decoded)
-    _validate_progress_identity(progress, identity)
-    _recorded_active_checkpoint_path(progress, progress_path)
+    completed = progress.get("status") == "complete_pending_test"
+    if completed and allow_completed_source_drift:
+        _validate_completed_progress_identity(progress, identity)
+        completed_final_cnn_artifact_sha256(progress)
+    else:
+        _validate_progress_identity(progress, identity)
+    active_path = _recorded_active_checkpoint_path(progress, progress_path)
+    if completed and active_path is not None:
+        raise ValueError("Completed final-refit progress has an active checkpoint")
     return progress
 
 
@@ -425,12 +479,10 @@ def complete_final_refit_progress(
         "stage_complete": True,
     }:
         raise ValueError("Final-refit completion requires the final Stage-2 epoch")
-    try:
-        bytes.fromhex(final_artifact_sha256)
-    except ValueError as error:
-        raise ValueError("Final artifact checksum must be hexadecimal") from error
-    if len(final_artifact_sha256) != 64:
-        raise ValueError("Final artifact checksum must be SHA-256")
+    final_artifact_sha256 = _validated_sha256(
+        final_artifact_sha256,
+        "Final artifact checksum",
+    )
 
     completed = dict(progress)
     completed.update(
@@ -439,7 +491,7 @@ def complete_final_refit_progress(
             "active_checkpoint_path": None,
             "active_checkpoint_sha256": None,
             "active_progress": None,
-            "final_cnn_artifact_sha256": final_artifact_sha256.lower(),
+            "final_cnn_artifact_sha256": final_artifact_sha256,
         }
     )
     _write_json_atomic(progress_path, completed)

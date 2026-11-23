@@ -12,6 +12,10 @@ from malaria_detection.artifact_publication import ReviewedCnnIdentity
 from malaria_detection.artifacts import DatasetIdentity
 from malaria_detection.classical_search import SearchCandidate
 from malaria_detection.final_refit_runner import (
+    _classical_output_state,
+    _recover_incomplete_classical_outputs,
+    _recover_incomplete_cnn_outputs,
+    _verify_completed_cnn_artifact,
     run_final_refit,
     run_final_refit_preflight,
 )
@@ -150,6 +154,87 @@ def test_final_refit_preflight_refuses_existing_final_output(
 
     with pytest.raises(FileExistsError, match="refusing overwrite"):
         _run(tmp_path, checkpoint)
+
+
+def test_completed_cnn_artifact_must_match_ledger_checksum(
+    tmp_path: Path,
+) -> None:
+    artifact_path = tmp_path / "weights.pt"
+    artifact_path.write_bytes(b"completed weights")
+    progress = {
+        "status": "complete_pending_test",
+        "final_cnn_artifact_sha256": hashlib.sha256(
+            artifact_path.read_bytes()
+        ).hexdigest(),
+    }
+
+    _verify_completed_cnn_artifact(progress, artifact_path)
+    progress["final_cnn_artifact_sha256"] = "0" * 64
+
+    with pytest.raises(ValueError, match="completed ledger"):
+        _verify_completed_cnn_artifact(progress, artifact_path)
+
+
+def test_interrupted_classical_publication_is_discarded_only_while_unfinished(
+    tmp_path: Path,
+) -> None:
+    _write_required_files(tmp_path)
+    config = runner_module.load_config(tmp_path / "configs/pipeline.json")
+    paths = runner_module._classical_output_paths(config, tmp_path)
+    paths[0].parent.mkdir(parents=True, exist_ok=True)
+    paths[0].write_bytes(b"partial publication")
+
+    assert _classical_output_state(config, tmp_path) == "incomplete"
+    _recover_incomplete_classical_outputs(config, tmp_path, {"status": "running"})
+    assert _classical_output_state(config, tmp_path) == "missing"
+
+    paths[0].write_bytes(b"completed evidence")
+    with pytest.raises(ValueError, match="Completed final classical"):
+        _recover_incomplete_classical_outputs(
+            config,
+            tmp_path,
+            {"status": "complete_pending_test"},
+        )
+    assert paths[0].is_file()
+
+
+def test_interrupted_cnn_publication_requires_completed_stage2_checkpoint(
+    tmp_path: Path,
+) -> None:
+    artifact_path = tmp_path / "weights.pt"
+    metadata_path = tmp_path / "metadata.json"
+    artifact_path.write_bytes(b"partial publication")
+    identity = SimpleNamespace(stage2_epochs=20)
+
+    with pytest.raises(ValueError, match="completed Stage-2 checkpoint"):
+        _recover_incomplete_cnn_outputs(
+            artifact_path,
+            metadata_path,
+            {"status": "running"},
+            {"stage": 2, "completed_epoch": 19, "stage_complete": False},
+            identity,
+        )
+    assert artifact_path.is_file()
+
+    _recover_incomplete_cnn_outputs(
+        artifact_path,
+        metadata_path,
+        {"status": "running"},
+        {"stage": 2, "completed_epoch": 20, "stage_complete": True},
+        identity,
+    )
+    assert not artifact_path.exists()
+
+    metadata_path.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="Completed final CNN"):
+        _recover_incomplete_cnn_outputs(
+            artifact_path,
+            metadata_path,
+            {"status": "complete_pending_test"},
+            None,
+            identity,
+        )
+    assert metadata_path.is_file()
 
 
 def test_final_refit_orchestrates_publication_and_completes_recovery_ledger(

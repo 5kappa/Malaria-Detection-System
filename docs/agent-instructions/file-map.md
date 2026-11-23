@@ -96,7 +96,8 @@ files. Update it after structural changes.
   selection, reviewed seed-42 CNN input, feature-cache presence, fixed protocol,
   and empty final-output paths, plus explicit `--run`/`--resume` orchestration
   for classical refitting, resumable DirectML CNN training, trusted final
-  publication, reload validation, and pending-test completion.
+  publication, interrupted-publication recovery, completed-ledger checksum
+  verification, reload validation, and pending-test completion.
 - `src/malaria_detection/final_refit_checkpoint.py`: SHA-authenticated,
   identity-bound epoch checkpoints and an atomic progress ledger that preserves
   model, optimizer, stage, history, Torch, shuffle, and augmentation state.
@@ -147,7 +148,8 @@ files. Update it after structural changes.
   duplicate IDs, and incomplete partition inputs.
 - `tests/test_final_refit_runner.py`: synthetic proof that Phase 10 preflight
   authenticates inputs without training/test access and refuses existing final
-  outputs, plus mocked end-to-end run/publication/recovery-ledger completion.
+  outputs, plus interrupted-publication recovery, completed-artifact checksum
+  enforcement, and mocked end-to-end run/publication/recovery-ledger completion.
 - `tests/test_final_refit_checkpoint.py` and
   `tests/test_final_refit_training.py`: authenticated checkpoint publication,
   crash-safe ledger switching, completion cleanup, exact stage resumption, and

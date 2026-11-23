@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import importlib
 import json
 import random
@@ -48,6 +49,7 @@ from malaria_detection.final_refit import (
 from malaria_detection.final_refit_checkpoint import (
     FinalRefitCheckpointIdentity,
     complete_final_refit_progress,
+    completed_final_cnn_artifact_sha256,
     initialize_final_refit_progress,
     load_active_final_refit_checkpoint,
     read_final_refit_progress,
@@ -268,7 +270,20 @@ def _classical_output_state(
     config: dict[str, Any],
     project_root: Path,
 ) -> str:
-    paths = [
+    paths = _classical_output_paths(config, project_root)
+    present = sum(path.is_file() for path in paths)
+    if present == 0:
+        return "missing"
+    if present == len(paths):
+        return "complete"
+    return "incomplete"
+
+
+def _classical_output_paths(
+    config: dict[str, Any],
+    project_root: Path,
+) -> list[Path]:
+    return [
         path
         for model_key in CLASSICAL_MODEL_ORDER
         for artifact_paths in (
@@ -281,12 +296,40 @@ def _classical_output_state(
         )
         for path in (artifact_paths.artifact, artifact_paths.metadata)
     ]
-    present = sum(path.is_file() for path in paths)
-    if present == 0:
-        return "missing"
-    if present == len(paths):
-        return "complete"
-    raise ValueError("Final classical artifact lineup is incomplete")
+
+
+def _recover_incomplete_classical_outputs(
+    config: dict[str, Any],
+    project_root: Path,
+    progress: dict[str, object],
+) -> None:
+    if progress.get("status") == "complete_pending_test":
+        raise ValueError("Completed final classical artifact lineup is incomplete")
+    for path in _classical_output_paths(config, project_root):
+        path.unlink(missing_ok=True)
+
+
+def _recover_incomplete_cnn_outputs(
+    artifact_path: Path,
+    metadata_path: Path,
+    progress: dict[str, object],
+    resume_checkpoint: dict[str, object] | None,
+    identity: FinalRefitCheckpointIdentity,
+) -> None:
+    if progress.get("status") == "complete_pending_test":
+        raise ValueError("Completed final CNN artifact pair is incomplete")
+    if (
+        resume_checkpoint is None
+        or resume_checkpoint.get("stage") != 2
+        or resume_checkpoint.get("completed_epoch") != identity.stage2_epochs
+        or resume_checkpoint.get("stage_complete") is not True
+    ):
+        raise ValueError(
+            "Incomplete final CNN publication requires an authenticated "
+            "completed Stage-2 checkpoint"
+        )
+    artifact_path.unlink(missing_ok=True)
+    metadata_path.unlink(missing_ok=True)
 
 
 def _reload_final_classical_artifacts(
@@ -312,6 +355,18 @@ def _progress_printer(stage: int, record: Any) -> None:
         f"duration_seconds={record.duration_seconds:.1f}",
         flush=True,
     )
+
+
+def _verify_completed_cnn_artifact(
+    progress: dict[str, object],
+    artifact_path: Path,
+) -> None:
+    expected_sha256 = completed_final_cnn_artifact_sha256(progress)
+    actual_sha256 = _sha256_file(artifact_path)
+    if not hmac.compare_digest(actual_sha256, expected_sha256):
+        raise ValueError(
+            "Final CNN artifact checksum does not match the completed ledger"
+        )
 
 
 def run_final_refit(
@@ -345,12 +400,19 @@ def run_final_refit(
     )
     identity = _final_checkpoint_identity(preflight)
     if resume:
-        progress = read_final_refit_progress(resolved_progress, identity)
-        resume_checkpoint = load_active_final_refit_checkpoint(
-            progress,
+        progress = read_final_refit_progress(
             resolved_progress,
             identity,
+            allow_completed_source_drift=True,
         )
+        if progress.get("status") == "complete_pending_test":
+            resume_checkpoint = None
+        else:
+            resume_checkpoint = load_active_final_refit_checkpoint(
+                progress,
+                resolved_progress,
+                identity,
+            )
     else:
         progress = initialize_final_refit_progress(resolved_progress, identity)
         resume_checkpoint = None
@@ -397,6 +459,11 @@ def run_final_refit(
     )
 
     classical_state = _classical_output_state(config, resolved_root)
+    if classical_state == "incomplete":
+        if not resume:
+            raise ValueError("Fresh final classical artifact lineup is incomplete")
+        _recover_incomplete_classical_outputs(config, resolved_root, progress)
+        classical_state = "missing"
     if classical_state == "complete":
         if not resume:
             raise FileExistsError("Fresh final refit found existing classical outputs")
@@ -440,7 +507,16 @@ def run_final_refit(
     )
     cnn_outputs_present = (cnn_paths.artifact.is_file(), cnn_paths.metadata.is_file())
     if any(cnn_outputs_present) and not all(cnn_outputs_present):
-        raise ValueError("Final CNN artifact pair is incomplete")
+        if not resume:
+            raise ValueError("Fresh final CNN artifact pair is incomplete")
+        _recover_incomplete_cnn_outputs(
+            cnn_paths.artifact,
+            cnn_paths.metadata,
+            progress,
+            resume_checkpoint,
+            identity,
+        )
+        cnn_outputs_present = (False, False)
     if all(cnn_outputs_present):
         if not resume:
             raise FileExistsError("Fresh final refit found existing CNN outputs")
@@ -449,7 +525,9 @@ def run_final_refit(
             resolved_root,
             lifecycle_profile=FINAL_LIFECYCLE_PROFILE,
         )
-        if progress.get("active_progress") is not None:
+        if progress.get("status") == "complete_pending_test":
+            _verify_completed_cnn_artifact(progress, cnn_paths.artifact)
+        elif progress.get("active_progress") is not None:
             progress = complete_final_refit_progress(
                 progress,
                 resolved_progress,

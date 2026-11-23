@@ -1,5 +1,6 @@
 """Tests for authenticated Phase 10 CNN recovery checkpoints."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -274,6 +275,63 @@ def test_completion_commits_ledger_before_removing_checkpoint(
     assert completed["status"] == "complete_pending_test"
     assert not checkpoint_path.exists()
     assert read_final_refit_progress(progress_path, identity) == completed
+
+
+def test_completed_progress_allows_only_historical_source_drift(
+    tmp_path: Path,
+) -> None:
+    original_identity = _identity()
+    progress = new_final_refit_progress(original_identity)
+    progress.update(
+        {
+            "status": "complete_pending_test",
+            "final_cnn_artifact_sha256": "a" * 64,
+        }
+    )
+    progress_path = tmp_path / "progress.json"
+    progress_path.write_text(json.dumps(progress), encoding="utf-8")
+    changed_source_identity = FinalRefitCheckpointIdentity(
+        **{
+            **original_identity.as_record(),
+            "source_code_fingerprint": "2" * 64,
+        }
+    )
+
+    restored = read_final_refit_progress(
+        progress_path,
+        changed_source_identity,
+        allow_completed_source_drift=True,
+    )
+
+    assert restored == progress
+    with pytest.raises(ValueError, match="identity mismatch"):
+        read_final_refit_progress(
+            progress_path,
+            _identity(fit_ids_sha256="e" * 64),
+            allow_completed_source_drift=True,
+        )
+
+
+def test_unfinished_progress_still_rejects_source_drift(tmp_path: Path) -> None:
+    original_identity = _identity()
+    progress_path = tmp_path / "progress.json"
+    progress_path.write_text(
+        json.dumps(new_final_refit_progress(original_identity)),
+        encoding="utf-8",
+    )
+    changed_source_identity = FinalRefitCheckpointIdentity(
+        **{
+            **original_identity.as_record(),
+            "source_code_fingerprint": "2" * 64,
+        }
+    )
+
+    with pytest.raises(ValueError, match="identity mismatch"):
+        read_final_refit_progress(
+            progress_path,
+            changed_source_identity,
+            allow_completed_source_drift=True,
+        )
 
 
 def test_initialize_progress_refuses_untracked_checkpoint(tmp_path: Path) -> None:

@@ -230,10 +230,14 @@ $env:PYTHONPATH = "$PWD\src"
 ```
 
 The fresh-run command refuses an existing progress ledger or final artifact.
-Resume requires the recorded configuration, source, dataset, split, fit-row,
-transform, and checkpoint identities to match. It continues from the last
-authenticated completed epoch and never uses test rows for fitting. The
-tracked progress ledger is
+An unfinished resume requires the recorded configuration, source, dataset,
+split, fit-row, transform, and checkpoint identities to match. It continues
+from the last authenticated completed epoch and can recover an interrupted
+final publication. Once the ledger is complete, later source edits are treated
+as historical drift: resume still requires every data and protocol identity to
+match and verifies the final CNN bytes against the checksum committed by that
+completed ledger. Neither path uses test rows for fitting. The tracked progress
+ledger is
 `reports/experiments/phase10_final_refit_progress.json`; the four trained model
 binaries and their metadata remain ignored local artifacts under
 `models/final/` until the one-time held-out evaluation is complete.

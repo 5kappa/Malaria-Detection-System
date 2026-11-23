@@ -73,7 +73,9 @@ tracked specifications; phase definitions and gates belong only in
   test rows fitted.
 - `reports/experiments/phase10_final_refit_progress.json` records
   `complete_pending_test`. The completed ledger and a fresh-process resume both
-  authenticate the final artifact set without opening the test partition.
+  authenticate the final artifact set without opening the test partition; the
+  resume also compares the final CNN bytes with the checksum committed in the
+  completed ledger.
 - Artifact metadata schema v3 binds each model to the manifest, split, model,
   preprocessing, lifecycle, and artifact-byte identities applicable to it.
 - Trusted loaders fail closed on missing, altered, incompatible, or stale

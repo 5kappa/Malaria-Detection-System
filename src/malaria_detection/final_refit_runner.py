@@ -459,6 +459,14 @@ def run_final_refit(
     )
 
     classical_state = _classical_output_state(config, resolved_root)
+    if (
+        progress.get("status") == "complete_pending_test"
+        and classical_state != "complete"
+    ):
+        raise FileNotFoundError(
+            "Completed final-refit ledger is missing the final classical "
+            "artifact lineup"
+        )
     if classical_state == "incomplete":
         if not resume:
             raise ValueError("Fresh final classical artifact lineup is incomplete")

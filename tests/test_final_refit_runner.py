@@ -11,6 +11,7 @@ from malaria_detection import final_refit_runner as runner_module
 from malaria_detection.artifact_publication import ReviewedCnnIdentity
 from malaria_detection.artifacts import DatasetIdentity
 from malaria_detection.classical_search import SearchCandidate
+from malaria_detection.final_refit_checkpoint import new_final_refit_progress
 from malaria_detection.final_refit_runner import (
     _classical_output_state,
     _recover_incomplete_classical_outputs,
@@ -196,6 +197,51 @@ def test_interrupted_classical_publication_is_discarded_only_while_unfinished(
             {"status": "complete_pending_test"},
         )
     assert paths[0].is_file()
+
+
+def test_completed_ledger_rejects_missing_classical_artifacts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    checkpoint = _write_required_files(tmp_path)
+    (tmp_path / "reports/experiments/selection.json").write_text(
+        "{}",
+        encoding="utf-8",
+    )
+    _patch_authenticated_inputs(monkeypatch, checkpoint)
+    preflight = run_final_refit_preflight(
+        tmp_path,
+        Path("configs/pipeline.json"),
+        Path("reports/experiments/search.json"),
+        Path("reports/experiments/search.sha256"),
+        Path("reports/experiments/selection.json"),
+        Path("reports/experiments/selection.sha256"),
+        checkpoint.relative_to(tmp_path),
+    )
+    progress = new_final_refit_progress(
+        runner_module._final_checkpoint_identity(preflight)
+    )
+    progress.update(
+        {
+            "status": "complete_pending_test",
+            "final_cnn_artifact_sha256": "a" * 64,
+        }
+    )
+    progress_path = tmp_path / "reports/experiments/progress.json"
+    progress_path.write_text(json.dumps(progress), encoding="utf-8")
+
+    with pytest.raises(FileNotFoundError, match="classical artifact lineup"):
+        run_final_refit(
+            tmp_path,
+            Path("configs/pipeline.json"),
+            Path("reports/experiments/search.json"),
+            Path("reports/experiments/search.sha256"),
+            Path("reports/experiments/selection.json"),
+            Path("reports/experiments/selection.sha256"),
+            checkpoint.relative_to(tmp_path),
+            progress_path.relative_to(tmp_path),
+            resume=True,
+        )
 
 
 def test_interrupted_cnn_publication_requires_completed_stage2_checkpoint(

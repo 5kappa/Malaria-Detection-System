@@ -5,6 +5,35 @@ enough to version with the source code. Mutable checkpoints, feature caches,
 datasets, and trained model binaries remain outside Git under their configured
 generated-data paths.
 
+## Phase 10 final refit
+
+`phase10_final_refit_progress.json` records the completed, test-sealed final
+refit with status `complete_pending_test`. It binds the run to manifest
+fingerprint
+`88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f`,
+split fingerprint
+`ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320`,
+and the 23,462-row training-plus-validation fit-ID fingerprint
+`d853e6c7a39ad6f113654c6a1bf2d00872a6e52b17c4a7713bca3ba69bb94a67`.
+The run fitted 19,305 training rows and 4,157 validation rows; it fitted and
+opened zero test rows.
+
+The final classical candidates are `gaussian_naive_bayes-06`,
+`random_forest-22`, and `svm-rbf-12`. The final EfficientNetB0 refit used seed
+42, seven Stage-1 epochs, twenty Stage-2 epochs, augmentation across the
+combined fit rows, and no validation-driven early stopping. The authenticated
+local artifact checksums are:
+
+- GNB: `7db23f9b21c0083b26086a88478f8109c5df1f75015ee353206c58329c2761ce`;
+- Random Forest: `54d8ae5e442b7bac606807b75bb90557f3cd5ec37949f467b4889dac5c1fc4e4`;
+- SVM: `1f3e7ba1cf7050f943ad72e3e168e45d580ebac767725aa1b45490038b6d2a99`;
+- CNN: `94fe668cb7e84757041bee9c67db61c294972b540b5004675855673474d04565`.
+
+The model binaries and metadata remain ignored local files under
+`models/final/`. The tracked progress ledger has SHA-256
+`92c798d5438d34fd34fecc6b9a49632c1f382f06f1d07af0695b41c6c0ee7949`.
+No held-out test prediction or metric is present in this evidence.
+
 ## Phase 8 scope-gate decision
 
 The scope gate closed on 2026-11-19 without opening the held-out test

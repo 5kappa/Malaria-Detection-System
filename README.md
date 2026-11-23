@@ -8,8 +8,10 @@ Roadmap Phases 1 through 8 are complete. The authenticated development-demo
 artifacts and one-model-at-a-time dashboard cover GNB, Random Forest, SVM, and
 CNN. The Phase 8 scope gate declined optional feature ablation because the
 remaining schedule cannot support it, so Phase 9 is skipped and Phase 10 final
-evaluation is active. The fixed held-out test partition remains sealed until
-the final contracts are frozen.
+evaluation is active. The frozen GNB, Random Forest, SVM, and EfficientNetB0
+pipelines have been refitted on the combined training and validation rows. The
+fixed held-out test partition remains sealed; no final-test metric has been
+produced or used to revise a pipeline.
 
 ## Dataset
 
@@ -200,6 +202,41 @@ the active seed continues at the next epoch. `Ctrl+C` can also be recovered
 from the most recent completed-epoch checkpoint, although `--pause` is the
 preferred clean shutdown. Any identity drift fails closed instead of combining
 incompatible runs. The held-out test partition is never loaded by this command.
+
+## Phase 10 final refit
+
+The final-refit runner authenticates the frozen classical candidates, reviewed
+seed-42 CNN protocol, manifest and split identities, feature cache, and empty
+final-output paths without opening an image. Run the preflight first:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner `
+  --preflight-only
+```
+
+Start a new final refit only when the preflight reports `"status": "ready"`:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner --run
+```
+
+Resume an interrupted run, or authenticate an already completed run, with:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner --resume
+```
+
+The fresh-run command refuses an existing progress ledger or final artifact.
+Resume requires the recorded configuration, source, dataset, split, fit-row,
+transform, and checkpoint identities to match. It continues from the last
+authenticated completed epoch and never uses test rows for fitting. The
+tracked progress ledger is
+`reports/experiments/phase10_final_refit_progress.json`; the four trained model
+binaries and their metadata remain ignored local artifacts under
+`models/final/` until the one-time held-out evaluation is complete.
 
 Launch the dashboard with:
 

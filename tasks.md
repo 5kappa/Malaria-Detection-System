@@ -29,9 +29,9 @@ tracks only the active phase so it does not become a second roadmap.
 
 ## Active: Phase 10 final evaluation
 
-- [ ] Verify and freeze every final preprocessing, feature, model, and decision
+- [x] Verify and freeze every final preprocessing, feature, model, and decision
   contract before opening the held-out test partition.
-- [ ] Refit each frozen pipeline on training plus validation under its recorded
+- [x] Refit each frozen pipeline on training plus validation under its recorded
   protocol.
 - [ ] Evaluate each final pipeline exactly once on the held-out test partition.
 - [ ] Save final predictions, metrics, latency, artifact size, and provenance.

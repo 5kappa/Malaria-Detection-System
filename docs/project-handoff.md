@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-11-19
+Last updated: 2026-11-23
 
 This file records the current verified state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; modeling decisions belong in the
@@ -14,9 +14,12 @@ tracked specifications; phase definitions and gates belong only in
 - The Phase 8 scope gate concluded that the remaining schedule cannot support
   optional feature ablation. Phase 9 is intentionally skipped.
 - Phase 10 final evaluation is active.
+- The frozen GNB, Random Forest, SVM, and EfficientNetB0 pipelines have been
+  refitted on all 23,462 training-plus-validation rows. Their authenticated
+  final artifacts are locally available with zero test rows used for fitting.
 - The held-out test partition remains sealed. No final-test metric has been
   produced or used to revise a model.
-- The latest measured full suite is 1,937 passed with two known scikit-learn
+- The latest measured full suite is 1,994 passed with two known scikit-learn
   SVC deprecation warnings. Ruff and diff checks pass.
 - Broad code-complexity refactoring is deferred until after the capstone
   release. The pre-Phase-8 cleanup is documentation-only.
@@ -64,6 +67,13 @@ tracked specifications; phase definitions and gates belong only in
 - Development-demo artifacts exist for GNB, Random Forest, SVM, and CNN. The
   classical artifacts were fitted on training rows only; the CNN artifact is
   the reviewed seed-42 stability checkpoint, not a final refit.
+- Separate final-refit artifacts exist under `models/final/` for all four model
+  families. Their metadata binds the shared 23,462-row fit-ID fingerprint,
+  records 19,305 training rows plus 4,157 validation rows, and records zero
+  test rows fitted.
+- `reports/experiments/phase10_final_refit_progress.json` records
+  `complete_pending_test`. The completed ledger and a fresh-process resume both
+  authenticate the final artifact set without opening the test partition.
 - Artifact metadata schema v3 binds each model to the manifest, split, model,
   preprocessing, lifecycle, and artifact-byte identities applicable to it.
 - Trusted loaders fail closed on missing, altered, incompatible, or stale
@@ -89,13 +99,8 @@ tracked specifications; phase definitions and gates belong only in
 
 ## Immediate next action
 
-Begin Phase 10 without opening the held-out test partition prematurely:
-
-1. verify and freeze every final preprocessing, feature, model, and decision
-   contract;
-2. refit each frozen pipeline on training plus validation under its recorded
-   protocol;
-3. evaluate each final pipeline exactly once on the held-out test partition;
-   and
-4. preserve the resulting predictions and evidence without using test outcomes
-   for model, feature, or threshold reselection.
+Merge the exact final-refit implementation and tracked completion ledger, then
+prepare and verify the one-time final evaluator without opening the held-out
+test partition during development. Once its contracts and output paths are
+frozen, evaluate each final pipeline exactly once and preserve the resulting
+predictions and evidence without model, feature, or threshold reselection.

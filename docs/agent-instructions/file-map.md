@@ -79,9 +79,30 @@ files. Update it after structural changes.
 - `src/malaria_detection/cnn_geometry_audit.py`: reproducible training-only
   source-dimension, aspect-ratio, and CNN-padding audit driver.
 - `src/malaria_detection/cnn_data.py`: authenticated, partition-restricted
-  PyTorch datasets and deterministic single-process training/validation loaders.
+  PyTorch datasets and deterministic single-process training/validation loaders,
+  plus a seeded final-refit loader that applies training augmentation to the
+  combined train-plus-validation rows while excluding test rows.
 - `src/malaria_detection/cnn_training.py`: one-logit two-stage training,
-  validation-BCE early stopping, best-checkpoint restoration, and epoch progress.
+  validation-BCE early stopping, best-checkpoint restoration, and epoch progress,
+  plus the separate fixed 7/20 final-refit path with no validation selection.
+- `src/malaria_detection/final_refit.py`: metadata-only final-refit planning that
+  preserves manifest order, selects training plus validation rows, fingerprints
+  their membership, aligns the classical feature cache to that test-free fit
+  order, builds fresh frozen-candidate classical pipelines for the combined fit
+  rows, and fails closed if a fit collection contains test, excluded, unknown,
+  duplicate, missing-cache, or incomplete partition rows.
+- `src/malaria_detection/final_refit_runner.py`: Phase 10 command boundary with
+  an authentication-only preflight for dataset/split identity, frozen classical
+  selection, reviewed seed-42 CNN input, feature-cache presence, fixed protocol,
+  and empty final-output paths, plus explicit `--run`/`--resume` orchestration
+  for classical refitting, resumable DirectML CNN training, trusted final
+  publication, reload validation, and pending-test completion.
+- `src/malaria_detection/final_refit_checkpoint.py`: SHA-authenticated,
+  identity-bound epoch checkpoints and an atomic progress ledger that preserves
+  model, optimizer, stage, history, Torch, shuffle, and augmentation state.
+- `src/malaria_detection/final_refit_training.py`: resume-aware fixed 7/20 CNN
+  stage orchestration with a fresh Stage-2 optimizer and no validation-driven
+  selection.
 - `src/malaria_detection/cnn_stability_runner.py`: DirectML preflight and
   resumable seeds-42/43/44 stability evidence with weights-only checkpoints.
 - `src/malaria_detection/artifacts.py`: trusted artifact-pair discovery under
@@ -121,6 +142,16 @@ files. Update it after structural changes.
   `tests/test_cnn_stability_runner.py`: authenticated loader isolation,
   two-stage stopping/restoration, progress, stability summary, and resumable
   checkpoint-integrity tests, including report-publication failure recovery.
+- `tests/test_final_refit.py`: synthetic final-refit plan tests proving ordered
+  train-plus-validation selection and fail-closed rejection of test leakage,
+  duplicate IDs, and incomplete partition inputs.
+- `tests/test_final_refit_runner.py`: synthetic proof that Phase 10 preflight
+  authenticates inputs without training/test access and refuses existing final
+  outputs, plus mocked end-to-end run/publication/recovery-ledger completion.
+- `tests/test_final_refit_checkpoint.py` and
+  `tests/test_final_refit_training.py`: authenticated checkpoint publication,
+  crash-safe ledger switching, completion cleanup, exact stage resumption, and
+  no-retraining recovery from a completed Stage-2 checkpoint.
 - `tests/test_artifacts.py`: trusted artifact-path discovery, allowlist,
   incomplete-pair, directory-containment, malformed-metadata, and exact
   artifact/metadata/feature/split-identity tests plus fitted Gaussian Naive
@@ -129,7 +160,8 @@ files. Update it after structural changes.
 - `tests/test_artifact_publication.py`: reviewed-checkpoint authentication,
   development-lifecycle enforcement, classical training-row isolation,
   artifact-before-metadata commit ordering, overwrite refusal, and
-  temporary-file cleanup tests for development publication.
+  temporary-file cleanup tests for development publication, plus final
+  classical-lineup staging and weights-only CNN final publication.
 - `tests/test_inference.py`: classical and CNN single-image preprocessing
   delegation, native positive-class probability and decision-margin semantics,
   exactly-once sigmoid conversion, inclusive boundary behavior, result

@@ -351,6 +351,7 @@ REQUIRED_CROSS_VALIDATION_KEYS = frozenset(
 REQUIRED_TRAINING_KEYS = frozenset(
     {
         "refit_selected_candidate",
+        "final_refit",
         "return_train_score",
         "n_jobs",
         "error_score",
@@ -360,6 +361,23 @@ REQUIRED_TRAINING_KEYS = frozenset(
     }
 )
 REQUIRED_QUICK_MODE_KEYS = frozenset({"enabled", "maximum_samples"})
+EXPECTED_FINAL_REFIT = {
+    "fit_scope": "train_plus_validation",
+    "classical_candidates": {
+        "gaussian_naive_bayes": "gaussian_naive_bayes-06",
+        "random_forest": "random_forest-22",
+        "svm": "svm-rbf-12",
+    },
+    "cnn": {
+        "backbone": "efficientnet_b0",
+        "random_seed": 42,
+        "stage1_epochs": 7,
+        "stage2_epochs": 20,
+        "early_stopping": False,
+        "augmentation_scope": "train_plus_validation",
+        "epoch_count_source": "median_best_epochs_across_stability_seeds",
+    },
+}
 EXPECTED_SELECTION_BENCHMARK = {
     "data_scope": "training_partition",
     "sample_count": 128,
@@ -612,6 +630,7 @@ SUPPORTED_ARTIFACT_METADATA_SCHEMA_VERSION = 3
 MINIMUM_JOBLIB_COMPRESSION = 0
 MAXIMUM_JOBLIB_COMPRESSION = 9
 EXPECTED_ARTIFACT_METADATA_FILENAME = "metadata.json"
+EXPECTED_FINAL_ARTIFACT_SUBDIRECTORY = "final"
 EXPECTED_CLASSICAL_ARTIFACT_FILENAME = "pipeline.joblib"
 EXPECTED_CNN_ARTIFACT_FILENAME = "weights.pt"
 EXPECTED_CLASSICAL_ARTIFACT_TYPE = "sklearn_pipeline_joblib"
@@ -625,6 +644,21 @@ EXPECTED_ARTIFACT_LIFECYCLE = {
     "training_scope": "training_partition",
     "evaluation_evidence_scope": "validation_only",
     "final_test_evidence_present": False,
+}
+EXPECTED_ARTIFACT_LIFECYCLE_PROFILES = {
+    "development_demo": EXPECTED_ARTIFACT_LIFECYCLE,
+    "final_refit_pending_test": {
+        "artifact_role": "final_refit",
+        "training_scope": "train_plus_validation",
+        "evaluation_evidence_scope": "none",
+        "final_test_evidence_present": False,
+    },
+    "final_evaluated": {
+        "artifact_role": "final_refit",
+        "training_scope": "train_plus_validation",
+        "evaluation_evidence_scope": "heldout_test_once",
+        "final_test_evidence_present": True,
+    },
 }
 REQUIRED_ARTIFACT_LIFECYCLE_KEYS = frozenset(EXPECTED_ARTIFACT_LIFECYCLE)
 EXPECTED_CLASSICAL_ARTIFACT_COMPATIBILITY = {
@@ -670,8 +704,10 @@ REQUIRED_ARTIFACT_KEYS = frozenset(
     {
         "schema_version",
         "metadata_filename",
+        "final_artifact_subdirectory",
         "trusted_local_artifacts_only",
         "lifecycle",
+        "lifecycle_profiles",
         "registry",
     }
 )
@@ -1724,6 +1760,7 @@ def _validate_training_config(
     )
 
     refit_selected_candidate = training_config["refit_selected_candidate"]
+    final_refit = training_config["final_refit"]
     return_train_score = training_config["return_train_score"]
     n_jobs = training_config["n_jobs"]
     error_score = training_config["error_score"]
@@ -1736,6 +1773,13 @@ def _validate_training_config(
     )
     if refit_selected_candidate is not True:
         raise ValueError("Training refit selected candidate must be true")
+
+    final_refit = _validate_dictionary(
+        final_refit,
+        "Training final refit",
+    )
+    if not _values_match_with_exact_types(final_refit, EXPECTED_FINAL_REFIT):
+        raise ValueError("Training final refit does not match the locked protocol")
 
     _validate_boolean(return_train_score, "Training return train score")
 
@@ -2133,6 +2177,20 @@ def _validate_artifacts_config(artifacts_config: object) -> None:
             f"{EXPECTED_ARTIFACT_METADATA_FILENAME}"
         )
 
+    final_artifact_subdirectory = _validate_string(
+        artifacts_config["final_artifact_subdirectory"],
+        "Final artifact subdirectory",
+    )
+    _validate_repository_relative_path(
+        final_artifact_subdirectory,
+        "Final artifact subdirectory",
+    )
+    if final_artifact_subdirectory != EXPECTED_FINAL_ARTIFACT_SUBDIRECTORY:
+        raise ValueError(
+            "Final artifact subdirectory must be "
+            f"{EXPECTED_FINAL_ARTIFACT_SUBDIRECTORY}"
+        )
+
     _validate_boolean(
         artifacts_config["trusted_local_artifacts_only"],
         "Artifact trusted local artifacts only",
@@ -2151,6 +2209,21 @@ def _validate_artifacts_config(artifacts_config: object) -> None:
             "Artifact lifecycle must identify development-demo artifacts fitted "
             "on the training partition with validation-only evidence"
         )
+
+    lifecycle_profiles = _validate_dictionary(
+        artifacts_config["lifecycle_profiles"],
+        "Artifact lifecycle profiles",
+    )
+    if not _values_match_with_exact_types(
+        lifecycle_profiles,
+        EXPECTED_ARTIFACT_LIFECYCLE_PROFILES,
+    ):
+        raise ValueError(
+            "Artifact lifecycle profiles do not match the locked development, "
+            "pending-test, and final-evaluated contracts"
+        )
+    if lifecycle != lifecycle_profiles["development_demo"]:
+        raise ValueError("Active artifact lifecycle must match development_demo")
 
     registry = _validate_dictionary(
         artifacts_config["registry"],

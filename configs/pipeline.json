@@ -194,6 +194,23 @@
   },
   "training": {
     "refit_selected_candidate": true,
+    "final_refit": {
+      "fit_scope": "train_plus_validation",
+      "classical_candidates": {
+        "gaussian_naive_bayes": "gaussian_naive_bayes-06",
+        "random_forest": "random_forest-22",
+        "svm": "svm-rbf-12"
+      },
+      "cnn": {
+        "backbone": "efficientnet_b0",
+        "random_seed": 42,
+        "stage1_epochs": 7,
+        "stage2_epochs": 20,
+        "early_stopping": false,
+        "augmentation_scope": "train_plus_validation",
+        "epoch_count_source": "median_best_epochs_across_stability_seeds"
+      }
+    },
     "return_train_score": false,
     "n_jobs": -1,
     "error_score": "raise",
@@ -429,12 +446,33 @@
   "artifacts": {
     "schema_version": 1,
     "metadata_filename": "metadata.json",
+    "final_artifact_subdirectory": "final",
     "trusted_local_artifacts_only": true,
     "lifecycle": {
       "artifact_role": "development_demo",
       "training_scope": "training_partition",
       "evaluation_evidence_scope": "validation_only",
       "final_test_evidence_present": false
+    },
+    "lifecycle_profiles": {
+      "development_demo": {
+        "artifact_role": "development_demo",
+        "training_scope": "training_partition",
+        "evaluation_evidence_scope": "validation_only",
+        "final_test_evidence_present": false
+      },
+      "final_refit_pending_test": {
+        "artifact_role": "final_refit",
+        "training_scope": "train_plus_validation",
+        "evaluation_evidence_scope": "none",
+        "final_test_evidence_present": false
+      },
+      "final_evaluated": {
+        "artifact_role": "final_refit",
+        "training_scope": "train_plus_validation",
+        "evaluation_evidence_scope": "heldout_test_once",
+        "final_test_evidence_present": true
+      }
     },
     "registry": {
       "gaussian_naive_bayes": {

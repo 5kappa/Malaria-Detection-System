@@ -11,7 +11,9 @@ from torch import nn
 from malaria_detection import artifact_publication
 from malaria_detection.artifact_publication import (
     publish_classical_development_artifacts,
+    publish_classical_final_refit_artifacts,
     publish_cnn_development_artifact,
+    publish_cnn_final_refit_artifact,
 )
 from malaria_detection.artifacts import (
     DatasetIdentity,
@@ -20,7 +22,16 @@ from malaria_detection.artifacts import (
     resolve_trusted_artifact_paths,
 )
 from malaria_detection.classical_search import SearchCandidate
+from malaria_detection.cnn_training import (
+    FinalCnnRefitResult,
+    FinalRefitEpochRecord,
+    FinalRefitStageResult,
+)
 from malaria_detection.config import load_config
+from malaria_detection.final_refit import (
+    ClassicalFinalRefitResult,
+    FinalRefitPlan,
+)
 from malaria_detection.manifest import (
     MANIFEST_FIELDS,
     fingerprint_manifest,
@@ -419,3 +430,227 @@ def test_publish_classical_development_artifacts_fits_training_rows_only(
     assert all(record["fit_record_count"] == 2 for record in records)
     assert all(record["validation_rows_fit"] == 0 for record in records)
     assert all(record["test_rows_fit"] == 0 for record in records)
+
+
+def _final_candidates() -> tuple[SearchCandidate, ...]:
+    return (
+        SearchCandidate(
+            "gaussian_naive_bayes-06",
+            "gaussian_naive_bayes",
+            None,
+            {"var_smoothing": 1e-7},
+        ),
+        SearchCandidate(
+            "random_forest-22",
+            "random_forest",
+            None,
+            {
+                "class_weight": None,
+                "max_depth": 30,
+                "max_features": None,
+                "min_samples_leaf": 2,
+                "min_samples_split": 5,
+                "n_estimators": 200,
+            },
+        ),
+        SearchCandidate("svm-rbf-12", "svm", "rbf", {"C": 10, "gamma": 0.01}),
+    )
+
+
+def _final_plan() -> FinalRefitPlan:
+    return FinalRefitPlan(
+        fit_rows=(
+            {"relative_path": "train.png", "partition": "train"},
+            {"relative_path": "validation.png", "partition": "validation"},
+        ),
+        training_record_count=1,
+        validation_record_count=1,
+        test_record_count=1,
+        excluded_record_count=0,
+        fit_ids_sha256="f" * 64,
+    )
+
+
+def _final_results(plan: FinalRefitPlan) -> tuple[ClassicalFinalRefitResult, ...]:
+    return tuple(
+        ClassicalFinalRefitResult(
+            model_key=candidate.model_key,
+            candidate_id=candidate.candidate_id,
+            pipeline=SimpleNamespace(model_key=candidate.model_key),
+            fit_record_count=2,
+            fit_ids_sha256=plan.fit_ids_sha256,
+            fit_duration_seconds=1.0,
+        )
+        for candidate in _final_candidates()
+    )
+
+
+def _cnn_final_result() -> FinalCnnRefitResult:
+    def stage(epochs: int) -> FinalRefitStageResult:
+        return FinalRefitStageResult(
+            history=tuple(
+                FinalRefitEpochRecord(
+                    epoch=epoch,
+                    training_loss=1.0 / epoch,
+                    duration_seconds=float(epoch),
+                )
+                for epoch in range(1, epochs + 1)
+            ),
+            completed_epochs=epochs,
+        )
+
+    return FinalCnnRefitResult(stage1=stage(7), stage2=stage(20))
+
+
+def test_publish_cnn_final_refit_artifact_writes_weights_and_provenance(
+    tmp_path: Path,
+    pipeline_config: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = _final_plan()
+    dataset_identity = DatasetIdentity("a" * 64, "b" * 64)
+    model = nn.Sequential(nn.Linear(2, 1))
+    monkeypatch.setattr(
+        artifact_publication,
+        "build_stage1_model",
+        lambda _backbone, *, pretrained: nn.Sequential(nn.Linear(2, 1)),
+    )
+
+    published_path = publish_cnn_final_refit_artifact(
+        model,
+        _cnn_final_result(),
+        pipeline_config,
+        tmp_path,
+        dataset_identity=dataset_identity,
+        plan=plan,
+    )
+
+    paths = resolve_trusted_artifact_paths(
+        "cnn",
+        pipeline_config,
+        tmp_path,
+        lifecycle_profile="final_refit_pending_test",
+    )
+    assert published_path == paths.artifact
+    state_dict = torch.load(paths.artifact, map_location="cpu", weights_only=True)
+    assert set(state_dict) == set(model.state_dict())
+    metadata = load_authenticated_artifact_metadata(
+        "cnn",
+        pipeline_config,
+        paths,
+        expected_dataset_identity=dataset_identity,
+        lifecycle_profile="final_refit_pending_test",
+        expected_final_refit_plan=plan,
+    )
+    assert metadata["stage1_epochs"] == 7
+    assert metadata["stage2_epochs"] == 20
+    assert metadata["early_stopping"] is False
+    assert metadata["test_rows_fit"] == 0
+
+
+def test_publish_cnn_final_refit_artifact_rejects_incomplete_schedule(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    incomplete = _cnn_final_result()
+    incomplete = FinalCnnRefitResult(
+        stage1=incomplete.stage1,
+        stage2=FinalRefitStageResult(
+            history=incomplete.stage2.history[:-1],
+            completed_epochs=19,
+        ),
+    )
+
+    with pytest.raises(ValueError, match="all Stage-2 epochs"):
+        publish_cnn_final_refit_artifact(
+            nn.Sequential(nn.Linear(2, 1)),
+            incomplete,
+            pipeline_config,
+            tmp_path,
+            dataset_identity=DatasetIdentity("a" * 64, "b" * 64),
+            plan=_final_plan(),
+        )
+
+    assert not (tmp_path / "models/final/cnn").exists()
+
+
+def test_publish_classical_final_refit_artifacts_stages_complete_lineup(
+    tmp_path: Path,
+    pipeline_config: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = _final_plan()
+    dataset_identity = DatasetIdentity("a" * 64, "b" * 64)
+    monkeypatch.setattr(
+        artifact_publication.joblib,
+        "dump",
+        lambda pipeline, path, **_kwargs: path.write_bytes(
+            pipeline.model_key.encode()
+        ),
+    )
+
+    records = publish_classical_final_refit_artifacts(
+        _final_results(plan),
+        _final_candidates(),
+        pipeline_config,
+        tmp_path,
+        dataset_identity=dataset_identity,
+        plan=plan,
+        selection_evidence_sha256="e" * 64,
+    )
+
+    assert [record["model_key"] for record in records] == list(
+        artifact_publication.CLASSICAL_MODEL_ORDER
+    )
+    for model_key in artifact_publication.CLASSICAL_MODEL_ORDER:
+        paths = resolve_trusted_artifact_paths(
+            model_key,
+            pipeline_config,
+            tmp_path,
+            lifecycle_profile="final_refit_pending_test",
+        )
+        metadata = load_authenticated_artifact_metadata(
+            model_key,
+            pipeline_config,
+            paths,
+            expected_dataset_identity=dataset_identity,
+            lifecycle_profile="final_refit_pending_test",
+            expected_final_refit_plan=plan,
+        )
+        assert metadata["fit_ids_sha256"] == plan.fit_ids_sha256
+        assert metadata["validation_rows_fit"] == 1
+        assert metadata["test_rows_fit"] == 0
+
+
+def test_classical_final_publication_failure_leaves_no_published_lineup(
+    tmp_path: Path,
+    pipeline_config: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = _final_plan()
+    dump_count = 0
+
+    def fail_second_dump(pipeline: object, path: Path, **_kwargs: object) -> None:
+        nonlocal dump_count
+        dump_count += 1
+        if dump_count == 2:
+            path.write_bytes(b"partial")
+            raise OSError("simulated serialization failure")
+        path.write_bytes(str(pipeline).encode())
+
+    monkeypatch.setattr(artifact_publication.joblib, "dump", fail_second_dump)
+    with pytest.raises(OSError, match="serialization failure"):
+        publish_classical_final_refit_artifacts(
+            _final_results(plan),
+            _final_candidates(),
+            pipeline_config,
+            tmp_path,
+            dataset_identity=DatasetIdentity("a" * 64, "b" * 64),
+            plan=plan,
+            selection_evidence_sha256="e" * 64,
+        )
+
+    final_root = tmp_path / "models/final"
+    assert not list(final_root.rglob("pipeline.joblib"))
+    assert not list(final_root.rglob("metadata.json"))
+    assert not list(final_root.rglob(".*.tmp"))

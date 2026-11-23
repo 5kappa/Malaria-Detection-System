@@ -24,6 +24,7 @@ from torch import nn
 from malaria_detection.cnn_feasibility import build_stage1_model
 from malaria_detection.feature_cache import fingerprint_feature_configuration
 from malaria_detection.feature_extraction import load_authenticated_manifest_rows
+from malaria_detection.final_refit import FinalRefitPlan, build_final_refit_plan
 from malaria_detection.manifest import fingerprint_split_assignments
 
 Config = Mapping[str, Any]
@@ -91,6 +92,26 @@ REQUIRED_CNN_DEVELOPMENT_PROVENANCE_FIELDS = frozenset(
         "source_checkpoint_sha256",
     }
 )
+REQUIRED_FINAL_REFIT_PROVENANCE_FIELDS = frozenset(
+    {
+        "fit_scope",
+        "fit_ids_sha256",
+        "fit_record_count",
+        "training_rows_fit",
+        "validation_rows_fit",
+        "test_rows_fit",
+    }
+)
+REQUIRED_CNN_FINAL_REFIT_PROVENANCE_FIELDS = frozenset(
+    {
+        "training_seed",
+        "stage1_epochs",
+        "stage2_epochs",
+        "early_stopping",
+        "epoch_count_source",
+        "augmentation_scope",
+    }
+)
 EXPECTED_CNN_DEVELOPMENT_SEED = 42
 EXPECTED_CNN_SOURCE_CHECKPOINT_ROLE = "stability_seed_checkpoint"
 EXPECTED_SVM_CANDIDATE_ID = "svm-rbf-12"
@@ -132,11 +153,26 @@ def configured_artifact_paths(
     model_key: str,
     config: Config,
     project_root: Path,
+    *,
+    lifecycle_profile: str = "development_demo",
 ) -> ArtifactPaths:
     """Resolve one allowlisted model's fixed paths without requiring existence."""
     resolved_project_root = project_root.resolve()
     models_root = (resolved_project_root / config["paths"]["models_dir"]).resolve()
     _require_within(models_root, resolved_project_root, "Models directory")
+
+    lifecycle_profiles = config["artifacts"]["lifecycle_profiles"]
+    if lifecycle_profile not in lifecycle_profiles:
+        allowed = ", ".join(sorted(lifecycle_profiles))
+        raise ValueError(
+            f"Unknown artifact lifecycle profile {lifecycle_profile!r}; "
+            f"expected one of: {allowed}"
+        )
+    if lifecycle_profile != "development_demo":
+        models_root = (
+            models_root / config["artifacts"]["final_artifact_subdirectory"]
+        ).resolve()
+        _require_within(models_root, resolved_project_root, "Final models directory")
 
     registry = config["artifacts"]["registry"]
     try:
@@ -164,9 +200,16 @@ def resolve_trusted_artifact_paths(
     model_key: str,
     config: Config,
     project_root: Path,
+    *,
+    lifecycle_profile: str = "development_demo",
 ) -> ArtifactPaths:
     """Resolve one allowlisted model's existing local artifact pair."""
-    paths = configured_artifact_paths(model_key, config, project_root)
+    paths = configured_artifact_paths(
+        model_key,
+        config,
+        project_root,
+        lifecycle_profile=lifecycle_profile,
+    )
     missing = [
         path.name
         for path in (paths.artifact, paths.metadata)
@@ -290,6 +333,8 @@ def load_authenticated_artifact_metadata(
     paths: ArtifactPaths,
     *,
     expected_dataset_identity: DatasetIdentity,
+    lifecycle_profile: str = "development_demo",
+    expected_final_refit_plan: FinalRefitPlan | None = None,
 ) -> dict[str, Any]:
     """Load and authenticate loader-routing metadata without model loading."""
     try:
@@ -311,6 +356,9 @@ def load_authenticated_artifact_metadata(
         )
 
     registry_entry = config["artifacts"]["registry"][model_key]
+    lifecycle_profiles = config["artifacts"]["lifecycle_profiles"]
+    if lifecycle_profile not in lifecycle_profiles:
+        raise ValueError(f"Unknown artifact lifecycle profile {lifecycle_profile!r}")
     model_config = config["models"][model_key]
     class_mapping = config["data"]["class_mapping"]
     expected_classes = [
@@ -331,7 +379,7 @@ def load_authenticated_artifact_metadata(
         "split_fingerprint": expected_dataset_identity.split_fingerprint,
         "score_type": model_config["score"]["type"],
         "decision_boundary": model_config["score"]["decision_boundary"],
-        "lifecycle": config["artifacts"]["lifecycle"],
+        "lifecycle": lifecycle_profiles[lifecycle_profile],
     }
 
     for field_name, expected_value in expected_identity.items():
@@ -340,6 +388,40 @@ def load_authenticated_artifact_metadata(
                 f"Artifact metadata {field_name!r} does not match the "
                 f"configured identity for {model_key!r}"
             )
+
+    if lifecycle_profile != "development_demo":
+        if expected_final_refit_plan is None:
+            raise ValueError(
+                "Final artifact authentication requires final-refit plan evidence"
+            )
+        missing_final_fields = (
+            REQUIRED_FINAL_REFIT_PROVENANCE_FIELDS - decoded.keys()
+        )
+        if missing_final_fields:
+            missing_text = ", ".join(sorted(missing_final_fields))
+            raise ValueError(
+                "Final artifact metadata is missing refit provenance field(s): "
+                f"{missing_text}"
+            )
+        expected_final_provenance = {
+            "fit_scope": "train_plus_validation",
+            "fit_ids_sha256": expected_final_refit_plan.fit_ids_sha256,
+            "fit_record_count": (
+                expected_final_refit_plan.training_record_count
+                + expected_final_refit_plan.validation_record_count
+            ),
+            "training_rows_fit": expected_final_refit_plan.training_record_count,
+            "validation_rows_fit": (
+                expected_final_refit_plan.validation_record_count
+            ),
+            "test_rows_fit": 0,
+        }
+        for field_name, expected_value in expected_final_provenance.items():
+            if not _values_match_exactly(decoded[field_name], expected_value):
+                raise ValueError(
+                    f"Final artifact metadata {field_name!r} does not match the "
+                    "authenticated final-refit plan"
+                )
 
     artifact_sha256 = decoded["artifact_sha256"]
     if not isinstance(artifact_sha256, str) or len(artifact_sha256) != 64:
@@ -404,9 +486,13 @@ def load_authenticated_artifact_metadata(
                 )
 
     if model_key == "cnn":
+        required_cnn_provenance = (
+            REQUIRED_CNN_DEVELOPMENT_PROVENANCE_FIELDS
+            if lifecycle_profile == "development_demo"
+            else REQUIRED_CNN_FINAL_REFIT_PROVENANCE_FIELDS
+        )
         missing_cnn_fields = (
-            REQUIRED_CNN_COMPATIBILITY_FIELDS
-            | REQUIRED_CNN_DEVELOPMENT_PROVENANCE_FIELDS
+            REQUIRED_CNN_COMPATIBILITY_FIELDS | required_cnn_provenance
         ) - decoded.keys()
         if missing_cnn_fields:
             missing_text = ", ".join(sorted(missing_cnn_fields))
@@ -435,43 +521,93 @@ def load_authenticated_artifact_metadata(
                     "configured CNN identity"
                 )
 
-        if decoded["training_seed"] != EXPECTED_CNN_DEVELOPMENT_SEED:
-            raise ValueError("CNN artifact training_seed must identify seed 42")
-        if (
-            decoded["source_checkpoint_role"]
-            != EXPECTED_CNN_SOURCE_CHECKPOINT_ROLE
-        ):
-            raise ValueError(
-                "CNN artifact source_checkpoint_role must identify a stability "
-                "seed checkpoint"
-            )
-        source_checkpoint_sha256 = decoded["source_checkpoint_sha256"]
-        if not isinstance(source_checkpoint_sha256, str):
-            raise ValueError("CNN source_checkpoint_sha256 must be a SHA-256 hash")
-        if not hmac.compare_digest(
-            source_checkpoint_sha256.lower(),
-            artifact_sha256.lower(),
-        ):
-            raise ValueError(
-                "CNN source checkpoint checksum must match the published weights"
-            )
+        if lifecycle_profile == "development_demo":
+            if decoded["training_seed"] != EXPECTED_CNN_DEVELOPMENT_SEED:
+                raise ValueError("CNN artifact training_seed must identify seed 42")
+            if (
+                decoded["source_checkpoint_role"]
+                != EXPECTED_CNN_SOURCE_CHECKPOINT_ROLE
+            ):
+                raise ValueError(
+                    "CNN artifact source_checkpoint_role must identify a stability "
+                    "seed checkpoint"
+                )
+            source_checkpoint_sha256 = decoded["source_checkpoint_sha256"]
+            if not isinstance(source_checkpoint_sha256, str):
+                raise ValueError("CNN source_checkpoint_sha256 must be a SHA-256 hash")
+            if not hmac.compare_digest(
+                source_checkpoint_sha256.lower(),
+                artifact_sha256.lower(),
+            ):
+                raise ValueError(
+                    "CNN source checkpoint checksum must match the published weights"
+                )
+        else:
+            final_cnn_contract = config["training"]["final_refit"]["cnn"]
+            expected_final_cnn_provenance = {
+                "training_seed": final_cnn_contract["random_seed"],
+                "stage1_epochs": final_cnn_contract["stage1_epochs"],
+                "stage2_epochs": final_cnn_contract["stage2_epochs"],
+                "early_stopping": final_cnn_contract["early_stopping"],
+                "epoch_count_source": final_cnn_contract["epoch_count_source"],
+                "augmentation_scope": final_cnn_contract["augmentation_scope"],
+            }
+            for field_name, expected_value in (
+                expected_final_cnn_provenance.items()
+            ):
+                if not _values_match_exactly(decoded[field_name], expected_value):
+                    raise ValueError(
+                        f"Final CNN metadata {field_name!r} does not match the "
+                        "frozen final-refit contract"
+                    )
 
     return decoded
+
+
+def _final_refit_plan_for_profile(
+    config: Config,
+    project_root: Path,
+    dataset_identity: DatasetIdentity,
+    lifecycle_profile: str,
+) -> FinalRefitPlan | None:
+    if lifecycle_profile == "development_demo":
+        return None
+    manifest_path = project_root.resolve() / str(config["paths"]["manifest_path"])
+    rows = load_authenticated_manifest_rows(
+        manifest_path,
+        dataset_identity.manifest_fingerprint,
+    )
+    return build_final_refit_plan(rows)
 
 
 def load_trusted_gaussian_naive_bayes_pipeline(
     config: Config,
     project_root: Path,
+    *,
+    lifecycle_profile: str = "development_demo",
 ) -> Pipeline:
     """Authenticate and load the fixed fitted Gaussian Naive Bayes pipeline."""
     model_key = "gaussian_naive_bayes"
-    paths = resolve_trusted_artifact_paths(model_key, config, project_root)
+    paths = resolve_trusted_artifact_paths(
+        model_key,
+        config,
+        project_root,
+        lifecycle_profile=lifecycle_profile,
+    )
     dataset_identity = load_authenticated_dataset_identity(config, project_root)
+    final_refit_plan = _final_refit_plan_for_profile(
+        config,
+        project_root,
+        dataset_identity,
+        lifecycle_profile,
+    )
     load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
         expected_dataset_identity=dataset_identity,
+        lifecycle_profile=lifecycle_profile,
+        expected_final_refit_plan=final_refit_plan,
     )
 
     try:
@@ -516,16 +652,31 @@ def load_trusted_gaussian_naive_bayes_pipeline(
 def load_trusted_random_forest_pipeline(
     config: Config,
     project_root: Path,
+    *,
+    lifecycle_profile: str = "development_demo",
 ) -> Pipeline:
     """Authenticate and load the fixed fitted Random Forest pipeline."""
     model_key = "random_forest"
-    paths = resolve_trusted_artifact_paths(model_key, config, project_root)
+    paths = resolve_trusted_artifact_paths(
+        model_key,
+        config,
+        project_root,
+        lifecycle_profile=lifecycle_profile,
+    )
     dataset_identity = load_authenticated_dataset_identity(config, project_root)
+    final_refit_plan = _final_refit_plan_for_profile(
+        config,
+        project_root,
+        dataset_identity,
+        lifecycle_profile,
+    )
     load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
         expected_dataset_identity=dataset_identity,
+        lifecycle_profile=lifecycle_profile,
+        expected_final_refit_plan=final_refit_plan,
     )
 
     try:
@@ -574,16 +725,31 @@ def load_trusted_random_forest_pipeline(
 def load_trusted_svm_pipeline(
     config: Config,
     project_root: Path,
+    *,
+    lifecycle_profile: str = "development_demo",
 ) -> Pipeline:
     """Authenticate and load the frozen fitted RBF SVM pipeline."""
     model_key = "svm"
-    paths = resolve_trusted_artifact_paths(model_key, config, project_root)
+    paths = resolve_trusted_artifact_paths(
+        model_key,
+        config,
+        project_root,
+        lifecycle_profile=lifecycle_profile,
+    )
     dataset_identity = load_authenticated_dataset_identity(config, project_root)
+    final_refit_plan = _final_refit_plan_for_profile(
+        config,
+        project_root,
+        dataset_identity,
+        lifecycle_profile,
+    )
     load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
         expected_dataset_identity=dataset_identity,
+        lifecycle_profile=lifecycle_profile,
+        expected_final_refit_plan=final_refit_plan,
     )
 
     try:
@@ -627,16 +793,31 @@ def load_trusted_svm_pipeline(
 def load_trusted_cnn_model(
     config: Config,
     project_root: Path,
+    *,
+    lifecycle_profile: str = "development_demo",
 ) -> nn.Module:
     """Reconstruct the frozen CNN offline and load its weights-only state."""
     model_key = "cnn"
-    paths = resolve_trusted_artifact_paths(model_key, config, project_root)
+    paths = resolve_trusted_artifact_paths(
+        model_key,
+        config,
+        project_root,
+        lifecycle_profile=lifecycle_profile,
+    )
     dataset_identity = load_authenticated_dataset_identity(config, project_root)
+    final_refit_plan = _final_refit_plan_for_profile(
+        config,
+        project_root,
+        dataset_identity,
+        lifecycle_profile,
+    )
     metadata = load_authenticated_artifact_metadata(
         model_key,
         config,
         paths,
         expected_dataset_identity=dataset_identity,
+        lifecycle_profile=lifecycle_profile,
+        expected_final_refit_plan=final_refit_plan,
     )
 
     try:

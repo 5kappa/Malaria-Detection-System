@@ -16,6 +16,7 @@ from malaria_detection.final_refit_runner import (
     _classical_output_state,
     _recover_incomplete_classical_outputs,
     _recover_incomplete_cnn_outputs,
+    _validate_feature_cache_search_evidence,
     _verify_completed_cnn_artifact,
     run_final_refit,
     run_final_refit_preflight,
@@ -79,6 +80,9 @@ def _patch_authenticated_inputs(
         lambda *_args: {
             "manifest_fingerprint": identity.manifest_fingerprint,
             "split_fingerprint": identity.split_fingerprint,
+            "feature_fingerprint": "d" * 64,
+            "feature_cache_key": "e" * 64,
+            "feature_content_fingerprint": "f" * 64,
         },
     )
     monkeypatch.setattr(
@@ -174,6 +178,38 @@ def test_completed_cnn_artifact_must_match_ledger_checksum(
 
     with pytest.raises(ValueError, match="completed ledger"):
         _verify_completed_cnn_artifact(progress, artifact_path)
+
+
+@pytest.mark.parametrize(
+    ("metadata_key", "evidence_key"),
+    (
+        ("feature_fingerprint", "feature_fingerprint"),
+        ("cache_key", "feature_cache_key"),
+        ("content_fingerprint", "feature_content_fingerprint"),
+    ),
+)
+def test_final_refit_feature_cache_must_match_search_evidence(
+    metadata_key: str,
+    evidence_key: str,
+) -> None:
+    feature_cache = SimpleNamespace(
+        metadata={
+            "feature_fingerprint": "d" * 64,
+            "cache_key": "e" * 64,
+            "content_fingerprint": "f" * 64,
+        }
+    )
+    search_results = {
+        "feature_fingerprint": "d" * 64,
+        "feature_cache_key": "e" * 64,
+        "feature_content_fingerprint": "f" * 64,
+    }
+
+    _validate_feature_cache_search_evidence(feature_cache, search_results)
+    feature_cache.metadata[metadata_key] = "0" * 64
+
+    with pytest.raises(ValueError, match=evidence_key):
+        _validate_feature_cache_search_evidence(feature_cache, search_results)
 
 
 def test_interrupted_classical_publication_is_discarded_only_while_unfinished(
@@ -301,7 +337,13 @@ def test_final_refit_orchestrates_publication_and_completes_recovery_ledger(
     monkeypatch.setattr(
         runner_module,
         "load_feature_cache",
-        lambda *_args, **_kwargs: object(),
+        lambda *_args, **_kwargs: SimpleNamespace(
+            metadata={
+                "feature_fingerprint": "d" * 64,
+                "cache_key": "e" * 64,
+                "content_fingerprint": "f" * 64,
+            }
+        ),
     )
     monkeypatch.setattr(
         runner_module,

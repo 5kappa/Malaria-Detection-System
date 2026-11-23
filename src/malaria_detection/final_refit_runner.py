@@ -37,6 +37,7 @@ from malaria_detection.cnn_data import build_cnn_final_refit_loader
 from malaria_detection.cnn_feasibility import build_stage1_model
 from malaria_detection.config import load_config
 from malaria_detection.feature_cache import (
+    FeatureCache,
     fingerprint_feature_configuration,
     load_feature_cache,
 )
@@ -369,6 +370,24 @@ def _verify_completed_cnn_artifact(
         )
 
 
+def _validate_feature_cache_search_evidence(
+    feature_cache: FeatureCache,
+    search_results: dict[str, Any],
+) -> None:
+    expected_search_identities = {
+        "feature_fingerprint": feature_cache.metadata["feature_fingerprint"],
+        "feature_cache_key": feature_cache.metadata["cache_key"],
+        "feature_content_fingerprint": feature_cache.metadata[
+            "content_fingerprint"
+        ],
+    }
+    for field_name, expected_value in expected_search_identities.items():
+        if search_results[field_name] != expected_value:
+            raise ValueError(
+                f"Final-refit {field_name} does not match search evidence"
+            )
+
+
 def run_final_refit(
     project_root: Path,
     config_path: Path,
@@ -490,6 +509,7 @@ def run_final_refit(
             expected_feature_count=int(config["features"]["total_values"]),
             expected_feature_schema_version=int(config["features"]["schema_version"]),
         )
+        _validate_feature_cache_search_evidence(feature_cache, search_results)
         classical_data = select_classical_final_refit_data(plan, feature_cache)
         classical_results = fit_frozen_classical_candidates(
             classical_data,

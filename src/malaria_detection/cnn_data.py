@@ -10,6 +10,10 @@ from typing import cast
 import torch
 from torch.utils.data import DataLoader, Dataset
 
+from malaria_detection.final_refit import (
+    FINAL_REFIT_PARTITIONS,
+    build_final_refit_plan,
+)
 from malaria_detection.preprocessing import (
     decode_image,
     preprocess_cnn_image,
@@ -72,15 +76,22 @@ class VerifiedCnnDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         *,
         training: bool,
         seed: int | None = None,
+        allowed_partitions: frozenset[str] | None = None,
     ) -> None:
-        expected_partition = (
-            TRAINING_PARTITION if training else VALIDATION_PARTITION
+        default_partitions = frozenset(
+            {TRAINING_PARTITION if training else VALIDATION_PARTITION}
         )
+        expected_partitions = allowed_partitions or default_partitions
+        if expected_partitions != default_partitions and not (
+            training and expected_partitions == FINAL_REFIT_PARTITIONS
+        ):
+            raise ValueError("Unsupported CNN dataset partition scope")
         if not rows:
             raise ValueError("CNN dataset requires at least one manifest row")
-        if any(row["partition"] != expected_partition for row in rows):
+        if any(row["partition"] not in expected_partitions for row in rows):
+            expected_text = ", ".join(sorted(expected_partitions))
             raise ValueError(
-                f"CNN dataset received a row outside {expected_partition!r}"
+                f"CNN dataset received a row outside {expected_text!r}"
             )
         if training and seed is None:
             raise ValueError("Training augmentation requires a random seed")
@@ -205,3 +216,48 @@ def build_cnn_data_loaders(
         "num_workers": 0,
     }
     return training_loader, validation_loader, identity
+
+
+def build_cnn_final_refit_loader(
+    manifest_rows: Sequence[Mapping[str, str]],
+    project_root: Path,
+    image_config: Mapping[str, object],
+    backbone: str,
+    *,
+    batch_size: int,
+    seed: int,
+) -> tuple[DataLoader, dict[str, object]]:
+    """Build the seeded train-plus-validation loader without test image access."""
+    if batch_size <= 0:
+        raise ValueError("CNN batch size must be positive")
+    plan = build_final_refit_plan(manifest_rows)
+    shared_config = cast(Mapping[str, object], image_config["shared"])
+    cnn_config = cast(Mapping[str, object], image_config["cnn"])
+    dataset = VerifiedCnnDataset(
+        plan.fit_rows,
+        project_root,
+        shared_config,
+        cnn_config,
+        backbone,
+        training=True,
+        seed=seed,
+        allowed_partitions=FINAL_REFIT_PARTITIONS,
+    )
+    shuffle_generator = torch.Generator().manual_seed(seed)
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=True,
+        generator=shuffle_generator,
+        num_workers=0,
+        drop_last=False,
+    )
+    identity = {
+        "training_record_count": plan.training_record_count,
+        "validation_record_count": plan.validation_record_count,
+        "fit_record_count": len(plan.fit_rows),
+        "test_record_count": plan.test_record_count,
+        "fit_ids_sha256": plan.fit_ids_sha256,
+        "num_workers": 0,
+    }
+    return loader, identity

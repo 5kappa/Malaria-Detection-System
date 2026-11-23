@@ -2069,6 +2069,39 @@ def test_validate_config_requires_selected_candidate_refit(
         validate_config(valid_config)
 
 
+@pytest.mark.parametrize(
+    ("setting_path", "invalid_value"),
+    [
+        (("fit_scope",), "training_partition"),
+        (
+            ("classical_candidates", "gaussian_naive_bayes"),
+            "gaussian_naive_bayes-05",
+        ),
+        (("classical_candidates", "random_forest"), "random_forest-21"),
+        (("classical_candidates", "svm"), "svm-rbf-16"),
+        (("cnn", "backbone"), "resnet50"),
+        (("cnn", "random_seed"), 43),
+        (("cnn", "stage1_epochs"), 8),
+        (("cnn", "stage2_epochs"), 21),
+        (("cnn", "early_stopping"), True),
+        (("cnn", "augmentation_scope"), "training_partition_only"),
+        (("cnn", "epoch_count_source"), "best_seed"),
+    ],
+)
+def test_validate_config_requires_locked_final_refit_protocol(
+    setting_path: tuple[str, ...],
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    target = valid_config["training"]["final_refit"]
+    for setting_name in setting_path[:-1]:
+        target = target[setting_name]
+    target[setting_path[-1]] = invalid_value
+
+    with pytest.raises(ValueError, match="final refit.*locked protocol"):
+        validate_config(valid_config)
+
+
 @pytest.mark.parametrize("non_boolean", ["False", None, 0, 1, [], (), {}])
 @pytest.mark.parametrize(
     ("section", "setting_name"),
@@ -2826,12 +2859,28 @@ def test_pipeline_config_declares_explicit_trusted_artifact_registry(
 
     assert set(artifacts["registry"]) == set(MODEL_KEYS)
     assert artifacts["metadata_filename"] == "metadata.json"
+    assert artifacts["final_artifact_subdirectory"] == "final"
     assert artifacts["trusted_local_artifacts_only"] is True
     assert artifacts["lifecycle"] == {
         "artifact_role": "development_demo",
         "training_scope": "training_partition",
         "evaluation_evidence_scope": "validation_only",
         "final_test_evidence_present": False,
+    }
+    assert artifacts["lifecycle_profiles"] == {
+        "development_demo": artifacts["lifecycle"],
+        "final_refit_pending_test": {
+            "artifact_role": "final_refit",
+            "training_scope": "train_plus_validation",
+            "evaluation_evidence_scope": "none",
+            "final_test_evidence_present": False,
+        },
+        "final_evaluated": {
+            "artifact_role": "final_refit",
+            "training_scope": "train_plus_validation",
+            "evaluation_evidence_scope": "heldout_test_once",
+            "final_test_evidence_present": True,
+        },
     }
     for model_key in MODEL_KEYS[:-1]:
         assert artifacts["registry"][model_key] == {
@@ -3086,6 +3135,30 @@ def test_validate_config_locks_development_artifact_lifecycle(
     valid_config["artifacts"]["lifecycle"][field_name] = invalid_value
 
     with pytest.raises(ValueError, match="development-demo"):
+        validate_config(valid_config)
+
+
+@pytest.mark.parametrize(
+    ("profile", "field_name", "invalid_value"),
+    [
+        ("development_demo", "artifact_role", "final_refit"),
+        ("final_refit_pending_test", "training_scope", "training_partition"),
+        ("final_refit_pending_test", "final_test_evidence_present", True),
+        ("final_evaluated", "evaluation_evidence_scope", "heldout_test"),
+        ("final_evaluated", "final_test_evidence_present", False),
+    ],
+)
+def test_validate_config_locks_artifact_lifecycle_profiles(
+    profile: str,
+    field_name: str,
+    invalid_value: object,
+    valid_config: dict,
+) -> None:
+    valid_config["artifacts"]["lifecycle_profiles"][profile][field_name] = (
+        invalid_value
+    )
+
+    with pytest.raises(ValueError, match="lifecycle profiles.*locked"):
         validate_config(valid_config)
 
 

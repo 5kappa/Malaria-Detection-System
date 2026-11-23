@@ -18,6 +18,7 @@ from malaria_detection import artifacts
 from malaria_detection.artifacts import (
     ArtifactPaths,
     DatasetIdentity,
+    configured_artifact_paths,
     fingerprint_cnn_transform_configuration,
     load_authenticated_artifact_metadata,
     load_authenticated_dataset_identity,
@@ -30,6 +31,7 @@ from malaria_detection.artifacts import (
 )
 from malaria_detection.config import load_config
 from malaria_detection.feature_cache import fingerprint_feature_configuration
+from malaria_detection.final_refit import FinalRefitPlan
 from malaria_detection.manifest import (
     MANIFEST_FIELDS,
     fingerprint_manifest,
@@ -42,6 +44,17 @@ MANIFEST_FINGERPRINT = "b" * 64
 DATASET_IDENTITY = DatasetIdentity(
     manifest_fingerprint=MANIFEST_FINGERPRINT,
     split_fingerprint=SPLIT_FINGERPRINT,
+)
+FINAL_REFIT_PLAN = FinalRefitPlan(
+    fit_rows=(
+        {"relative_path": "train.png", "partition": "train"},
+        {"relative_path": "validation.png", "partition": "validation"},
+    ),
+    training_record_count=1,
+    validation_record_count=1,
+    test_record_count=1,
+    excluded_record_count=0,
+    fit_ids_sha256="c" * 64,
 )
 
 
@@ -138,6 +151,89 @@ def _artifact_paths(tmp_path: Path, metadata: object) -> ArtifactPaths:
     artifact_path.touch()
     metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
     return ArtifactPaths(artifact=artifact_path, metadata=metadata_path)
+
+
+def test_metadata_authentication_accepts_explicit_final_lifecycle_profile(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    metadata = _valid_metadata("gaussian_naive_bayes", pipeline_config)
+    metadata["lifecycle"] = pipeline_config["artifacts"]["lifecycle_profiles"][
+        "final_refit_pending_test"
+    ]
+    metadata.update(
+        {
+            "fit_scope": "train_plus_validation",
+            "fit_ids_sha256": FINAL_REFIT_PLAN.fit_ids_sha256,
+            "fit_record_count": 2,
+            "training_rows_fit": 1,
+            "validation_rows_fit": 1,
+            "test_rows_fit": 0,
+        }
+    )
+    paths = _artifact_paths(tmp_path, metadata)
+
+    loaded = load_authenticated_artifact_metadata(
+        "gaussian_naive_bayes",
+        pipeline_config,
+        paths,
+        expected_dataset_identity=DATASET_IDENTITY,
+        lifecycle_profile="final_refit_pending_test",
+        expected_final_refit_plan=FINAL_REFIT_PLAN,
+    )
+
+    assert loaded["lifecycle"]["training_scope"] == "train_plus_validation"
+
+
+def test_metadata_authentication_rejects_lifecycle_profile_mismatch(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    paths = _artifact_paths(
+        tmp_path,
+        _valid_metadata("gaussian_naive_bayes", pipeline_config),
+    )
+
+    with pytest.raises(ValueError, match="lifecycle.*does not match"):
+        load_authenticated_artifact_metadata(
+            "gaussian_naive_bayes",
+            pipeline_config,
+            paths,
+            expected_dataset_identity=DATASET_IDENTITY,
+            lifecycle_profile="final_refit_pending_test",
+            expected_final_refit_plan=FINAL_REFIT_PLAN,
+        )
+
+
+def test_final_metadata_authentication_rejects_test_rows_fit(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    metadata = _valid_metadata("gaussian_naive_bayes", pipeline_config)
+    metadata["lifecycle"] = pipeline_config["artifacts"]["lifecycle_profiles"][
+        "final_refit_pending_test"
+    ]
+    metadata.update(
+        {
+            "fit_scope": "train_plus_validation",
+            "fit_ids_sha256": FINAL_REFIT_PLAN.fit_ids_sha256,
+            "fit_record_count": 2,
+            "training_rows_fit": 1,
+            "validation_rows_fit": 1,
+            "test_rows_fit": 1,
+        }
+    )
+    paths = _artifact_paths(tmp_path, metadata)
+
+    with pytest.raises(ValueError, match="test_rows_fit.*does not match"):
+        load_authenticated_artifact_metadata(
+            "gaussian_naive_bayes",
+            pipeline_config,
+            paths,
+            expected_dataset_identity=DATASET_IDENTITY,
+            lifecycle_profile="final_refit_pending_test",
+            expected_final_refit_plan=FINAL_REFIT_PLAN,
+        )
 
 
 def _write_authenticated_manifest(
@@ -338,6 +434,46 @@ def test_resolve_trusted_artifact_paths_rejects_models_directory_escape(
             "gaussian_naive_bayes",
             pipeline_config,
             tmp_path,
+        )
+
+
+def test_configured_artifact_paths_separates_development_and_final_profiles(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    development = configured_artifact_paths(
+        "cnn",
+        pipeline_config,
+        tmp_path,
+    )
+    pending = configured_artifact_paths(
+        "cnn",
+        pipeline_config,
+        tmp_path,
+        lifecycle_profile="final_refit_pending_test",
+    )
+    evaluated = configured_artifact_paths(
+        "cnn",
+        pipeline_config,
+        tmp_path,
+        lifecycle_profile="final_evaluated",
+    )
+
+    assert development.artifact == tmp_path / "models/cnn/weights.pt"
+    assert pending.artifact == tmp_path / "models/final/cnn/weights.pt"
+    assert evaluated == pending
+
+
+def test_configured_artifact_paths_rejects_unknown_lifecycle_profile(
+    tmp_path: Path,
+    pipeline_config: dict,
+) -> None:
+    with pytest.raises(ValueError, match="Unknown artifact lifecycle profile"):
+        configured_artifact_paths(
+            "cnn",
+            pipeline_config,
+            tmp_path,
+            lifecycle_profile="final_best_test_checkpoint",
         )
 
 

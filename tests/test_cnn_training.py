@@ -6,9 +6,14 @@ from torch import nn
 
 from malaria_detection.cnn_training import (
     EARLY_STOPPING_PATIENCE,
+    FINAL_REFIT_STAGE1_EPOCHS,
+    FINAL_REFIT_STAGE2_EPOCHS,
+    FinalRefitEpochRecord,
     ValidationLossEarlyStopping,
     evaluate_cnn_epoch,
     fit_cnn_stage,
+    fit_cnn_stage_fixed_epochs,
+    fit_efficientnet_b0_final_refit,
     fit_efficientnet_b0_two_stage,
     train_cnn_epoch,
 )
@@ -200,3 +205,128 @@ def test_stage_resume_continues_after_checkpointed_epoch() -> None:
 
     assert [record.epoch for record in result.history] == [1, 2]
     assert all(record.duration_seconds >= 0 for record in result.history)
+
+
+def test_fixed_epoch_stage_records_training_only_history() -> None:
+    model = TinyEfficientNet()
+    optimizer = torch.optim.AdamW(model.classifier.parameters())
+
+    result = fit_cnn_stage_fixed_epochs(
+        model,
+        optimizer,
+        _batches(),
+        "cpu",
+        epochs=2,
+        set_training_mode=model.train,
+        stage=1,
+    )
+
+    assert result.completed_epochs == 2
+    assert [record.epoch for record in result.history] == [1, 2]
+    assert all(record.training_loss >= 0 for record in result.history)
+    assert all(record.duration_seconds >= 0 for record in result.history)
+
+
+def test_fixed_epoch_stage_resumes_contiguous_history() -> None:
+    model = TinyEfficientNet()
+    optimizer = torch.optim.AdamW(model.classifier.parameters())
+    existing_history = (
+        FinalRefitEpochRecord(
+            epoch=1,
+            training_loss=0.25,
+            duration_seconds=1.0,
+        ),
+    )
+    checkpoints: list[tuple[int, list[int], bool]] = []
+
+    result = fit_cnn_stage_fixed_epochs(
+        model,
+        optimizer,
+        _batches(),
+        "cpu",
+        epochs=3,
+        set_training_mode=model.train,
+        stage=1,
+        start_epoch=2,
+        existing_history=existing_history,
+        checkpoint_callback=lambda stage, _model, _optimizer, history, complete: (
+            checkpoints.append(
+                (stage, [record.epoch for record in history], complete)
+            )
+        ),
+    )
+
+    assert [record.epoch for record in result.history] == [1, 2, 3]
+    assert checkpoints == [
+        (1, [1, 2], False),
+        (1, [1, 2, 3], True),
+    ]
+
+
+def test_fixed_epoch_stage_rejects_noncontiguous_resume_history() -> None:
+    with pytest.raises(ValueError, match="history must be contiguous"):
+        fit_cnn_stage_fixed_epochs(
+            TinyEfficientNet(),
+            torch.optim.AdamW(TinyEfficientNet().classifier.parameters()),
+            _batches(),
+            "cpu",
+            epochs=3,
+            set_training_mode=lambda: None,
+            stage=1,
+            start_epoch=3,
+            existing_history=(
+                FinalRefitEpochRecord(
+                    epoch=1,
+                    training_loss=0.25,
+                    duration_seconds=1.0,
+                ),
+            ),
+        )
+
+
+def test_final_cnn_refit_runs_exact_frozen_epochs_without_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "malaria_detection.cnn_training.evaluate_cnn_epoch",
+        lambda *_args, **_kwargs: pytest.fail("final refit must not validate"),
+    )
+    model = TinyEfficientNet()
+    progress: list[tuple[int, int]] = []
+
+    result = fit_efficientnet_b0_final_refit(
+        model,
+        _batches(),
+        "cpu",
+        progress_callback=lambda stage, record: progress.append(
+            (stage, record.epoch)
+        ),
+    )
+
+    assert FINAL_REFIT_STAGE1_EPOCHS == 7
+    assert FINAL_REFIT_STAGE2_EPOCHS == 20
+    assert result.stage1.completed_epochs == 7
+    assert result.stage2.completed_epochs == 20
+    assert progress == [
+        *[(1, epoch) for epoch in range(1, 8)],
+        *[(2, epoch) for epoch in range(1, 21)],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("stage1_epochs", "stage2_epochs", "error_match"),
+    [(8, 20, "Stage-1.*7"), (7, 21, "Stage-2.*20")],
+)
+def test_final_cnn_refit_rejects_epoch_drift(
+    stage1_epochs: int,
+    stage2_epochs: int,
+    error_match: str,
+) -> None:
+    with pytest.raises(ValueError, match=error_match):
+        fit_efficientnet_b0_final_refit(
+            TinyEfficientNet(),
+            _batches(),
+            "cpu",
+            stage1_epochs=stage1_epochs,
+            stage2_epochs=stage2_epochs,
+        )

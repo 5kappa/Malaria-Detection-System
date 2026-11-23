@@ -19,6 +19,8 @@ SELECTED_BACKBONE = "efficientnet_b0"
 STAGE1_MAX_EPOCHS = 15
 STAGE2_MAX_EPOCHS = 20
 EARLY_STOPPING_PATIENCE = 4
+FINAL_REFIT_STAGE1_EPOCHS = 7
+FINAL_REFIT_STAGE2_EPOCHS = 20
 
 TensorBatch = tuple[torch.Tensor, torch.Tensor]
 BatchIterable = Iterable[TensorBatch]
@@ -65,6 +67,44 @@ class TwoStageTrainingResult:
 
     stage1: StageTrainingResult
     stage2: StageTrainingResult
+
+
+@dataclass(frozen=True)
+class FinalRefitEpochRecord:
+    """Training-only evidence from one fixed final-refit epoch."""
+
+    epoch: int
+    training_loss: float
+    duration_seconds: float
+
+
+@dataclass(frozen=True)
+class FinalRefitStageResult:
+    """Outcome of one fixed-epoch final-refit stage."""
+
+    history: tuple[FinalRefitEpochRecord, ...]
+    completed_epochs: int
+
+
+@dataclass(frozen=True)
+class FinalCnnRefitResult:
+    """Fixed Stage-1 and Stage-2 outcomes with no validation selection."""
+
+    stage1: FinalRefitStageResult
+    stage2: FinalRefitStageResult
+
+
+FinalRefitProgressCallback = Callable[[int, FinalRefitEpochRecord], None]
+FinalRefitCheckpointCallback = Callable[
+    [
+        int,
+        nn.Module,
+        torch.optim.Optimizer,
+        tuple[FinalRefitEpochRecord, ...],
+        bool,
+    ],
+    None,
+]
 
 
 def _copy_state_to_cpu(model: nn.Module) -> StateDictionary:
@@ -346,3 +386,111 @@ def fit_efficientnet_b0_two_stage(
         progress_callback=progress_callback,
     )
     return TwoStageTrainingResult(stage1=stage1, stage2=stage2)
+
+
+def fit_cnn_stage_fixed_epochs(
+    model: nn.Module,
+    optimizer: torch.optim.Optimizer,
+    training_batches: BatchIterable,
+    device: torch.device | str,
+    *,
+    epochs: int,
+    set_training_mode: Callable[[], None],
+    stage: int,
+    progress_callback: FinalRefitProgressCallback | None = None,
+    start_epoch: int = 1,
+    existing_history: tuple[FinalRefitEpochRecord, ...] = (),
+    checkpoint_callback: FinalRefitCheckpointCallback | None = None,
+) -> FinalRefitStageResult:
+    """Fit exactly ``epochs`` times without validation or checkpoint selection."""
+    if epochs <= 0:
+        raise ValueError("Final-refit epochs must be positive")
+    if stage not in {1, 2}:
+        raise ValueError("Final-refit stage must be 1 or 2")
+    if not 1 <= start_epoch <= epochs + 1:
+        raise ValueError("Final-refit start epoch is outside the stage schedule")
+    expected_history_epochs = tuple(range(1, start_epoch))
+    if tuple(record.epoch for record in existing_history) != expected_history_epochs:
+        raise ValueError(
+            "Final-refit history must be contiguous and end before start_epoch"
+        )
+
+    history = list(existing_history)
+    for epoch in range(start_epoch, epochs + 1):
+        started = time.perf_counter()
+        set_training_mode()
+        training_loss = train_cnn_epoch(
+            model,
+            optimizer,
+            training_batches,
+            device,
+        )
+        history.append(
+            FinalRefitEpochRecord(
+                epoch=epoch,
+                training_loss=training_loss,
+                duration_seconds=time.perf_counter() - started,
+            )
+        )
+        if progress_callback is not None:
+            progress_callback(stage, history[-1])
+        if checkpoint_callback is not None:
+            checkpoint_callback(
+                stage,
+                model,
+                optimizer,
+                tuple(history),
+                epoch == epochs,
+            )
+    return FinalRefitStageResult(
+        history=tuple(history),
+        completed_epochs=len(history),
+    )
+
+
+def fit_efficientnet_b0_final_refit(
+    model: nn.Module,
+    training_batches: BatchIterable,
+    device: torch.device | str,
+    *,
+    stage1_epochs: int = FINAL_REFIT_STAGE1_EPOCHS,
+    stage2_epochs: int = FINAL_REFIT_STAGE2_EPOCHS,
+    progress_callback: FinalRefitProgressCallback | None = None,
+) -> FinalCnnRefitResult:
+    """Run the frozen 7/20 final refit with no validation-driven decisions."""
+    if stage1_epochs != FINAL_REFIT_STAGE1_EPOCHS:
+        raise ValueError("Final CNN Stage-1 epochs must equal 7")
+    if stage2_epochs != FINAL_REFIT_STAGE2_EPOCHS:
+        raise ValueError("Final CNN Stage-2 epochs must equal 20")
+
+    model.to(device)
+    stage1 = fit_cnn_stage_fixed_epochs(
+        model,
+        build_stage1_optimizer(model),
+        training_batches,
+        device,
+        epochs=stage1_epochs,
+        set_training_mode=lambda: set_cnn_training_mode(
+            model,
+            SELECTED_BACKBONE,
+            stage=1,
+        ),
+        stage=1,
+        progress_callback=progress_callback,
+    )
+    prepare_stage2_model(model, SELECTED_BACKBONE)
+    stage2 = fit_cnn_stage_fixed_epochs(
+        model,
+        build_stage2_optimizer(model),
+        training_batches,
+        device,
+        epochs=stage2_epochs,
+        set_training_mode=lambda: set_cnn_training_mode(
+            model,
+            SELECTED_BACKBONE,
+            stage=2,
+        ),
+        stage=2,
+        progress_callback=progress_callback,
+    )
+    return FinalCnnRefitResult(stage1=stage1, stage2=stage2)

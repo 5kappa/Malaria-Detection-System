@@ -8,7 +8,7 @@ import json
 import os
 import shutil
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,12 +33,17 @@ from malaria_detection.artifacts import (
 from malaria_detection.classical_search import load_classical_search_evidence
 from malaria_detection.classical_validation import load_frozen_classical_candidates
 from malaria_detection.cnn_feasibility import build_stage1_model
+from malaria_detection.cnn_training import FinalCnnRefitResult
 from malaria_detection.config import load_config
 from malaria_detection.feature_cache import (
     fingerprint_feature_configuration,
     load_feature_cache,
 )
 from malaria_detection.feature_extraction import load_authenticated_manifest_rows
+from malaria_detection.final_refit import (
+    ClassicalFinalRefitResult,
+    FinalRefitPlan,
+)
 from malaria_detection.manifest import fingerprint_split_assignments
 from malaria_detection.registry import build_classical_pipeline
 
@@ -47,6 +52,7 @@ CNN_STABILITY_REVIEW_RELATIVE_PATH = Path(
     "reports/experiments/phase6_cnn_stability_review.json"
 )
 CLASSICAL_MODEL_ORDER = ("gaussian_naive_bayes", "random_forest", "svm")
+FINAL_REFIT_LIFECYCLE_PROFILE = "final_refit_pending_test"
 
 
 @dataclass(frozen=True)
@@ -63,7 +69,7 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _validate_cnn_checkpoint(path: Path, backbone: str) -> None:
+def validate_cnn_checkpoint(path: Path, backbone: str) -> None:
     try:
         state_dict = torch.load(path, map_location="cpu", weights_only=True)
     except Exception as error:
@@ -89,7 +95,7 @@ def _validate_cnn_checkpoint(path: Path, backbone: str) -> None:
         ) from error
 
 
-def _reviewed_seed42_identity(
+def load_reviewed_seed42_identity(
     project_root: Path,
     current_dataset_identity: DatasetIdentity,
     current_transform_fingerprint: str,
@@ -213,7 +219,7 @@ def publish_cnn_development_artifact(
     if not resolved_source.is_file():
         raise FileNotFoundError("CNN development source checkpoint is missing")
     dataset_identity = load_authenticated_dataset_identity(config, project_root)
-    reviewed_identity = _reviewed_seed42_identity(
+    reviewed_identity = load_reviewed_seed42_identity(
         project_root,
         dataset_identity,
         fingerprint_cnn_transform_configuration(config),
@@ -223,7 +229,7 @@ def publish_cnn_development_artifact(
         raise ValueError(
             "CNN development source does not match reviewed seed-42 checkpoint"
         )
-    _validate_cnn_checkpoint(resolved_source, str(config["models"]["cnn"]["backbone"]))
+    validate_cnn_checkpoint(resolved_source, str(config["models"]["cnn"]["backbone"]))
 
     paths = configured_artifact_paths("cnn", config, project_root)
     if paths.artifact.exists() or paths.metadata.exists():
@@ -255,6 +261,160 @@ def publish_cnn_development_artifact(
         temporary_artifact.unlink(missing_ok=True)
         temporary_metadata.unlink(missing_ok=True)
 
+    return paths.artifact
+
+
+def _cnn_final_refit_metadata(
+    config: Config,
+    *,
+    artifact_sha256: str,
+    dataset_identity: DatasetIdentity,
+    plan: FinalRefitPlan,
+    result: FinalCnnRefitResult,
+) -> dict[str, Any]:
+    model_key = "cnn"
+    model_config = config["models"][model_key]
+    registry_entry = config["artifacts"]["registry"][model_key]
+    class_mapping = config["data"]["class_mapping"]
+    cnn_config = config["image_preprocessing"]["cnn"]
+    final_cnn = config["training"]["final_refit"]["cnn"]
+    return {
+        "schema_version": registry_entry["metadata_schema_version"],
+        "artifact_sha256": artifact_sha256,
+        "artifact_type": registry_entry["artifact_type"],
+        "model_key": model_key,
+        "display_name": model_config["display_name"],
+        "classes": [
+            class_name
+            for class_name, _label in sorted(
+                class_mapping.items(),
+                key=lambda item: item[1],
+            )
+        ],
+        "positive_class": config["data"]["positive_class"],
+        "manifest_fingerprint": dataset_identity.manifest_fingerprint,
+        "split_fingerprint": dataset_identity.split_fingerprint,
+        "score_type": model_config["score"]["type"],
+        "decision_boundary": model_config["score"]["decision_boundary"],
+        "lifecycle": config["artifacts"]["lifecycle_profiles"][
+            FINAL_REFIT_LIFECYCLE_PROFILE
+        ],
+        "backbone": model_config["backbone"],
+        "pretrained_weight_identifier": model_config[
+            "pretrained_weight_identifier"
+        ],
+        "output_logits": 1,
+        "transform_fingerprint": fingerprint_cnn_transform_configuration(config),
+        "input_tensor_shape": [3, cnn_config["height"], cnn_config["width"]],
+        "fit_scope": "train_plus_validation",
+        "fit_ids_sha256": plan.fit_ids_sha256,
+        "fit_record_count": (
+            plan.training_record_count + plan.validation_record_count
+        ),
+        "training_rows_fit": plan.training_record_count,
+        "validation_rows_fit": plan.validation_record_count,
+        "test_rows_fit": 0,
+        "training_seed": final_cnn["random_seed"],
+        "stage1_epochs": final_cnn["stage1_epochs"],
+        "stage2_epochs": final_cnn["stage2_epochs"],
+        "early_stopping": final_cnn["early_stopping"],
+        "epoch_count_source": final_cnn["epoch_count_source"],
+        "augmentation_scope": final_cnn["augmentation_scope"],
+        "stage1_history": [
+            {
+                "epoch": record.epoch,
+                "training_loss": record.training_loss,
+                "duration_seconds": record.duration_seconds,
+            }
+            for record in result.stage1.history
+        ],
+        "stage2_history": [
+            {
+                "epoch": record.epoch,
+                "training_loss": record.training_loss,
+                "duration_seconds": record.duration_seconds,
+            }
+            for record in result.stage2.history
+        ],
+    }
+
+
+def publish_cnn_final_refit_artifact(
+    model: torch.nn.Module,
+    result: FinalCnnRefitResult,
+    config: Config,
+    project_root: Path,
+    *,
+    dataset_identity: DatasetIdentity,
+    plan: FinalRefitPlan,
+) -> Path:
+    """Publish final CNN weights and provenance without opening test images."""
+    final_cnn = config["training"]["final_refit"]["cnn"]
+    expected_stage1_epochs = int(final_cnn["stage1_epochs"])
+    expected_stage2_epochs = int(final_cnn["stage2_epochs"])
+    if result.stage1.completed_epochs != expected_stage1_epochs:
+        raise ValueError("Final CNN result does not contain all Stage-1 epochs")
+    if result.stage2.completed_epochs != expected_stage2_epochs:
+        raise ValueError("Final CNN result does not contain all Stage-2 epochs")
+    if tuple(record.epoch for record in result.stage1.history) != tuple(
+        range(1, expected_stage1_epochs + 1)
+    ):
+        raise ValueError("Final CNN Stage-1 history is not contiguous")
+    if tuple(record.epoch for record in result.stage2.history) != tuple(
+        range(1, expected_stage2_epochs + 1)
+    ):
+        raise ValueError("Final CNN Stage-2 history is not contiguous")
+
+    paths = configured_artifact_paths(
+        "cnn",
+        config,
+        project_root.resolve(),
+        lifecycle_profile=FINAL_REFIT_LIFECYCLE_PROFILE,
+    )
+    if paths.artifact.exists() or paths.metadata.exists():
+        raise FileExistsError(
+            "Final CNN artifact pair already exists; refusing to overwrite it"
+        )
+    paths.artifact.parent.mkdir(parents=True, exist_ok=True)
+    state_dict = {
+        name: value.detach().cpu().clone()
+        for name, value in model.state_dict().items()
+    }
+    if not state_dict:
+        raise ValueError("Final CNN model has an empty state dictionary")
+    if any(not bool(torch.isfinite(value).all()) for value in state_dict.values()):
+        raise ValueError("Final CNN model contains non-finite tensors")
+
+    token = uuid4().hex
+    temporary_artifact = paths.artifact.with_name(
+        f".{paths.artifact.name}.{token}.tmp"
+    )
+    temporary_metadata = paths.metadata.with_name(
+        f".{paths.metadata.name}.{token}.tmp"
+    )
+    try:
+        torch.save(state_dict, temporary_artifact)
+        validate_cnn_checkpoint(
+            temporary_artifact,
+            str(config["models"]["cnn"]["backbone"]),
+        )
+        artifact_sha256 = _sha256_file(temporary_artifact)
+        metadata = _cnn_final_refit_metadata(
+            config,
+            artifact_sha256=artifact_sha256,
+            dataset_identity=dataset_identity,
+            plan=plan,
+            result=result,
+        )
+        temporary_metadata.write_text(
+            json.dumps(metadata, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary_artifact, paths.artifact)
+        os.replace(temporary_metadata, paths.metadata)
+    finally:
+        temporary_artifact.unlink(missing_ok=True)
+        temporary_metadata.unlink(missing_ok=True)
     return paths.artifact
 
 
@@ -509,6 +669,155 @@ def publish_classical_development_artifacts(
     return records
 
 
+def _classical_final_refit_metadata(
+    result: ClassicalFinalRefitResult,
+    candidate: Any,
+    config: Config,
+    *,
+    artifact_sha256: str,
+    dataset_identity: DatasetIdentity,
+    plan: FinalRefitPlan,
+    selection_evidence_sha256: str,
+) -> dict[str, Any]:
+    metadata = _classical_development_metadata(
+        result.model_key,
+        candidate,
+        config,
+        artifact_sha256=artifact_sha256,
+        dataset_identity=dataset_identity,
+        fit_record_count=result.fit_record_count,
+        selection_evidence_sha256=selection_evidence_sha256,
+    )
+    metadata.update(
+        {
+            "lifecycle": config["artifacts"]["lifecycle_profiles"][
+                FINAL_REFIT_LIFECYCLE_PROFILE
+            ],
+            "fit_scope": "train_plus_validation",
+            "fit_ids_sha256": result.fit_ids_sha256,
+            "fit_record_count": result.fit_record_count,
+            "training_rows_fit": plan.training_record_count,
+            "validation_rows_fit": plan.validation_record_count,
+            "test_rows_fit": 0,
+        }
+    )
+    return metadata
+
+
+def publish_classical_final_refit_artifacts(
+    results: Sequence[ClassicalFinalRefitResult],
+    candidates: Sequence[Any],
+    config: Config,
+    project_root: Path,
+    *,
+    dataset_identity: DatasetIdentity,
+    plan: FinalRefitPlan,
+    selection_evidence_sha256: str,
+) -> list[dict[str, object]]:
+    """Atomically stage and publish all three final classical artifact pairs."""
+    expected_fit_count = plan.training_record_count + plan.validation_record_count
+    if tuple(result.model_key for result in results) != CLASSICAL_MODEL_ORDER:
+        raise ValueError("Final classical results are not in the required order")
+    if tuple(candidate.model_key for candidate in candidates) != CLASSICAL_MODEL_ORDER:
+        raise ValueError("Final classical candidates are not in the required order")
+    if len(results) != len(candidates):
+        raise ValueError("Final classical results and candidates do not align")
+    for result, candidate in zip(results, candidates, strict=True):
+        if result.candidate_id != candidate.candidate_id:
+            raise ValueError("Final classical result candidate identity mismatch")
+        if result.fit_record_count != expected_fit_count:
+            raise ValueError("Final classical result fit count mismatch")
+        if result.fit_ids_sha256 != plan.fit_ids_sha256:
+            raise ValueError("Final classical result fit-ID fingerprint mismatch")
+
+    resolved_root = project_root.resolve()
+    output_paths = {
+        model_key: configured_artifact_paths(
+            model_key,
+            config,
+            resolved_root,
+            lifecycle_profile=FINAL_REFIT_LIFECYCLE_PROFILE,
+        )
+        for model_key in CLASSICAL_MODEL_ORDER
+    }
+    existing_outputs = [
+        path
+        for paths in output_paths.values()
+        for path in (paths.artifact, paths.metadata)
+        if path.exists()
+    ]
+    if existing_outputs:
+        names = ", ".join(str(path) for path in existing_outputs)
+        raise FileExistsError(
+            f"Final classical outputs already exist; refusing overwrite: {names}"
+        )
+
+    staged: list[tuple[Path, Path, Path, Path]] = []
+    records: list[dict[str, object]] = []
+    try:
+        for result, candidate in zip(results, candidates, strict=True):
+            paths = output_paths[result.model_key]
+            paths.artifact.parent.mkdir(parents=True, exist_ok=True)
+            token = uuid4().hex
+            temporary_artifact = paths.artifact.with_name(
+                f".{paths.artifact.name}.{token}.tmp"
+            )
+            temporary_metadata = paths.metadata.with_name(
+                f".{paths.metadata.name}.{token}.tmp"
+            )
+            staged.append(
+                (
+                    temporary_artifact,
+                    temporary_metadata,
+                    paths.artifact,
+                    paths.metadata,
+                )
+            )
+            joblib.dump(
+                result.pipeline,
+                temporary_artifact,
+                compress=int(
+                    config["artifacts"]["registry"][result.model_key][
+                        "joblib_compression"
+                    ]
+                ),
+            )
+            artifact_sha256 = _sha256_file(temporary_artifact)
+            metadata = _classical_final_refit_metadata(
+                result,
+                candidate,
+                config,
+                artifact_sha256=artifact_sha256,
+                dataset_identity=dataset_identity,
+                plan=plan,
+                selection_evidence_sha256=selection_evidence_sha256,
+            )
+            temporary_metadata.write_text(
+                json.dumps(metadata, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            records.append(
+                {
+                    "model_key": result.model_key,
+                    "candidate_id": result.candidate_id,
+                    "fit_record_count": result.fit_record_count,
+                    "fit_ids_sha256": result.fit_ids_sha256,
+                    "fit_duration_seconds": result.fit_duration_seconds,
+                    "artifact_sha256": artifact_sha256,
+                }
+            )
+
+        for temporary_artifact, temporary_metadata, artifact_path, metadata_path in staged:
+            os.replace(temporary_artifact, artifact_path)
+            os.replace(temporary_metadata, metadata_path)
+    finally:
+        for temporary_artifact, temporary_metadata, _artifact, _metadata in staged:
+            temporary_artifact.unlink(missing_ok=True)
+            temporary_metadata.unlink(missing_ok=True)
+
+    return records
+
+
 def run_configured_development_publication(
     project_root: Path,
     config_path: Path,
@@ -554,7 +863,7 @@ def run_configured_development_publication(
         )
 
     dataset_identity = load_authenticated_dataset_identity(config, resolved_root)
-    reviewed_identity = _reviewed_seed42_identity(
+    reviewed_identity = load_reviewed_seed42_identity(
         resolved_root,
         dataset_identity,
         fingerprint_cnn_transform_configuration(config),
@@ -563,7 +872,7 @@ def run_configured_development_publication(
         raise ValueError(
             "CNN development source does not match reviewed seed-42 checkpoint"
         )
-    _validate_cnn_checkpoint(
+    validate_cnn_checkpoint(
         resolved_source_checkpoint,
         str(config["models"]["cnn"]["backbone"]),
     )

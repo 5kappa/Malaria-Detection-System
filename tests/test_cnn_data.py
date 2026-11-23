@@ -9,6 +9,7 @@ from PIL import Image
 
 from malaria_detection.cnn_data import (
     VerifiedCnnDataset,
+    build_cnn_final_refit_loader,
     fingerprint_manifest_ids,
     select_partition_rows,
 )
@@ -17,7 +18,7 @@ from malaria_detection.config import load_config
 
 def _write_image(project_root: Path, relative_path: str) -> dict[str, str]:
     image_path = project_root / relative_path
-    image_path.parent.mkdir(parents=True)
+    image_path.parent.mkdir(parents=True, exist_ok=True)
     image = Image.new("RGB", (12, 10), (220, 40, 80))
     image.save(image_path, format="PNG")
     return {
@@ -28,6 +29,16 @@ def _write_image(project_root: Path, relative_path: str) -> dict[str, str]:
         "width": "12",
         "height": "10",
     }
+
+
+def _write_partition_image(
+    project_root: Path,
+    relative_path: str,
+    partition: str,
+) -> dict[str, str]:
+    row = _write_image(project_root, relative_path)
+    row["partition"] = partition
+    return row
 
 
 def _image_config() -> tuple[dict, dict]:
@@ -106,3 +117,36 @@ def test_manifest_id_fingerprint_is_order_independent() -> None:
     ]
 
     assert fingerprint_manifest_ids(rows) == fingerprint_manifest_ids(rows[::-1])
+
+
+def test_final_refit_loader_uses_train_and_validation_as_augmented_fit_rows(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        _write_partition_image(tmp_path, "data/raw/train.png", "train"),
+        _write_partition_image(
+            tmp_path,
+            "data/raw/validation.png",
+            "validation",
+        ),
+        _write_partition_image(tmp_path, "data/raw/test.png", "test"),
+    ]
+    (tmp_path / "data/raw/test.png").unlink()
+    config = load_config(Path("configs/pipeline.json"))
+
+    loader, identity = build_cnn_final_refit_loader(
+        rows,
+        tmp_path,
+        config["image_preprocessing"],
+        "efficientnet_b0",
+        batch_size=2,
+        seed=42,
+    )
+
+    assert len(loader.dataset) == 2
+    assert loader.dataset[0][0].shape == (3, 128, 128)
+    assert loader.dataset[1][0].shape == (3, 128, 128)
+    assert identity["training_record_count"] == 1
+    assert identity["validation_record_count"] == 1
+    assert identity["fit_record_count"] == 2
+    assert identity["test_record_count"] == 1

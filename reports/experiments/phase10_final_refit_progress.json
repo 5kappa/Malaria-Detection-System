@@ -1,0 +1,20 @@
+{
+  "active_checkpoint_path": null,
+  "active_checkpoint_sha256": null,
+  "active_progress": null,
+  "final_cnn_artifact_sha256": "94fe668cb7e84757041bee9c67db61c294972b540b5004675855673474d04565",
+  "identity": {
+    "backbone": "efficientnet_b0",
+    "config_sha256": "e6943a71463f8b2fbdc6288016327ead582d948b8bddfcbecf77fc88f0e98d07",
+    "fit_ids_sha256": "d853e6c7a39ad6f113654c6a1bf2d00872a6e52b17c4a7713bca3ba69bb94a67",
+    "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+    "random_seed": 42,
+    "source_code_fingerprint": "d41e1f1eab7cdb42102bd61dfba248df9b6621d0a40d7ccf4338dcc230a6b9da",
+    "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+    "stage1_epochs": 7,
+    "stage2_epochs": 20,
+    "transform_fingerprint": "23f0c92ddf9070faa7a8c07a66ea31733a52f6226b9c86a6ab1ea41f194590bd"
+  },
+  "schema_version": 1,
+  "status": "complete_pending_test"
+}

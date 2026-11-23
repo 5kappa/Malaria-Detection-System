@@ -1,7 +1,8 @@
 # Post-Consultation Implementation Roadmap
 
 Status: Phase 10 final evaluation active; Phases 1 through 8 are complete,
-Phase 9 was skipped, and the sealed test partition remains unopened
+Phase 9 was skipped, final refitting is complete, and the sealed test partition
+remains unopened
 Created: 2026-10-12  
 Phase and gate authority: this document
 Modeling authority: `docs/specifications/modeling-direction.md`
@@ -341,12 +342,12 @@ Gate: final feature scope is frozen without test evidence.
 
 Purpose: obtain the final unbiased comparison.
 
-Current status: **active on 2026-11-19**. The held-out test partition remains
-sealed until the frozen contracts are verified and the final train-plus-
-validation refit workflow is ready.
+Current status: **active on 2026-11-23**. The frozen contracts are verified and
+all four final pipelines have been refitted on training plus validation. The
+held-out test partition remains sealed; no final-test metric has been produced.
 
-- [ ] Freeze every final preprocessing, feature, model, and decision contract.
-- [ ] Refit each final pipeline on training plus validation under its locked
+- [x] Freeze every final preprocessing, feature, model, and decision contract.
+- [x] Refit each final pipeline on training plus validation under its locked
    protocol.
 - [ ] Evaluate each final pipeline once on the held-out test partition.
 - [ ] Save per-image predictions, confusion matrices, recall, precision, F1,

@@ -40,6 +40,7 @@ reports/experiments/phase6_cnn_stability.pause
 reports/figures/*
 !reports/figures/.gitkeep
 reports/environment.*.json
+reports/experiments/phase10_final_evaluation/
 
 # Logs and temporary files
 *.log

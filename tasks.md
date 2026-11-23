@@ -27,16 +27,29 @@ tracks only the active phase so it does not become a second roadmap.
 - [x] Record the Phase 8 decision and rationale before beginning further
   experiments or final refitting.
 
-## Active: Phase 10 final evaluation
+## Completed: Phase 10 final evaluation
 
-- [x] Verify and freeze every final preprocessing, feature, model, and decision
-  contract before opening the held-out test partition.
-- [x] Refit each frozen pipeline on training plus validation under its recorded
-  protocol.
-- [ ] Evaluate each final pipeline exactly once on the held-out test partition.
-- [ ] Save final predictions, metrics, latency, artifact size, and provenance.
-- [ ] Reload every final artifact in a fresh process and reproduce its saved
-  predictions.
+All four frozen final pipelines were evaluated on 4,096 identical test images.
+Predictions, metrics, latency, artifact size, and provenance were saved, and a
+separate fresh-process replay verified every saved prediction. The required
+gate is met. The optional patient-cluster bootstrap is explicitly deferred;
+no uncertainty intervals were estimated. Evidence is indexed in
+`reports/experiments/phase10_final_evaluation_completion.json`.
+
+## Active: Phase 11 capstone evidence and release
+
+- [ ] Complete dataset/model cards, methodology diagrams, final comparison
+  tables, limitations, and leakage-prevention explanation.
+- [ ] Clearly distinguish training selection, validation diagnostics, and final
+  test evidence; preserve the frozen choices and uncalibrated-score wording.
+- [ ] Review the dashboard's current validation-only evidence routing and
+  document or implement any final-evidence presentation separately.
+- [ ] Complete release verification, including a clean-environment/offline
+  dashboard check and confirmation that all 27,558 images are accounted for.
+- [ ] Archive configurations, fingerprints, environment records, preserved
+  local final-test evidence, and capstone-ready figures.
+- [ ] Complete reviewer assessment and integration of the evaluator/closeout
+  branch under the learning-first workflow.
 
 ## Deferred maintenance
 

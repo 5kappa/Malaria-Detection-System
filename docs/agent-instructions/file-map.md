@@ -150,6 +150,26 @@ files. Update it after structural changes.
   authenticates inputs without training/test access and refuses existing final
   outputs, plus interrupted-publication recovery, completed-artifact checksum
   enforcement, and mocked end-to-end run/publication/recovery-ledger completion.
+- `src/malaria_detection/final_evaluation_runner.py`: label-blind final preflight,
+  checksum-bound explicit opening authorization, exclusive one-attempt reservation,
+  source/environment evidence, immutable primary reports, and once-only
+  fresh-process saved-prediction comparison.
+- `src/malaria_detection/final_evaluation.py`: post-authorization manifest/split
+  and test-ID authentication, trusted final-model loading, canonical native
+  inference, per-row durable prediction evidence, fixed-score metrics/ROC data,
+  and synthetic-only repeated latency measurement.
+- `reports/experiments/phase10_final_evaluation_contract.json`: prepared label-free
+  refit counts, dataset/membership fingerprints, all four artifact/metadata pins,
+  and fixed evaluation/replay rules; opening still requires explicit authorization.
+- `reports/experiments/phase10_final_evaluation_preflight.json`: guarded real
+  readiness evidence binding the prepared contract, source, environment, artifacts,
+  and manifest metadata/statistics; records verification without opening test data.
+- `reports/experiments/phase10_final_evaluation_completion.json`: aggregate final
+  metrics and provenance linking checksum-verified local primary/replay evidence,
+  with explicit optional-bootstrap deferral and no per-image labels or paths.
+- `tests/test_final_evaluation_runner.py`, `tests/test_final_evaluation.py`:
+  synthetic authentication, opening-order, stale-approval, interruption, race,
+  second-opening refusal, membership, metric, and fresh-process replay checks.
 - `tests/test_final_refit_checkpoint.py` and
   `tests/test_final_refit_training.py`: authenticated checkpoint publication,
   crash-safe ledger switching, completion cleanup, exact stage resumption, and

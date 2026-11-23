@@ -128,3 +128,89 @@ validation predictions. The disclosure preserves the audit trail rather than
 describing the completed report as the only possible computational access.
 The companion SHA-256 is
 `088919699d25eb791185820191a7e55be000733e2856460268bc4292b62b1941`.
+
+## Phase 10 final-evaluation preparation
+
+`phase10_final_evaluation_contract.json` records the prepared final evaluation
+protocol, exact existing refit counts and dataset/split/fit-membership identities,
+and separately pinned SHA-256 identities for each final model and metadata file.
+It authenticates the recorded configuration and completed refit ledger too.
+These are preparation records, not final-test results.
+
+The preflight leaves the manifest and test partition unopened. Its checksum binds
+the contract, source, environment, and manifest file statistics. The authorized
+command reserves one local `phase10_final_evaluation/` directory before reading
+labels and authenticates exact membership before inference. That directory holds
+the immutable opening record, membership, per-model JSONL predictions, primary
+summary/checksum, and separate fresh-process verification evidence. It remains
+excluded from Git; inspect and preserve it locally. An interruption must never be
+hidden by deleting the directory and rerunning. Full commands and interpretation
+are in the repository README.
+
+## Phase 10 final-evaluation completion
+
+**Required gate met; closeout recorded on 2026-11-24 (Asia/Manila).** The primary
+evaluation ran on 2026-11-23 from 23:33:07 to 23:41:47 local time. Each frozen
+final pipeline consumed the same 4,096 test images, after fitting on the 19,305
+training plus 4,157 validation rows. No test row was fitted. Selection,
+preprocessing, features, CNN configuration, and native decision rules were
+unchanged after test access.
+
+The aggregate machine-readable record is
+[`phase10_final_evaluation_completion.json`](phase10_final_evaluation_completion.json).
+It preserves the measured metrics, confusion counts, timing, artifact sizes,
+artifact identities, execution source fingerprint, and checksums of the local
+primary and replay evidence. Closeout checked those checksums without repeating
+inference or computing a new test evaluation.
+
+Displayed percentages use two decimal places with half-up rounding; the JSON
+record retains the original full-precision measured values.
+
+| Model | Recall | Precision | F1 | Specificity | Balanced accuracy | ROC-AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| GNB | 70.20% | 74.91% | 72.48% | 76.74% | 73.47% | 0.8084 |
+| Random Forest | 91.41% | 96.53% | 93.90% | 96.75% | 94.08% | 0.9821 |
+| SVM | 99.85% | 54.63% | 70.63% | 17.97% | 58.91% | 0.7883 |
+| CNN | 91.56% | 95.49% | 93.48% | 95.73% | 93.64% | 0.9837 |
+
+Confusion counts use `Parasitized = 1` as the positive class. Latency below is
+the measured mean of the primary single-image test pass, including canonical
+decoding/preprocessing and native prediction, excluding file I/O and hashing.
+All inference used CPU; Torch used one thread. Separate configured latency
+repetitions used generated images only and remain in the aggregate record.
+
+| Model | True negatives | False positives | False negatives | True positives | Mean latency (ms) | Artifact bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| GNB | 1,580 | 479 | 607 | 1,430 | 3.16 | 98,648 |
+| Random Forest | 1,992 | 67 | 175 | 1,862 | 52.21 | 2,378,957 |
+| SVM | 370 | 1,689 | 3 | 2,034 | 47.52 | 302,646,561 |
+| CNN | 1,971 | 88 | 172 | 1,865 | 11.22 | 16,327,678 |
+
+The SVM's high recall accompanies many false positives and low specificity,
+consistent with its earlier validation behavior. Random Forest and CNN show
+similar recall, with different false-positive counts and measured latency.
+These are descriptive comparisons of the frozen lineup, not authorization to
+replace the training-selected candidate or tune a threshold. Native scores are
+uncalibrated and their magnitudes must not be compared between families.
+
+The primary process (PID 16696) and fresh replay process (PID 7748) share
+preflight checksum
+`223f083d71a67702f1cf975864fe9aedc6b344b73c2196185ec93eecb0da6ad2`.
+The replay verified four models and 4,096 records per model, requiring identical
+IDs, labels, decisions, and score semantics, with native-score absolute
+tolerance `1e-6`. The primary summary intentionally retains its immutable
+`primary_complete_pending_replay` status; the separate verified replay and
+aggregate completion record establish completion.
+
+Per-image JSONL predictions, membership, ROC arrays, false-negative/positive IDs,
+primary summary/checksum, and replay records remain local under
+`phase10_final_evaluation/`, excluded from Git. Preserve that reserved directory.
+The original refit ledger, prepared contract, and artifact metadata retain their
+historical lifecycle fields and checksums.
+
+**Optional patient-cluster bootstrap: deferred, not run.** Prioritize Phase 11
+evidence and release. No bootstrap confidence intervals, significance claim, or
+uncertainty-based ranking is reported. Any future uncertainty analysis must use
+the fixed saved patient-cluster predictions without new inference, fitting,
+threshold selection, or model reselection. The system remains an educational
+research prototype, not a diagnostic system.

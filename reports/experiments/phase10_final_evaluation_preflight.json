@@ -1,0 +1,92 @@
+{
+  "preflight": {
+    "artifact_pairs": {
+      "cnn": {
+        "artifact_sha256": "94fe668cb7e84757041bee9c67db61c294972b540b5004675855673474d04565",
+        "metadata_sha256": "5f16dc28840b8c693fa3ffc10df6da8ac8e79df8947d162642a9dd49eb0f0abd"
+      },
+      "gaussian_naive_bayes": {
+        "artifact_sha256": "7db23f9b21c0083b26086a88478f8109c5df1f75015ee353206c58329c2761ce",
+        "metadata_sha256": "2e84177054855dc9959dc1c17c168c0c02df6c3d9b6fc13136ea0403f4fe8af4"
+      },
+      "random_forest": {
+        "artifact_sha256": "54d8ae5e442b7bac606807b75bb90557f3cd5ec37949f467b4889dac5c1fc4e4",
+        "metadata_sha256": "a1ff2661152f293730cdf2639c7bb67c0b6b84c67bacec89e8f3d7e90f2732e8"
+      },
+      "svm": {
+        "artifact_sha256": "1f3e7ba1cf7050f943ad72e3e168e45d580ebac767725aa1b45490038b6d2a99",
+        "metadata_sha256": "0b4d4312f16e27b99a68d4c93586a7146b004561ede1b360c87b0b4831f456e7"
+      }
+    },
+    "config_sha256": "e6943a71463f8b2fbdc6288016327ead582d948b8bddfcbecf77fc88f0e98d07",
+    "contract_sha256": "6d768e71b10ba7fb51aca8007552fff55d0b12515377a72378cd041002cd3ae7",
+    "environment": {
+      "packages": {
+        "Pillow": "12.3.0",
+        "joblib": "1.6.0",
+        "matplotlib": "3.11.1",
+        "numpy": "2.4.6",
+        "opencv-python-headless": "4.14.0.94",
+        "pandas": "3.0.5",
+        "pytest": "9.1.1",
+        "scikit-image": "0.26.0",
+        "scikit-learn": "1.9.0",
+        "seaborn": "0.13.2",
+        "streamlit": "1.63.0",
+        "torch": "2.4.1",
+        "torch-directml": "0.2.5.dev240914",
+        "torchvision": "0.19.1",
+        "tqdm": "4.70.0"
+      },
+      "python": {
+        "implementation": "CPython",
+        "version": "3.11.15"
+      }
+    },
+    "final_refit_plan": {
+      "excluded_record_count": 0,
+      "fit_ids_sha256": "d853e6c7a39ad6f113654c6a1bf2d00872a6e52b17c4a7713bca3ba69bb94a67",
+      "test_record_count": 4096,
+      "training_record_count": 19305,
+      "validation_record_count": 4157
+    },
+    "git_commit": "0533a0cff7af17d6ac762fcc2508496955fb3a88",
+    "machine": "AMD64",
+    "manifest_file_stat": {
+      "mtime_ns": 1792338170740243000,
+      "size": 10854131
+    },
+    "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+    "manifest_metadata_sha256": "63ff40365d648660c670853ffc03fffc94d950888e1632a0ce8c722b9b7e48b8",
+    "membership_authentication": "after_explicit_open_before_any_prediction",
+    "output_directory": "reports/experiments/phase10_final_evaluation",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "preflight_sha256": "223f083d71a67702f1cf975864fe9aedc6b344b73c2196185ec93eecb0da6ad2",
+    "protocol": {
+      "decision_rules": "native_frozen_no_reselection",
+      "device": "cpu",
+      "latency_probe": "synthetic_rgb_128_square_png",
+      "prediction_order": "relative_path_ascending",
+      "repeated_opening": "refuse_existing_output_directory",
+      "score_absolute_tolerance": 1e-06,
+      "torch_num_threads": 1,
+      "uncertainty_analysis": "deferred_fixed_predictions_only"
+    },
+    "refit_ledger_sha256": "92c798d5438d34fd34fecc6b9a49632c1f382f06f1d07af0695b41c6c0ee7949",
+    "source_code_fingerprint": "1b65f0f1b26173ff7ac3987823d0da2e82383236a9edd878df62358ca090ac1d",
+    "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+    "status": "ready_for_authorization",
+    "test_partition_opened": false
+  },
+  "verification": {
+    "date_local": "2026-11-23",
+    "diff_check": "passed",
+    "full_suite_passed": 2058,
+    "known_svc_warnings": 2,
+    "manifest_and_raw_image_open_guard": "passed",
+    "real_test_evaluation_performed": false,
+    "ruff": "passed",
+    "synthetic_primary_and_fresh_process_replay": "passed",
+    "timezone": "Asia/Manila"
+  }
+}

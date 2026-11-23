@@ -1,8 +1,8 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phase 10 final evaluation active; Phases 1 through 8 are complete,
-Phase 9 was skipped, final refitting is complete, and the sealed test partition
-remains unopened
+Status: Phases 1 through 8 and Phase 10 are complete; Phase 9 was skipped.
+The one-time final test comparison and fresh-process replay are verified.
+Optional bootstrap analysis is deferred; Phase 11 evidence and release is next.
 Created: 2026-10-12  
 Phase and gate authority: this document
 Modeling authority: `docs/specifications/modeling-direction.md`
@@ -342,26 +342,46 @@ Gate: final feature scope is frozen without test evidence.
 
 Purpose: obtain the final unbiased comparison.
 
-Current status: **active on 2026-11-23**. The frozen contracts are verified and
-all four final pipelines have been refitted on training plus validation. The
-held-out test partition remains sealed; no final-test metric has been produced.
+Current status: **complete; closeout recorded on 2026-11-24**. All four frozen
+final pipelines were evaluated once on the same 4,096 held-out images after
+explicit authorization. A separate fresh-process replay reproduced every saved
+decision and native score within absolute tolerance `1e-6`. No test result was
+used to revise a model, feature, or decision rule.
+
+The aggregate completion record is
+`reports/experiments/phase10_final_evaluation_completion.json`; the measured
+comparison and evidence interpretation are in `reports/experiments/README.md`.
+Per-image predictions, membership, primary summary, and replay evidence remain
+local under `reports/experiments/phase10_final_evaluation/`. Preserve the reserved
+directory and its immutable records; do not repeat test evaluation.
 
 - [x] Freeze every final preprocessing, feature, model, and decision contract.
 - [x] Refit each final pipeline on training plus validation under its locked
    protocol.
-- [ ] Evaluate each final pipeline once on the held-out test partition.
-- [ ] Save per-image predictions, confusion matrices, recall, precision, F1,
+- [x] Evaluate each final pipeline once on the held-out test partition.
+- [x] Save per-image predictions, confusion matrices, recall, precision, F1,
    balanced accuracy, ROC-AUC, false negatives, latency, and artifact size.
-- [ ] If time remains, perform the patient-cluster bootstrap on the fixed test
-   predictions without retraining or reselection.
-- [ ] Reload every artifact in a fresh process and reproduce saved predictions.
+- [x] Reload every artifact in a fresh process and reproduce saved predictions.
+
+Optional patient-cluster bootstrap: **deferred, not run**. Close the required
+evaluation work and prioritize Phase 11 evidence and release. No bootstrap
+confidence intervals or statistical-significance claim are reported. Any future
+uncertainty analysis must use fixed saved patient-cluster predictions without
+new inference, fitting, or reselection; it is not a prerequisite for this gate.
 
 Gate: final results are complete, reproducible, and no test result has been
 used to revise a pipeline.
 
+Gate status: **met**, supported by checksum-verified primary evidence and the
+separate `replay_verification/verified.json` record for four models and 4,096
+images per model.
+
 ## Phase 11 — Capstone evidence and release
 
 Purpose: make the work explainable, reproducible, and defensible.
+
+Current status: **next active phase on 2026-11-24**. The Phase 10 gate is met;
+the release work below remains outstanding.
 
 - [ ] Complete dataset and model cards, methodology diagrams, experiment tables,
    limitations, and leakage-prevention explanation.

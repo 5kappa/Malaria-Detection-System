@@ -62,6 +62,12 @@ Automated tests remain the first line of verification.
 - Parasitized recall, F1, precision, false positives/negatives, balanced
   accuracy, ROC-AUC, and variability are reported where applicable.
 - Final test evaluation happens once after every final choice is frozen.
+- Default final-evaluator preflight opens neither the CSV manifest nor raw
+  images, and the exact reviewed preflight checksum is required for opening.
+- A reserved final-evaluation directory blocks a second attempt even after
+  interruption; existing per-image evidence is never overwritten or removed.
+- Fresh-process replay compares the same saved IDs, native decisions and scores
+  without computing another model-selection table; its own reservation is one-time.
 
 ### Artifacts and inference
 

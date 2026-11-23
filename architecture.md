@@ -389,3 +389,14 @@ CNN metadata replaces the classical feature fields with the approved backbone/he
 - Save human-readable metadata and results to Git where file size permits.
 - Train through command-line modules and launch the UI with `streamlit run app/streamlit_app.py`.
 - Record the machine and timing information in the final experiment report.
+
+The final evaluator keeps its preflight label-blind: it authenticates the prepared
+contract, completed ledger, configuration, and all four artifact pairs without
+parsing the manifest. Explicit approval binds the exact preflight checksum. An
+exclusive local output-directory reservation occurs before label access; all
+subsequent openings are refused. After authorization, manifest/split fingerprints,
+leakage disjointness, fit/test membership, and source image bytes are authenticated.
+The evaluator reuses canonical inference adapters, writes each prediction durably,
+and derives descriptive metrics from that single fixed set. A separately reserved
+fresh-process replay compares saved predictions using the identical protocol and
+does not produce a new model selection or evaluation table.

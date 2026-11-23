@@ -53,8 +53,12 @@ validation, test, or uploaded inference images.
 ## Evaluation and delivery
 
 Parasitized recall is the primary selection metric and F1 is secondary. The
-held-out test partition remains sealed until every final model, feature, and
-decision contract is frozen.
+held-out test partition stayed sealed until every final model, feature, and
+decision contract was frozen. Phase 10's one-time comparison and separate
+fresh-process replay are complete. Final test evidence is descriptive and must
+not drive a new model, feature, or threshold choice. Optional patient-cluster
+bootstrap analysis is deferred; the saved predictions remain the only input
+for any future uncertainty analysis.
 
 Classical models use trusted local `pipeline.joblib` artifacts. The CNN uses a
 trusted weights-only `weights.pt` state dictionary and an allowlisted offline

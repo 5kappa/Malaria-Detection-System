@@ -7,11 +7,13 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 Roadmap Phases 1 through 8 are complete. The authenticated development-demo
 artifacts and one-model-at-a-time dashboard cover GNB, Random Forest, SVM, and
 CNN. The Phase 8 scope gate declined optional feature ablation because the
-remaining schedule cannot support it, so Phase 9 is skipped and Phase 10 final
-evaluation is active. The frozen GNB, Random Forest, SVM, and EfficientNetB0
-pipelines have been refitted on the combined training and validation rows. The
-fixed held-out test partition remains sealed; no final-test metric has been
-produced or used to revise a pipeline.
+remaining schedule cannot support it, so Phase 9 is skipped. Phase 10 is complete:
+the frozen GNB, Random Forest, SVM, and EfficientNetB0 pipelines were refitted on
+training plus validation and evaluated once on 4,096 fixed test images. A
+fresh-process replay verified all saved predictions. No final-test result changed
+a pipeline. The optional bootstrap is deferred; Phase 11 evidence and release
+work is next. See [the measured final comparison](reports/experiments/README.md#phase-10-final-evaluation-completion)
+and [aggregate completion evidence](reports/experiments/phase10_final_evaluation_completion.json).
 
 ## Dataset
 
@@ -87,7 +89,9 @@ expected image count and exact mapping coverage, records SHA-256 identities,
 merges patient and exact-duplicate relationships, creates the configured grouped
 assignment using the configured random seed, and verifies that no patient,
 duplicate group, or merged component crosses partitions. Treat the assigned test
-partition as sealed. Use `--config` to select a different configuration path
+partition as sealed until the authorized one-time evaluation. That evaluation is
+now complete; preserve the existing assignment and saved results. Use `--config`
+to select a different configuration path
 relative to `--project-root`. Mapping row counts are recorded for auditing but
 are not a separate acceptance constraint; exact filename coverage is decisive.
 If the output manifest and sidecar already exist, regeneration is allowed only
@@ -240,7 +244,77 @@ completed ledger. Neither path uses test rows for fitting. The tracked progress
 ledger is
 `reports/experiments/phase10_final_refit_progress.json`; the four trained model
 binaries and their metadata remain ignored local artifacts under
-`models/final/` until the one-time held-out evaluation is complete.
+`models/final/`. Their pinned identities and aggregate evaluation evidence are
+recorded separately; completion does not authorize committing model binaries.
+
+## Phase 10 one-time final evaluation
+
+Status: **completed and replay-verified**. The commands below document the
+executed protocol. The reserved output directory prevents another primary run
+or replay; do not remove it to repeat test access. The original primary summary
+retains `primary_complete_pending_replay` because it is immutable; the separate
+`replay_verification/verified.json` and aggregate completion record establish
+successful replay and Phase 10 completion.
+
+From the repository root, inspect the current preflight:
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner
+```
+
+After a run is reserved, this default command deliberately refuses another
+opening; use the saved preflight and completion records for historical review.
+
+This authenticates the completed refit ledger, frozen configuration, all four
+artifact pairs and metadata, recorded partition counts, source code, and installed
+environment. It authenticates the manifest's JSON metadata sidecar and checks
+manifest file existence and file statistics without
+opening the manifest, test labels, or images. Exact manifest identity, split
+membership, leakage boundaries, and image checksums are authenticated after
+authorization and before the corresponding predictions.
+
+The prepared contract is
+`reports/experiments/phase10_final_evaluation_contract.json`. Review the evaluator
+and preflight before explicitly authorizing test access. Only after that
+confirmation, use the exact `preflight_sha256` printed by the reviewed preflight:
+
+```powershell
+.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner `
+  --open-test --preflight-sha256 '<reviewed preflight_sha256>'
+```
+
+The checksum binds the current protocol, artifacts, source, environment, and
+manifest file statistics. A change requires a new preflight and authorization.
+The command exclusively reserves
+`reports/experiments/phase10_final_evaluation/` before loading labels. Existing
+output directories block another opening, including after interruption. Never
+delete the reservation to retry; preserve partial JSONL predictions and review
+the recorded failure. The evaluator has no fit, tuning, threshold-selection,
+candidate-selection, or resume mode.
+
+Each model produces one primary prediction and native score per sorted test ID.
+Predictions are flushed to disk individually. The immutable summary records
+confusion counts, recall, precision, F1, specificity, balanced accuracy, accuracy,
+ROC-AUC/curve, false-negative/positive IDs, artifact size, and per-image latency.
+The configured 3 warmups and 30 latency repetitions use a generated image only;
+the single test pass has its own latency measurements. The CPU inference path
+uses the existing canonical single-image adapters and one Torch thread.
+
+After successful primary evaluation, verify the saved predictions from a new
+process with the same source, environment, configuration, and artifacts:
+
+```powershell
+.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner --verify-saved
+```
+
+This separate, once-only replay compares saved IDs, labels, decisions, score
+semantics, and native scores (absolute tolerance `1e-6`). It makes no new model
+decision and computes no new comparison metrics. Success is recorded in
+`replay_verification/verified.json`; the primary summary remains immutable.
+An interrupted or failed replay also remains reserved for review. All per-image
+evidence stays local and is excluded from Git. Optional patient-cluster uncertainty
+analysis can later use these fixed predictions without new inference or fitting.
 
 Launch the dashboard with:
 

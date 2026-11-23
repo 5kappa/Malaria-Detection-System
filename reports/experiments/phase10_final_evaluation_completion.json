@@ -1,0 +1,263 @@
+{
+  "artifact_pairs": {
+    "cnn": {
+      "artifact_sha256": "94fe668cb7e84757041bee9c67db61c294972b540b5004675855673474d04565",
+      "metadata_sha256": "5f16dc28840b8c693fa3ffc10df6da8ac8e79df8947d162642a9dd49eb0f0abd"
+    },
+    "gaussian_naive_bayes": {
+      "artifact_sha256": "7db23f9b21c0083b26086a88478f8109c5df1f75015ee353206c58329c2761ce",
+      "metadata_sha256": "2e84177054855dc9959dc1c17c168c0c02df6c3d9b6fc13136ea0403f4fe8af4"
+    },
+    "random_forest": {
+      "artifact_sha256": "54d8ae5e442b7bac606807b75bb90557f3cd5ec37949f467b4889dac5c1fc4e4",
+      "metadata_sha256": "a1ff2661152f293730cdf2639c7bb67c0b6b84c67bacec89e8f3d7e90f2732e8"
+    },
+    "svm": {
+      "artifact_sha256": "1f3e7ba1cf7050f943ad72e3e168e45d580ebac767725aa1b45490038b6d2a99",
+      "metadata_sha256": "0b4d4312f16e27b99a68d4c93586a7146b004561ede1b360c87b0b4831f456e7"
+    }
+  },
+  "closeout_date_local": "2026-11-24",
+  "config_sha256": "e6943a71463f8b2fbdc6288016327ead582d948b8bddfcbecf77fc88f0e98d07",
+  "contract_sha256": "6d768e71b10ba7fb51aca8007552fff55d0b12515377a72378cd041002cd3ae7",
+  "disclaimer": "Educational research only; not a diagnostic system.",
+  "evaluation_scope": "heldout_test_once_no_reselection",
+  "evidence": {
+    "membership.json": {
+      "path": "reports/experiments/phase10_final_evaluation/membership.json",
+      "sha256": "1fbfa2e5cada8a9d6efe22deab04f972043e9df2a22172b142ad1e7a6a514bfa"
+    },
+    "replay_verification/started.json": {
+      "path": "reports/experiments/phase10_final_evaluation/replay_verification/started.json",
+      "sha256": "eba92672318f7a1bf5f8385700f51ff209120300012e6111323c0fe7f4b06b22"
+    },
+    "replay_verification/verified.json": {
+      "path": "reports/experiments/phase10_final_evaluation/replay_verification/verified.json",
+      "sha256": "4630fba02997cb838a8fe47cdf8230518c50cf21e02cb8aae29a76a79fee1bdf"
+    },
+    "started.json": {
+      "path": "reports/experiments/phase10_final_evaluation/started.json",
+      "sha256": "43f3882fcaadabf32c31b5a3577d05e706d7b1b2ce6bbd399279cbf60726af99"
+    },
+    "summary.json": {
+      "path": "reports/experiments/phase10_final_evaluation/summary.json",
+      "sha256": "6d2541ad365e98bbbc4a9eb1cdf13897de6e8d10b46d1e1d1062aebcda72d1a0"
+    },
+    "summary_checksum.json": {
+      "path": "reports/experiments/phase10_final_evaluation/summary_checksum.json",
+      "sha256": "534f8c940b81b1def02d3e153dca4897ca02ccfa3d11c3625e8eeecda48e61ab"
+    }
+  },
+  "final_refit_plan": {
+    "excluded_record_count": 0,
+    "fit_ids_sha256": "d853e6c7a39ad6f113654c6a1bf2d00872a6e52b17c4a7713bca3ba69bb94a67",
+    "test_record_count": 4096,
+    "training_record_count": 19305,
+    "validation_record_count": 4157
+  },
+  "git_commit_at_execution": "0533a0cff7af17d6ac762fcc2508496955fb3a88",
+  "limitations": [
+    "No bootstrap confidence intervals were estimated.",
+    "Native scores are uncalibrated and their magnitudes are not comparable across families.",
+    "Test results did not revise any model, feature, or decision rule."
+  ],
+  "manifest_fingerprint": "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f",
+  "models": {
+    "cnn": {
+      "artifact_size_bytes": 16327678,
+      "confusion_matrix": {
+        "false_negative": 172,
+        "false_positive": 88,
+        "label_order": [
+          0,
+          1
+        ],
+        "true_negative": 1971,
+        "true_positive": 1865
+      },
+      "metrics": {
+        "accuracy": 0.9365234375,
+        "balanced_accuracy": 0.9364114536728607,
+        "f1": 0.9348370927318296,
+        "precision": 0.9549411162314388,
+        "recall": 0.9155621011291114,
+        "roc_auc": 0.983721859537364,
+        "specificity": 0.95726080621661
+      },
+      "native_score": {
+        "calibrated": false,
+        "decision_boundary": 0.5,
+        "decision_rule": "greater_than_or_equal",
+        "type": "sigmoid_probability"
+      },
+      "predictions_sha256": "1cc4bbca28eca38d3c250e1904abf2d5f3e31913469e48e7dca8048e757fa0f2",
+      "record_count": 4096,
+      "synthetic_latency_benchmark": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "input": "synthetic_rgb_128_square_png",
+        "mean_seconds": 0.011432166665811868,
+        "measurement_runs": 30,
+        "std_seconds": 0.002314199313054615,
+        "warmup_runs": 3
+      },
+      "test_single_pass_latency": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "mean_seconds": 0.011222935522381405,
+        "std_seconds": 0.0010555887333597096
+      }
+    },
+    "gaussian_naive_bayes": {
+      "artifact_size_bytes": 98648,
+      "confusion_matrix": {
+        "false_negative": 607,
+        "false_positive": 479,
+        "label_order": [
+          0,
+          1
+        ],
+        "true_negative": 1580,
+        "true_positive": 1430
+      },
+      "metrics": {
+        "accuracy": 0.73486328125,
+        "balanced_accuracy": 0.734687780671468,
+        "f1": 0.7247845919918905,
+        "precision": 0.749083289680461,
+        "recall": 0.7020127638684339,
+        "roc_auc": 0.8084073823197511,
+        "specificity": 0.7673627974745022
+      },
+      "native_score": {
+        "calibrated": false,
+        "decision_boundary": null,
+        "decision_rule": "higher_class_score",
+        "type": "positive_class_probability"
+      },
+      "predictions_sha256": "9baeee1b9845c0e789bd59680b1d2b64dec56d0ecdd6958a173dc9557ad2cac2",
+      "record_count": 4096,
+      "synthetic_latency_benchmark": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "input": "synthetic_rgb_128_square_png",
+        "mean_seconds": 0.00341798333368691,
+        "measurement_runs": 30,
+        "std_seconds": 0.0008583651371369787,
+        "warmup_runs": 3
+      },
+      "test_single_pass_latency": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "mean_seconds": 0.003155027856472259,
+        "std_seconds": 0.0003862042123587993
+      }
+    },
+    "random_forest": {
+      "artifact_size_bytes": 2378957,
+      "confusion_matrix": {
+        "false_negative": 175,
+        "false_positive": 67,
+        "label_order": [
+          0,
+          1
+        ],
+        "true_negative": 1992,
+        "true_positive": 1862
+      },
+      "metrics": {
+        "accuracy": 0.94091796875,
+        "balanced_accuracy": 0.9407746395424329,
+        "f1": 0.9389813414019162,
+        "precision": 0.9652669777086573,
+        "recall": 0.9140893470790378,
+        "roc_auc": 0.9820932944509098,
+        "specificity": 0.967459932005828
+      },
+      "native_score": {
+        "calibrated": false,
+        "decision_boundary": null,
+        "decision_rule": "higher_class_score",
+        "type": "positive_class_probability"
+      },
+      "predictions_sha256": "2096f48e0a7ca2747d88ab8cf7caa82adc30deefb0349cbb2e53e275f6981f7e",
+      "record_count": 4096,
+      "synthetic_latency_benchmark": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "input": "synthetic_rgb_128_square_png",
+        "mean_seconds": 0.0522424133324724,
+        "measurement_runs": 30,
+        "std_seconds": 0.004204414091793743,
+        "warmup_runs": 3
+      },
+      "test_single_pass_latency": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "mean_seconds": 0.052210773168893,
+        "std_seconds": 0.006123686459181281
+      }
+    },
+    "svm": {
+      "artifact_size_bytes": 302646561,
+      "confusion_matrix": {
+        "false_negative": 3,
+        "false_positive": 1689,
+        "label_order": [
+          0,
+          1
+        ],
+        "true_negative": 370,
+        "true_positive": 2034
+      },
+      "metrics": {
+        "accuracy": 0.5869140625,
+        "balanced_accuracy": 0.5891130644514081,
+        "f1": 0.70625,
+        "precision": 0.5463336019339242,
+        "recall": 0.9985272459499264,
+        "roc_auc": 0.7883228986431923,
+        "specificity": 0.17969888295288974
+      },
+      "native_score": {
+        "calibrated": false,
+        "decision_boundary": 0.0,
+        "decision_rule": "greater_than_or_equal",
+        "type": "decision_margin"
+      },
+      "predictions_sha256": "dc895246269d9e09a070cb635ec3876ed9109fb9d28de0e3b3420136f54e4179",
+      "record_count": 4096,
+      "synthetic_latency_benchmark": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "input": "synthetic_rgb_128_square_png",
+        "mean_seconds": 0.04667744333322237,
+        "measurement_runs": 30,
+        "std_seconds": 0.0018234335399142261,
+        "warmup_runs": 3
+      },
+      "test_single_pass_latency": {
+        "includes": "decode_preprocess_features_and_native_prediction_no_file_io",
+        "mean_seconds": 0.04751853449707433,
+        "std_seconds": 0.0022241482935303567
+      }
+    }
+  },
+  "optional_patient_cluster_bootstrap": {
+    "future_boundary": "Use fixed saved patient-cluster predictions only; no retraining, new inference, or reselection.",
+    "reason": "Optional uncertainty analysis is deferred to prioritize Phase 11 evidence and release.",
+    "status": "deferred_not_run"
+  },
+  "phase": 10,
+  "preflight_sha256": "223f083d71a67702f1cf975864fe9aedc6b344b73c2196185ec93eecb0da6ad2",
+  "primary_completed_at_utc": "2026-11-23T15:41:47.967897+00:00",
+  "primary_pid": 16696,
+  "primary_started_at_utc": "2026-11-23T15:33:07.106315+00:00",
+  "replay": {
+    "model_count": 4,
+    "pid": 7748,
+    "preflight_sha256": "223f083d71a67702f1cf975864fe9aedc6b344b73c2196185ec93eecb0da6ad2",
+    "record_count_per_model": 4096,
+    "score_absolute_tolerance": 1e-06,
+    "status": "verified"
+  },
+  "replay_pid": 7748,
+  "schema_version": 1,
+  "source_code_fingerprint": "1b65f0f1b26173ff7ac3987823d0da2e82383236a9edd878df62358ca090ac1d",
+  "split_fingerprint": "ca59c62b189155f766a648818966c8c3691d17c9cbc7b88a21c1a82051947320",
+  "status": "complete",
+  "timezone": "Asia/Manila"
+}

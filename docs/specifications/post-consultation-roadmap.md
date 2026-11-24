@@ -380,17 +380,20 @@ images per model.
 
 Purpose: make the work explainable, reproducible, and defensible.
 
-Current status: **next active phase on 2026-11-24**. The Phase 10 gate is met;
-the release work below remains outstanding.
+Current status: **active on 2026-11-24**. Cards, methodology diagrams, and
+comparison exports are drafted; diagram/SVG previews and release accounting
+checks passed. Review and archive finalization remain outstanding; verification
+scope and the archive-input index are in `docs/release-evidence.md`.
 
 - [ ] Complete dataset and model cards, methodology diagrams, experiment tables,
    limitations, and leakage-prevention explanation.
-- [ ] Clearly distinguish the common baseline comparison from any selected-
+- [x] Clearly distinguish the common baseline comparison from any selected-
    classical optimization.
-- [ ] State that scores are uncalibrated and the application is educational, not
+- [x] State that scores are uncalibrated and the application is educational, not
    diagnostic.
-- [ ] Run the full automated suite and a clean-environment/offline-dashboard test.
-- [ ] Verify that all 27,558 images are accounted for and generated data/model
+- [x] Run the full automated suite (2,079 passed) and record the user-reported
+   same-machine fresh-environment/offline four-model dashboard pass.
+- [x] Verify that all 27,558 images are accounted for and generated data/model
    binaries remain excluded from Git.
 - [ ] Archive the final configurations, fingerprints, environment report, and
    capstone-ready figures.

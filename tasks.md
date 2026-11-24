@@ -40,6 +40,13 @@ no uncertainty intervals were estimated. Evidence is indexed in
 
 - [ ] Complete dataset/model cards, methodology diagrams, final comparison
   tables, limitations, and leakage-prevention explanation.
+- [ ] Review dataset/model-card drafts at `docs/dataset-card.md` and
+  `docs/model-cards.md` and methodology diagrams at `docs/methodology.md`.
+- [x] Render and visually inspect both Mermaid diagrams and browser previews of
+  both comparison SVGs; retain local previews and renderer provenance.
+- [ ] Review the generated final-comparison PNG/SVG figures and regeneration
+  instructions at `docs/comparison-figures.md`; archive their CSV/provenance
+  alongside the accepted exports.
 - [ ] Clearly distinguish training selection, validation diagnostics, and final
   test evidence; preserve the frozen choices and uncalibrated-score wording.
 - [x] Review and accept the implemented final-artifact/dashboard evidence
@@ -51,9 +58,17 @@ no uncertainty intervals were estimated. Evidence is indexed in
   `docs/quality/phase11-manual-qa-2026-11-24.md` for coverage limits.
 - [x] Record user-reported offline cold start: all four models worked after the
   user stopped Streamlit, disconnected, and restarted it offline in the existing
-  environment. Clean-environment reproduction is separate and pending.
-- [ ] Complete release verification, including a clean-environment/offline
-  dashboard check and confirmation that all 27,558 images are accounted for.
+  environment.
+- [x] Verify a fresh Python 3.11 environment on the same machine: installed pins,
+  isolation, and `pip check` were checked directly; the user reported all four
+  models producing class/score/details offline on port 8502. See the QA record
+  for missing session logs and the boundary of this reproduction claim.
+- [x] Confirm all 27,558 manifest images match the current approved-class inventory,
+  recompute manifest/split fingerprints and disjointness, authenticate saved final
+  artifact/evidence bytes, and verify Git exclusions; see `docs/release-evidence.md`
+  for scope and the ignored local audit. No raw images were decoded or rehashed.
+- [ ] Complete remaining release acceptance/review; retain explicit limits on
+  unreported manual edge cases and same-machine environment reproduction.
 - [ ] Archive configurations, fingerprints, environment records, preserved
   local final-test evidence, and capstone-ready figures.
 - [ ] Confirm reviewer assessment of the evaluator/closeout (integration is

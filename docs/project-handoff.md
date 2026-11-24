@@ -26,7 +26,7 @@ tracked specifications; phase definitions and gates belong only in
   and interpretation are in `reports/experiments/README.md`. Per-image evidence
   remains local in the reserved `reports/experiments/phase10_final_evaluation/`
   directory. Never delete that directory to repeat evaluation or replay.
-- The latest measured full suite is 2,077 passed with two known scikit-learn
+- The latest measured full suite is 2,079 passed with two known scikit-learn
   SVC deprecation warnings. Ruff and diff checks pass. Use the documented
   `PYTHONPATH=src` and a fresh `--basetemp` beneath ignored `.pytest_cache/`:
   evaluator fixtures rely on Git discovery from their temporary directories;
@@ -105,13 +105,16 @@ tracked specifications; phase definitions and gates belong only in
   `docs/quality/phase11-manual-qa-2026-11-24.md`: all four details panels,
   repeated-input consistency, corrupt-upload rejection, session recovery, and
   all four models working after an explicitly confirmed offline Streamlit restart.
-  Exact per-model interaction coverage and runtime environment were not captured.
+  Earlier per-model interaction coverage and runtime environment were not captured.
 - The user reported additional repeated manual inference on one held-out image
   after final evaluation; the QA record discloses this separately, with the image
   identifier kept in an ignored local note. No Phase 10 record was changed and
   the agent did not rerun final-test inference or replay. Offline cold start
-  passed according to the user's report in the existing environment;
-  clean-environment reproduction remains pending.
+  passed according to the user's report in the existing environment. A subsequent
+  fresh Python 3.11.15 environment reproduced all pinned requirements with passing
+  `pip check`, directly verified by the agent; the user reported all four models
+  predicting offline on port 8502. This is same-machine Python-environment
+  reproduction, not cross-machine portability; browser/session logs were not captured.
 
 ## Documentation ownership
 
@@ -129,12 +132,32 @@ tracked specifications; phase definitions and gates belong only in
 
 The evaluator implementation and Phase 10 closeout merged through PR #31 at
 `8bc6bcc`. Dashboard routing/evidence and its documentation merged through PR #32
-into `main` at `0118d1e`. The user-reported manual QA record is ready for review on
-`docs/phase11-manual-qa-record`, based on that merge. Preserve the Phase 10 review
-branch. Existing-environment offline cold start is user-reported complete for all
-four models. Clean-environment release verification remains pending; dataset/model
-cards and methodology evidence can proceed from saved reports without new
-inference or fitting.
+into `main` at `0118d1e`. Manual/offline QA documentation merged through PR #33
+at `9243404`. The fresh-environment follow-up and capstone evidence are prepared
+for PR review on `codex/phase11-capstone-evidence`. Preserve the Phase 10 review branch.
+Existing and fresh Python environments both have user-reported four-model
+offline passes; dependencies and isolation in the fresh environment were checked
+directly. A dataset-card draft at `docs/dataset-card.md` summarizes the saved
+audit and official source links, including the publisher-overview/local patient
+count discrepancy. The four-model companion at `docs/model-cards.md` records
+frozen protocols, evidence roles, final metrics, confusion counts, and limitations.
+`docs/methodology.md` drafts the study sequence and dashboard evidence/cache flow.
+`docs/comparison-figures.md` documents an aggregate-only plotting module and
+local PNG/SVG exports under `reports/figures/phase11_final_comparison/`, with
+plotted-value CSV and source/environment/output provenance. PNGs, both Mermaid
+diagrams, and browser-rendered comparison SVGs were visually checked. The local
+release audit authenticated 41 files, including final artifact pairs and
+primary/replay/prediction evidence, recomputed manifest/split identities and
+disjointness, matched all 27,558 current approved-class image paths, and checked
+Git exclusions without decoding or rehashing raw images. `docs/release-evidence.md`
+indexes the checks and archive inputs. Review the pending source/docs before
+recording the accepted release commit and creating/verifying a local archive;
+archive finalization and Phase 11 acceptance remain pending. No fitting or
+final-test inference/replay was rerun.
+The fresh-environment QA follow-up, cards, diagrams, and plotting module form
+this review slice; final release acceptance and archival remain pending.
+Source-folder refactoring
+remains deferred until after the Phase 11 release and evidence archival.
 Execution evidence retains the original base commit plus the exact executed
 source fingerprint; preserve those historical identities. Preserve the unrelated
 untracked EDA notebook.

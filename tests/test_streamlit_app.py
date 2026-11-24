@@ -1,6 +1,10 @@
+import hashlib
+import json
+from contextlib import nullcontext
 from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -40,7 +44,7 @@ def _parasitized_result_app() -> None:
         calibrated=False,
         elapsed_seconds=0.01,
     )
-    _render_result(result, load_config(Path("configs/pipeline.json")))
+    _render_result(result, load_config(Path("configs/pipeline.json")), (0.875, 0.8, 4096))
 
 
 def _selected_model_error_app() -> None:
@@ -98,32 +102,38 @@ def test_validate_uploaded_image_rejects_unapproved_extension_before_decoding(
         )
 
 
+@pytest.mark.parametrize("model_key", ["gaussian_naive_bayes", "random_forest", "svm", "cnn"])
 def test_load_selected_model_calls_only_selected_loader(
+    model_key: str,
     pipeline_config: dict,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     selected_model = object()
     calls: list[str] = []
 
-    def selected_loader(config: object, project_root: Path) -> object:
-        calls.append("svm")
+    def selected_loader(
+        config: object, project_root: Path, *, lifecycle_profile: str
+    ) -> object:
+        calls.append(model_key)
         assert config is pipeline_config
         assert project_root == streamlit_app.PROJECT_ROOT
+        assert lifecycle_profile == "final_refit_pending_test"
         return selected_model
 
     monkeypatch.setattr(
         streamlit_app,
         "MODEL_LOADERS",
         {
-            "svm": selected_loader,
-            "cnn": lambda *_args: pytest.fail("fallback model should not load"),
+            key: selected_loader if key == model_key else
+            lambda *_args, **_kwargs: pytest.fail("fallback model should not load")
+            for key in pipeline_config["dashboard"]["model_selector"]["model_keys"]
         },
     )
 
-    loaded = streamlit_app._load_selected_model("svm", pipeline_config)
+    loaded = streamlit_app._load_selected_model(model_key, pipeline_config)
 
     assert loaded is selected_model
-    assert calls == ["svm"]
+    assert calls == [model_key]
 
 
 def test_load_selected_model_rejects_unknown_key(
@@ -131,6 +141,38 @@ def test_load_selected_model_rejects_unknown_key(
 ) -> None:
     with pytest.raises(ValueError, match="Unknown dashboard model key"):
         streamlit_app._load_selected_model("unknown", pipeline_config)
+
+
+def test_cache_requires_final_pair_even_when_demo_pair_exists(
+    pipeline_config: dict,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    demo = tmp_path / pipeline_config["paths"]["models_dir"] / "svm"
+    demo.mkdir(parents=True)
+    registry = pipeline_config["artifacts"]["registry"]["svm"]
+    (demo / registry["artifact_filename"]).write_bytes(b"demo model")
+    (demo / pipeline_config["artifacts"]["metadata_filename"]).write_text("{}")
+    monkeypatch.setattr(streamlit_app, "PROJECT_ROOT", tmp_path)
+
+    with pytest.raises(FileNotFoundError, match="incomplete"):
+        streamlit_app.artifact_cache_identity("svm", pipeline_config)
+
+    final = demo.parent / "final" / "svm"
+    final.mkdir(parents=True)
+    (final / registry["artifact_filename"]).write_bytes(b"final model")
+    (final / pipeline_config["artifacts"]["metadata_filename"]).write_text("{}")
+    seen: list[Path] = []
+
+    def record_hash(path: Path) -> str:
+        seen.append(path)
+        return "synthetic hash"
+
+    monkeypatch.setattr(streamlit_app, "_sha256_path", record_hash)
+    streamlit_app.artifact_cache_identity("svm", pipeline_config)
+    assert final / registry["artifact_filename"] in seen
+    assert final / pipeline_config["artifacts"]["metadata_filename"] in seen
+    assert not any(path.parent == demo for path in seen)
 
 
 @pytest.mark.parametrize(
@@ -157,7 +199,7 @@ def test_artifact_cache_identity_changes_with_bound_file_contents(
     monkeypatch.setattr(
         streamlit_app,
         "resolve_trusted_artifact_paths",
-        lambda *_args: ArtifactPaths(
+        lambda *_args, **_kwargs: ArtifactPaths(
             artifact=paths["artifact"],
             metadata=paths["metadata"],
         ),
@@ -195,7 +237,7 @@ def test_artifact_cache_identity_rejects_missing_manifest_dependency(
     monkeypatch.setattr(
         streamlit_app,
         "resolve_trusted_artifact_paths",
-        lambda *_args: ArtifactPaths(artifact_path, metadata_path),
+        lambda *_args, **_kwargs: ArtifactPaths(artifact_path, metadata_path),
     )
     manifest_metadata_path.unlink()
 
@@ -247,6 +289,114 @@ def test_predict_selected_model_routes_to_family_adapter(
 
     assert actual_result is expected_result
     assert calls == [expected_adapter]
+
+
+@pytest.fixture
+def final_evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    report = json.loads(streamlit_app.FINAL_COMPLETION_PATH.read_bytes())
+    config_path = tmp_path / "pipeline.json"
+    config_path.write_bytes(streamlit_app.CONFIG_PATH.read_bytes())
+    monkeypatch.setattr(streamlit_app, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(streamlit_app, "CONFIG_PATH", config_path)
+    completion_path = tmp_path / "completion.json"
+    monkeypatch.setattr(streamlit_app, "FINAL_COMPLETION_PATH", completion_path)
+    for key in report["models"]:
+        directory = tmp_path / "models" / "final" / key
+        directory.mkdir(parents=True)
+        artifact = directory / ("weights.pt" if key == "cnn" else "pipeline.joblib")
+        artifact.write_bytes(f"synthetic {key}".encode())
+        metadata = directory / "metadata.json"
+        metadata.write_text(json.dumps({
+            field: report[field] for field in ("manifest_fingerprint", "split_fingerprint")
+        }))
+        report["artifact_pairs"][key] = {
+            "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+            "metadata_sha256": hashlib.sha256(metadata.read_bytes()).hexdigest(),
+        }
+
+    def save_review():
+        completion_path.write_text(json.dumps(report), encoding="utf-8")
+        monkeypatch.setattr(
+            streamlit_app, "FINAL_COMPLETION_SHA256",
+            hashlib.sha256(completion_path.read_bytes()).hexdigest(),
+        )
+
+    save_review()
+    return report, save_review
+
+
+@pytest.mark.parametrize("model_key", ["gaussian_naive_bayes", "random_forest", "svm", "cnn"])
+def test_final_metrics_route_only_selected_saved_evidence(
+    model_key, final_evidence, pipeline_config,
+):
+    report, _ = final_evidence
+    expected = report["models"][model_key]
+    assert streamlit_app._load_final_test_metrics(model_key, pipeline_config) == (
+        expected["metrics"]["recall"], expected["metrics"]["f1"], 4096,
+    )
+
+
+@pytest.mark.parametrize("changed", ["model", "metadata", "config", "completion"])
+def test_final_metrics_reject_changed_dependencies(changed, final_evidence, pipeline_config):
+    root = streamlit_app.PROJECT_ROOT
+    path = {
+        "model": root / "models/final/svm/pipeline.joblib",
+        "metadata": root / "models/final/svm/metadata.json",
+        "config": streamlit_app.CONFIG_PATH,
+        "completion": streamlit_app.FINAL_COMPLETION_PATH,
+    }[changed]
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="differs|checksum mismatch"):
+        streamlit_app._load_final_test_metrics("svm", pipeline_config)
+
+
+@pytest.mark.parametrize("field", ["status", "replay", "count", "manifest_fingerprint", "split_fingerprint"])
+def test_final_metrics_reject_inconsistent_review(field, final_evidence, pipeline_config):
+    report, save_review = final_evidence
+    if field == "status":
+        report["status"] = "incomplete"
+    elif field == "replay":
+        report["replay"]["status"] = "pending"
+    elif field == "count":
+        report["replay"]["record_count_per_model"] = 1
+    else:
+        report[field] = "0" * 64
+    save_review()
+    with pytest.raises(ValueError, match="complete|counts differ|mismatched"):
+        streamlit_app._load_final_test_metrics("svm", pipeline_config)
+
+
+def test_final_metrics_pin_matches_reviewed_tracked_report():
+    assert hashlib.sha256(streamlit_app.FINAL_COMPLETION_PATH.read_bytes()).hexdigest() == (
+        streamlit_app.FINAL_COMPLETION_SHA256
+    )
+
+
+def test_main_rechecks_evidence_before_using_cached_model(monkeypatch):
+    errors = []
+
+    def fail_evidence(*_args):
+        raise ValueError("Selected final model differs from final-test evaluation evidence")
+
+    def forbid_cached_model(*_args):
+        pytest.fail("invalid evidence must be rejected before using the model cache")
+
+    noop = lambda *_args, **_kwargs: None
+    monkeypatch.setattr(streamlit_app, "st", SimpleNamespace(
+        set_page_config=noop, title=noop, warning=noop, write=noop, image=noop,
+        selectbox=lambda *_args, **_kwargs: "svm",
+        file_uploader=lambda *_args, **_kwargs: SimpleNamespace(
+            name="synthetic.png", getvalue=_png_bytes,
+        ),
+        button=lambda *_args, **_kwargs: True,
+        spinner=lambda *_args, **_kwargs: nullcontext(), error=errors.append,
+    ))
+    monkeypatch.setattr(streamlit_app, "_load_final_test_metrics", fail_evidence)
+    monkeypatch.setattr(streamlit_app, "_load_cached_model", forbid_cached_model)
+    streamlit_app.main()
+    assert len(errors) == 1
+    assert "differs from final-test evaluation evidence" in errors[0]
+    assert "No fallback model was used" in errors[0]
 
 
 def test_validation_metrics_use_development_evidence() -> None:
@@ -365,6 +515,18 @@ def test_streamlit_result_rendering_preserves_native_score_and_warning() -> None
         "Classical feature fingerprint" in markdown.value
         for markdown in app.markdown
     )
+    details = "\n".join(markdown.value for markdown in app.markdown)
+    assert "Artifact role: `final_refit`" in details
+    assert "Training scope: `train_plus_validation`" in details
+    assert "Historical development-model validation" in details
+    assert "do not evaluate this final refit" in details
+    assert "phase10_final_evaluation_completion.json" in details
+    assert "Final-test recall: `0.8750`" in details
+    assert "Final-test F1: `0.8000`" in details
+    assert "Final-test images: `4096`" in details
+    assert "fresh-process replay verified" in details
+    assert "No bootstrap confidence intervals were computed" in details
+    assert "test partition sealed" not in details
 
 
 def test_streamlit_selected_model_error_explicitly_rejects_fallback() -> None:

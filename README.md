@@ -322,6 +322,19 @@ Launch the dashboard with:
 streamlit run app/streamlit_app.py
 ```
 
+The dashboard loads only the selected final-refit pair from
+`models/final/<model_key>/`; missing or incompatible final artifacts produce an
+error without a demo-model fallback. The cache hashes the same final pair.
+Saved metadata retains its historical `final_refit_pending_test` profile.
+The details panel labels validation figures as historical development-model
+results, separate from the final refit. Final-test recall, F1, and image count
+come from `reports/experiments/phase10_final_evaluation_completion.json`.
+Before every prediction request, the dashboard checks the reviewed completion
+checksum, completed evaluation/replay status, configuration, and selected
+artifact/metadata identities, including when the model is cached. Evidence
+mismatches stop the request without fallback. No evaluation or replay is rerun;
+bootstrap confidence intervals were not computed.
+
 ## Documentation
 
 - `docs/project-overview.md` gives the concise, stable project identity and authority map.

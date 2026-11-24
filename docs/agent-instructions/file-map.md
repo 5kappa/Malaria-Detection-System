@@ -130,10 +130,13 @@ files. Update it after structural changes.
 - `app/streamlit_app.py`: Streamlit presentation layer with the configured
   one-model selector, early upload size/extension/decoding validation, image
   preview, content-aware artifact cache invalidation, selected-model-only
-  loading and inference, native uncalibrated score display, development-only
-  validation evidence, model-specific feature/transform and whole-config
-  identities, authenticated artifact role and training scope, sealed-test
-  labels, and educational disclaimer.
+  final-refit loading and inference, native uncalibrated score display,
+  historical development validation evidence, model-specific feature/transform
+  and whole-config identities, authenticated artifact role and training scope,
+  historical lifecycle labels, and educational disclaimer. Final-test recall,
+  F1, and count come from checksum-pinned completion evidence bound to the
+  selected artifact/metadata, configuration, dataset identities, and completed
+  replay; requests recheck evidence before using cached models.
 - `tests/test_config.py`: configuration-contract tests.
 - `tests/test_data.py`: synthetic discovery and image-validation tests.
 - `tests/test_preprocessing.py`: synthetic shared image-decoding, classical and
@@ -190,7 +193,9 @@ files. Update it after structural changes.
   contracts, and invalid transform/output/score tests.
 - `tests/test_streamlit_app.py`: upload-validation ordering,
   selected-model-only loading, classical/CNN adapter dispatch,
-  development-evidence metric routing, family-specific compatibility identity,
+  historical development and final-evidence metric routing, selected-final-pair
+  checksum binding, changed/incomplete evidence rejection before cache access,
+  family-specific compatibility identity,
   content-derived config/artifact/metadata cache invalidation, native-score
   result rendering, no-fallback error rendering, and headless dashboard smoke
   tests.

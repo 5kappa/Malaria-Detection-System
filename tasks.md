@@ -42,14 +42,15 @@ no uncertainty intervals were estimated. Evidence is indexed in
   tables, limitations, and leakage-prevention explanation.
 - [ ] Clearly distinguish training selection, validation diagnostics, and final
   test evidence; preserve the frozen choices and uncalibrated-score wording.
-- [ ] Review the dashboard's current validation-only evidence routing and
-  document or implement any final-evidence presentation separately.
+- [ ] Review and accept the implemented final-artifact/dashboard evidence
+  routing: selected-pair checksum binding, historical development validation
+  labels, and saved final-test recall/F1/count; manual release QA is separate.
 - [ ] Complete release verification, including a clean-environment/offline
   dashboard check and confirmation that all 27,558 images are accounted for.
 - [ ] Archive configurations, fingerprints, environment records, preserved
   local final-test evidence, and capstone-ready figures.
-- [ ] Complete reviewer assessment and integration of the evaluator/closeout
-  branch under the learning-first workflow.
+- [ ] Confirm reviewer assessment of the evaluator/closeout (integration is
+  complete through PR #31 at `8bc6bcc`).
 
 ## Deferred maintenance
 

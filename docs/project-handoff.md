@@ -26,8 +26,11 @@ tracked specifications; phase definitions and gates belong only in
   and interpretation are in `reports/experiments/README.md`. Per-image evidence
   remains local in the reserved `reports/experiments/phase10_final_evaluation/`
   directory. Never delete that directory to repeat evaluation or replay.
-- The latest measured full suite is 2,058 passed with two known scikit-learn
-  SVC deprecation warnings. Ruff and diff checks pass.
+- The latest measured full suite is 2,077 passed with two known scikit-learn
+  SVC deprecation warnings. Ruff and diff checks pass. Use the documented
+  `PYTHONPATH=src` and a fresh `--basetemp` beneath ignored `.pytest_cache/`:
+  evaluator fixtures rely on Git discovery from their temporary directories;
+  temporary directories outside the checkout caused Git exit-128 failures.
 - Broad code-complexity refactoring is deferred until after the capstone
   release. The pre-Phase-8 cleanup is documentation-only.
 
@@ -91,13 +94,15 @@ tracked specifications; phase definitions and gates belong only in
   preprocessing, lifecycle, and artifact-byte identities applicable to it.
 - Trusted loaders fail closed on missing, altered, incompatible, or stale
   artifact pairs and do not fall back to another classifier.
-- The Streamlit dashboard supports all four selectors, canonical image
-  preprocessing, native uncalibrated score display, and selected-model
-  validation metrics. All four choices were manually exercised without an
-  application exception.
-- The dashboard still presents development/validation evidence; final-test
-  results are available in experiment evidence and are not yet wired into the
-  dashboard. Review final-evidence presentation during Phase 11.
+- Phase 11 dashboard changes route all four selectors and their cache identities
+  to final-refit artifacts using the historical `final_refit_pending_test`
+  profile. Historical development validation metrics are explicitly separate.
+- Final-test recall, F1, and count come from the checksum-pinned completion
+  record. Each request verifies completion/replay, config, selected model and
+  metadata bytes, and dataset identities before using the model cache.
+- The Phase 7 development dashboard was manually exercised for all four models.
+  Phase 11 final routing/evidence has automated coverage; manual/offline release
+  verification remains outstanding. No final-test inference or replay was rerun.
 
 ## Documentation ownership
 
@@ -113,10 +118,12 @@ tracked specifications; phase definitions and gates belong only in
 
 ## Immediate next action
 
-The final-refit implementation is merged on `main` at `0533a0c`. The evaluator
-implementation and Phase 10 closeout are prepared for review on the fresh
-`codex/phase10-evaluation-closeout` branch, based on the freshly fetched matching
-`origin/main`. Review and integrate that branch separately from Phase 11 work.
+The evaluator implementation and Phase 10 closeout merged through PR #31 into
+`main` at `8bc6bcc`. The Phase 10 review branch is preserved. The Phase 11
+dashboard routing/evidence slice is on `codex/phase11-dashboard-final-routing`,
+based on that merge, and is ready for review. The user explained artifact versus
+metadata checksums, evidence rejection, cache-hit validation, and staged snapshots.
+Manual/offline release verification and the remaining Phase 11 evidence work are next.
 Execution evidence retains the original base commit plus the exact executed
 source fingerprint; preserve those historical identities. Preserve the unrelated
 untracked EDA notebook.

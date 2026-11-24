@@ -40,7 +40,15 @@ CNN_STABILITY_PATH = (
     PROJECT_ROOT / "reports" / "experiments" / "phase6_cnn_stability.json"
 )
 
-ModelLoader = Callable[[Mapping[str, Any], Path], object]
+ARTIFACT_PROFILE = "final_refit_pending_test"
+FINAL_COMPLETION_PATH = (
+    PROJECT_ROOT / "reports" / "experiments" / "phase10_final_evaluation_completion.json"
+)
+FINAL_COMPLETION_SHA256 = (
+    "913f63f98e69fbaeb18f0ec23e6a21925218494ed818ef6422c9e4c3464fc42e"
+)
+
+ModelLoader = Callable[..., object]
 MODEL_LOADERS: dict[str, ModelLoader] = {
     "gaussian_naive_bayes": load_trusted_gaussian_naive_bayes_pipeline,
     "random_forest": load_trusted_random_forest_pipeline,
@@ -87,7 +95,9 @@ def artifact_cache_identity(
     config: Mapping[str, Any],
 ) -> str:
     """Fingerprint all files that govern whether a cached artifact is trusted."""
-    paths = resolve_trusted_artifact_paths(model_key, config, PROJECT_ROOT)
+    paths = resolve_trusted_artifact_paths(
+        model_key, config, PROJECT_ROOT, lifecycle_profile=ARTIFACT_PROFILE
+    )
     manifest_path = (
         PROJECT_ROOT / str(config["paths"]["manifest_path"])
     ).resolve()
@@ -110,7 +120,7 @@ def _load_selected_model(
         loader = MODEL_LOADERS[model_key]
     except KeyError as error:
         raise ValueError(f"Unknown dashboard model key: {model_key}") from error
-    return loader(config, PROJECT_ROOT)
+    return loader(config, PROJECT_ROOT, lifecycle_profile=ARTIFACT_PROFILE)
 
 
 @st.cache_resource(show_spinner=False)
@@ -198,9 +208,46 @@ def model_input_identity(
     raise ValueError(f"Unknown dashboard model key: {model_key}")
 
 
+def _load_final_test_metrics(
+    model_key: str,
+    config: Mapping[str, Any],
+) -> tuple[float, float, int]:
+    """Bind reviewed saved metrics to the selected final pair without inference."""
+    payload = FINAL_COMPLETION_PATH.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != FINAL_COMPLETION_SHA256:
+        raise ValueError("Final-test completion evidence checksum mismatch")
+    report = json.loads(payload)
+    if report["status"] != "complete" or report["replay"]["status"] != "verified":
+        raise ValueError("Final-test evaluation and replay must be complete")
+    if report["config_sha256"] != _sha256_path(CONFIG_PATH):
+        raise ValueError("Configuration differs from final-test evaluation evidence")
+    paths = resolve_trusted_artifact_paths(
+        model_key, config, PROJECT_ROOT, lifecycle_profile=ARTIFACT_PROFILE
+    )
+    pair = report["artifact_pairs"][model_key]
+    if _sha256_path(paths.artifact) != pair["artifact_sha256"]:
+        raise ValueError("Selected final model differs from final-test evaluation evidence")
+    metadata_bytes = paths.metadata.read_bytes()
+    if hashlib.sha256(metadata_bytes).hexdigest() != pair["metadata_sha256"]:
+        raise ValueError("Selected final metadata differs from final-test evaluation evidence")
+    metadata = json.loads(metadata_bytes)
+    for field in ("manifest_fingerprint", "split_fingerprint"):
+        if metadata[field] != report[field]:
+            raise ValueError(f"Final-test evidence has a mismatched {field}")
+    record = report["models"][model_key]
+    count = record["record_count"]
+    if count != report["final_refit_plan"]["test_record_count"] or (
+        count != report["replay"]["record_count_per_model"]
+    ):
+        raise ValueError("Final-test evidence and replay record counts differ")
+    metrics = record["metrics"]
+    return float(metrics["recall"]), float(metrics["f1"]), int(count)
+
+
 def _render_result(
     result: InferenceResult,
     config: Mapping[str, Any],
+    final_test_metrics: tuple[float, float, int],
 ) -> None:
     dashboard_config = config["dashboard"]
     st.subheader("Prediction")
@@ -226,13 +273,26 @@ def _render_result(
             else str(result.decision_boundary)
         )
         st.write(f"Decision boundary: `{boundary}`")
-        lifecycle = config["artifacts"]["lifecycle"]
+        lifecycle = config["artifacts"]["lifecycle_profiles"][ARTIFACT_PROFILE]
         st.write(f"Artifact role: `{lifecycle['artifact_role']}`")
         st.write(f"Training scope: `{lifecycle['training_scope']}`")
-        st.write(f"Validation recall: `{validation_recall:.4f}`")
-        st.write(f"Validation F1: `{validation_f1:.4f}`")
-        st.write("Final-test recall: `Not evaluated (test partition sealed)`")
-        st.write("Final-test F1: `Not evaluated (test partition sealed)`")
+        st.write(f"Saved artifact lifecycle profile: `{ARTIFACT_PROFILE}`")
+        st.write(
+            "Historical development-model validation metrics below do not "
+            "evaluate this final refit."
+        )
+        st.write(f"Development validation recall: `{validation_recall:.4f}`")
+        st.write(f"Development validation F1: `{validation_f1:.4f}`")
+        final_recall, final_f1, test_count = final_test_metrics
+        st.write(f"Final-test recall: `{final_recall:.4f}`")
+        st.write(f"Final-test F1: `{final_f1:.4f}`")
+        st.write(f"Final-test images: `{test_count}`")
+        st.write("Evaluation status: `complete; fresh-process replay verified`")
+        st.write(
+            "Evidence: `reports/experiments/phase10_final_evaluation_completion.json`. "
+            "Saved artifact lifecycle fields retain their historical publication state."
+        )
+        st.write("No bootstrap confidence intervals were computed.")
         if dashboard_config["show_inference_latency"]:
             st.write(f"Inference latency: `{result.elapsed_seconds:.4f} seconds`")
         st.write(f"{identity_label}: `{input_identity}`")
@@ -292,10 +352,11 @@ def main() -> None:
 
     try:
         with st.spinner(f"Loading {config['models'][selected_model]['display_name']}…"):
+            final_test_metrics = _load_final_test_metrics(selected_model, config)
             cache_identity = artifact_cache_identity(selected_model, config)
             model = _load_cached_model(selected_model, cache_identity)
             result = _predict_selected_model(selected_model, model, image, config)
-        _render_result(result, config)
+        _render_result(result, config, final_test_metrics)
     except (OSError, TypeError, ValueError, KeyError, RuntimeError) as error:
         _render_selected_model_error(error)
 

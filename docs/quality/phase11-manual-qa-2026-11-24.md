@@ -1,9 +1,9 @@
 # Phase 11 manual dashboard QA record
 
 Recorded: 2026-11-24, Asia/Manila.
-Scope: interactive checks and offline cold start in the user's existing Streamlit
-environment. Overall release verification: **incomplete**; clean-environment
-reproduction and remaining coverage checks are pending.
+Scope: interactive checks, existing-environment offline cold start, and fresh
+Python-environment offline operation on the same machine. Overall release
+verification remains **incomplete**; coverage and archival checks remain.
 
 ## Evidence source and environment
 
@@ -30,6 +30,7 @@ of the browser process's exact source or environment.
 | Corrupted-image rejection | User-reported pass | Exact message: `The uploaded image is invalid: Image bytes could not be decoded`. |
 | Recovery after invalid input | User-reported pass | A valid upload subsequently predicted successfully in the same Streamlit session without restarting. The selected model was not specified. |
 | Offline cold start, all four models | User-reported pass | The user reported all four models working offline and explicitly confirmed stopping Streamlit, disconnecting, then restarting it while offline before trying them. |
+| Fresh Python-environment offline operation | User-reported pass; installed versions independently checked | After creating a separate Python 3.11 environment and installing the documented dependencies, the user disconnected, started port 8502, and obtained a class, score, and details for all four models. |
 
 The following are the pasted final-test display values and individual displayed
 latencies. Latencies are session observations, not repeated benchmarks or a
@@ -90,9 +91,59 @@ timestamps, and a separate check for attempted downloads were not supplied; the
 agent did not independently observe network state or run these checks. The
 earlier pasted metrics and latencies above are not new offline measurements.
 
+## Fresh Python-environment follow-up
+
+The repository baseline at this follow-up was merged PR #33 at
+`92434042852b03513bd49f53a282968d783c57c4`. This is a same-machine dependency
+reproduction check using existing source, configuration, manifest files, and
+trusted final artifacts. It is not a new operating-system installation or a
+deployment to another machine.
+
+The user created `tmp/clean-environment/.venv` from the working Python 3.11.15
+interpreter. The initial user-reported package list contained only pip 24.0 and
+setuptools 79.0.1. After installing `requirements-dev.txt` (which includes
+`requirements.txt`) and upgrading pip, the agent directly checked the new
+interpreter: Python 3.11.15, isolated prefix, and
+`include-system-site-packages = false`. Every pinned runtime/development
+requirement matched installed package metadata. The agent also ran this
+environment's `pip check`: `No broken requirements found.`
+
+Selected directly checked versions: pip 26.3, setuptools 79.0.1, Streamlit 1.63.0,
+Torch 2.4.1, Torchvision 0.19.1, DirectML 0.2.5.dev240914, and pytest 9.1.1.
+The full installed-package snapshot remains local at
+`tmp/clean-environment/installed-packages.txt`.
+
+| Reproduction input/record | SHA-256 |
+|---|---|
+| `requirements.txt` | `bec9743f270d9889d64c6aa8ce3c60d7bf5061d62e632823acbd2da899a30930` |
+| `requirements-dev.txt` | `fbac1c5c37600b73043fc628acc6f1247c2af5a878e1232c3881a8db6e34c48b` |
+| Local installed-package snapshot | `6932b11e3fb27c235440921001f43534387aee28b5bc6c7f9354a73a9423a87b` |
+
+The instructed fresh-environment launch, from the project root, was:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+.\tmp\clean-environment\.venv\Scripts\python.exe -m streamlit run app\streamlit_app.py --server.port 8502
+```
+
+The user confirmed disconnecting before starting the server on port 8502, then
+testing GNB, Random Forest, SVM, and CNN: each produced a predicted class, model
+score, and model details. Offline browser behavior and network state were
+user-reported; the agent did not operate or independently observe the dashboard.
+Exact input identities, outputs, timestamps, and download-attempt logs for this
+follow-up were not supplied. The prescribed environment's installation/version
+checks were independently observed; the running browser process's interpreter
+and exact source commit were not independently inspected. No new latency or
+accuracy comparison is inferred from this result.
+
+The fresh Python-environment/offline dashboard check passes on this host under
+that evidence scope. The full automated suite was not rerun in the fresh
+environment. All subsequent QA must continue to use non-test uploads.
+
 ## Remaining checks
 
-- Clean-environment reproduction: pending.
+- Cross-machine/operating-system portability: not tested; outside this
+  same-machine Python-environment check.
 - Empty, unsupported-extension, and oversized uploads: not manually reported.
 - Artifact/configuration/evidence corruption and cache-hit rejection: not manually
   reported; existing automated coverage is separate evidence.

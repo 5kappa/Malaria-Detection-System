@@ -14,11 +14,27 @@ files. Update it after structural changes.
 - `docs/agent-instructions/file-map.md`: this structural map.
 - `docs/project-overview.md`: stable, concise project identity and authority
   map.
+- `docs/dataset-card.md`: local dataset provenance/composition, patient-isolated
+  partitions, identity fingerprints, intended use, and evidence limitations.
+- `docs/model-cards.md`: four frozen model cards, development/final evidence
+  separation, decision rules, final metrics/confusion counts, and limitations.
+- `docs/methodology.md`: Mermaid study and dashboard flows, leakage boundaries,
+  freeze/evaluation/replay sequencing, and evidence checks before cache access.
+- `docs/comparison-figures.md`: final-comparison export commands, source binding,
+  provenance, visual-check status, and interpretation limits.
+- `docs/release-evidence.md`: release accounting/checksum results, local archive
+  input index, evidence-preservation rules, and pending finalization.
+- `src/malaria_detection/comparison_figures.py`: checksum-pinned aggregate-only
+  PNG/SVG charts, plotted-value CSV, and output/environment provenance; no
+  model/image/per-image-evidence loading or inference.
+- `tests/test_comparison_figures.py`: aggregate-only export/data/hash checks and
+  changed-source rejection before output creation.
 - `docs/project-handoff.md`: current state and immediate next slice.
 - `docs/quality/manual-qa.md`: shared milestone verification guidance.
 - `docs/quality/phase11-manual-qa-2026-11-24.md`: user-reported interactive QA,
   displayed evidence, additional held-out-image access disclosure, user-reported
-  offline cold-start results, and pending clean-environment checks. Per-image
+  offline cold-start/fresh-environment results, independently checked dependency
+  identities, and remaining verification limits. Per-image
   detail remains in ignored local `reports/experiments/phase11_manual_qa/` notes.
 - `learning/plan.md`: optional private learning outcomes and current focus.
 - `learning/knowledge-graph.md`: optional private demonstrated-learning record.
@@ -257,5 +273,7 @@ files. Update it after structural changes.
   SVM selection record. The Phase 6 CNN stability review authenticates its raw
   report and local seed checkpoints; `.pt` model binaries and mutable
   checkpoints remain ignored.
-- `reports/figures/`: generated evaluation figures.
+- `reports/figures/`: ignored generated evaluation figures; the Phase 11 final
+  comparison subdirectory contains PNG/SVG exports, source-value CSV, and
+  provenance for later archival.
 

@@ -13,10 +13,12 @@ fresh-process replay verified all saved predictions. No final-test result change
 a pipeline. Phase 11 is active: the dashboard now selects final-refit artifacts
 for GNB, Random Forest, SVM, and CNN and displays checksum-bound saved final-test
 recall/F1 alongside separately labeled historical development validation metrics.
-Automated verification passed (2,077 tests, with two known SVC warnings).
-Interactive checks and all four models working after an offline restart are
-[user-reported](docs/quality/phase11-manual-qa-2026-11-24.md); clean-environment
-reproduction remains pending. The optional
+Automated verification passed (2,079 tests, with two known SVC warnings).
+Interactive and offline checks, including all four models in a fresh Python
+environment on the same machine, are
+[user-reported](docs/quality/phase11-manual-qa-2026-11-24.md); installed pins,
+environment isolation, and dependency consistency were independently checked.
+Remaining QA coverage and release archival are not complete. The optional
 bootstrap is deferred. See [the measured final comparison](reports/experiments/README.md#phase-10-final-evaluation-completion)
 and [aggregate completion evidence](reports/experiments/phase10_final_evaluation_completion.json).
 
@@ -342,6 +344,16 @@ bootstrap confidence intervals were not computed.
 
 ## Documentation
 
+- `docs/dataset-card.md` describes the audited local data, patient grouping,
+  fixed partitions, provenance caveats, intended use, and limitations.
+- `docs/model-cards.md` documents the four frozen pipelines, selection versus
+  validation/test evidence, final metrics, score semantics, and limitations.
+- `docs/methodology.md` diagrams development, final evaluation/replay, and the
+  dashboard's evidence-before-cache boundary.
+- `docs/comparison-figures.md` explains regeneration, provenance, and limitations
+  of the local PNG/SVG final-comparison exports.
+- `docs/release-evidence.md` indexes verification results, local archive inputs,
+  preserved historical identities, and the remaining release-finalization steps.
 - `docs/project-overview.md` gives the concise, stable project identity and authority map.
 - `docs/project-handoff.md` records the current verified state and immediate
   action.

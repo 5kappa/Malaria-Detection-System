@@ -101,8 +101,17 @@ tracked specifications; phase definitions and gates belong only in
   record. Each request verifies completion/replay, config, selected model and
   metadata bytes, and dataset identities before using the model cache.
 - The Phase 7 development dashboard was manually exercised for all four models.
-  Phase 11 final routing/evidence has automated coverage; manual/offline release
-  verification remains outstanding. No final-test inference or replay was rerun.
+  Phase 11 user-reported interactive checks are recorded in
+  `docs/quality/phase11-manual-qa-2026-11-24.md`: all four details panels,
+  repeated-input consistency, corrupt-upload rejection, session recovery, and
+  all four models working after an explicitly confirmed offline Streamlit restart.
+  Exact per-model interaction coverage and runtime environment were not captured.
+- The user reported additional repeated manual inference on one held-out image
+  after final evaluation; the QA record discloses this separately, with the image
+  identifier kept in an ignored local note. No Phase 10 record was changed and
+  the agent did not rerun final-test inference or replay. Offline cold start
+  passed according to the user's report in the existing environment;
+  clean-environment reproduction remains pending.
 
 ## Documentation ownership
 
@@ -118,12 +127,14 @@ tracked specifications; phase definitions and gates belong only in
 
 ## Immediate next action
 
-The evaluator implementation and Phase 10 closeout merged through PR #31 into
-`main` at `8bc6bcc`. The Phase 10 review branch is preserved. The Phase 11
-dashboard routing/evidence slice is on `codex/phase11-dashboard-final-routing`,
-based on that merge, and is ready for review. The user explained artifact versus
-metadata checksums, evidence rejection, cache-hit validation, and staged snapshots.
-Manual/offline release verification and the remaining Phase 11 evidence work are next.
+The evaluator implementation and Phase 10 closeout merged through PR #31 at
+`8bc6bcc`. Dashboard routing/evidence and its documentation merged through PR #32
+into `main` at `0118d1e`. The user-reported manual QA record is ready for review on
+`docs/phase11-manual-qa-record`, based on that merge. Preserve the Phase 10 review
+branch. Existing-environment offline cold start is user-reported complete for all
+four models. Clean-environment release verification remains pending; dataset/model
+cards and methodology evidence can proceed from saved reports without new
+inference or fitting.
 Execution evidence retains the original base commit plus the exact executed
 source fingerprint; preserve those historical identities. Preserve the unrelated
 untracked EDA notebook.

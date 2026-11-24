@@ -16,6 +16,10 @@ files. Update it after structural changes.
   map.
 - `docs/project-handoff.md`: current state and immediate next slice.
 - `docs/quality/manual-qa.md`: shared milestone verification guidance.
+- `docs/quality/phase11-manual-qa-2026-11-24.md`: user-reported interactive QA,
+  displayed evidence, additional held-out-image access disclosure, user-reported
+  offline cold-start results, and pending clean-environment checks. Per-image
+  detail remains in ignored local `reports/experiments/phase11_manual_qa/` notes.
 - `learning/plan.md`: optional private learning outcomes and current focus.
 - `learning/knowledge-graph.md`: optional private demonstrated-learning record.
 

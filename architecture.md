@@ -250,9 +250,21 @@ These parameters are locked for the baseline comparison. Any optional feature ab
 
 ### `app/streamlit_app.py`
 
-- Cache trusted artifact loading with Streamlit resource caching.
+- Load only the selected final-refit pair from `models/final/<model_key>/`,
+  using its historical `final_refit_pending_test` metadata profile.
+- Before cache access on every prediction request, authenticate the checksum-pinned
+  final-evaluation completion record and its binding to the current configuration,
+  selected artifact/metadata bytes, dataset identities, and completed replay.
+- Cache trusted artifact loading with Streamlit resource caching. The cache key
+  binds the selected model, configuration, final artifact/metadata, and manifest
+  files; cache hits reuse the loaded model without rerunning its loader.
 - Render the four-model selector, uploader, preview, result, native score, model details, latency, errors, and disclaimer.
-- Contain presentation logic only; delegate prediction to `inference.py`.
+- Present saved final-test recall/F1/count separately from historical development
+  validation results. Retain original artifact lifecycle fields and establish
+  evaluation completion through the separate completion record.
+- Own presentation and evidence checks; delegate trusted loading to `artifacts.py`
+  and prediction to `inference.py`. Missing or mismatched inputs fail without a
+  demo-artifact or alternative-model fallback.
 
 ## 6. Training design
 
@@ -310,16 +322,27 @@ The dashboard exposes each of the four model families. Metadata must clearly dis
 
 ## 7. Inference sequence
 
-1. Streamlit starts and reads metadata for the four known model keys.
+1. Streamlit starts, validates configuration, and renders the four known model
+   choices without loading their artifacts.
 2. The user chooses a model and uploads an image.
-3. The UI checks extension and byte-size limits, then PIL verifies and decodes the image.
-4. `inference.py` normalizes orientation and color mode, then dispatches to the selected model-family preprocessing path.
-5. A classical selection receives its stored 64 by 64 padding and resize
-   configuration; the CNN receives its stored 128 by 128 padding, resize, and
-   normalization transforms.
-6. The loader verifies the artifact type and its feature or transform fingerprint.
-7. The allowlisted adapter invokes the trusted local joblib pipeline or reconstructed CNN state dictionary and derives the native class decision and score.
-8. The UI shows the class, uncalibrated native score, elapsed time, selected-model metrics, and disclaimer.
+3. The UI checks byte-size and extension limits, then shared decoding applies EXIF
+   orientation and RGB conversion before displaying the preview.
+4. When the user clicks Run prediction, the dashboard authenticates saved final-test
+   evidence against the selected final artifact/metadata and current configuration.
+   This happens on every request, before any model-cache lookup.
+5. The dashboard hashes the files governing the selected model's trust and checks
+   the resource cache. A cache miss invokes the allowlisted trusted loader, which
+   verifies artifact provenance, dataset identity, lifecycle, and feature/transform
+   compatibility. A cache hit reuses the loaded model object.
+6. `inference.py` applies the selected model-family preprocessing path to the
+   current image: classical 64 by 64 padding/resize plus HOG/LBP/HSV, or CNN
+   128 by 128 padding/resize plus normalization.
+7. The adapter computes a fresh native class decision and uncalibrated score for
+   the current image using the loaded model.
+8. The UI shows the prediction, score, elapsed time, saved final-test recall/F1 and
+   image count, historical development validation metrics, and disclaimer. It
+   reports verified replay and the absence of bootstrap confidence intervals;
+   it does not rerun final-test evaluation or replay.
 
 ## 8. Artifact contract
 

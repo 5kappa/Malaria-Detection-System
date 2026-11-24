@@ -4,15 +4,18 @@ A local Streamlit capstone application for classifying segmented blood-cell imag
 
 ## Project status
 
-Roadmap Phases 1 through 8 are complete. The authenticated development-demo
-artifacts and one-model-at-a-time dashboard cover GNB, Random Forest, SVM, and
-CNN. The Phase 8 scope gate declined optional feature ablation because the
-remaining schedule cannot support it, so Phase 9 is skipped. Phase 10 is complete:
+Roadmap Phases 1 through 8 are complete. The Phase 8 scope gate declined optional
+feature ablation because the remaining schedule cannot support it, so Phase 9
+is skipped. Phase 10 is complete:
 the frozen GNB, Random Forest, SVM, and EfficientNetB0 pipelines were refitted on
 training plus validation and evaluated once on 4,096 fixed test images. A
 fresh-process replay verified all saved predictions. No final-test result changed
-a pipeline. The optional bootstrap is deferred; Phase 11 evidence and release
-work is next. See [the measured final comparison](reports/experiments/README.md#phase-10-final-evaluation-completion)
+a pipeline. Phase 11 is active: the dashboard now selects final-refit artifacts
+for GNB, Random Forest, SVM, and CNN and displays checksum-bound saved final-test
+recall/F1 alongside separately labeled historical development validation metrics.
+Automated verification passed (2,077 tests, with two known SVC warnings); manual
+clean-environment/offline dashboard verification remains pending. The optional
+bootstrap is deferred. See [the measured final comparison](reports/experiments/README.md#phase-10-final-evaluation-completion)
 and [aggregate completion evidence](reports/experiments/phase10_final_evaluation_completion.json).
 
 ## Dataset

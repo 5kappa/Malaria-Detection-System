@@ -81,13 +81,41 @@ Automated tests remain the first line of verification.
 
 ### Dashboard
 
+Phase 11 manual and clean-environment/offline verification is **pending**.
+The automated baseline passed 2,077 tests with two known SVC warnings; that result
+does not establish that the manual checks below have passed. Record the actual
+environment, checks performed, and observed outcomes when completing release QA.
+
 - Exactly the four available approved models appear; one selected model runs
   per upload.
+- Startup renders the selector and uploader without loading all four artifacts.
+- Each selection uses its final pair under `models/final/<model_key>/`; the
+  displayed training scope is `train_plus_validation`. The saved profile remains
+  `final_refit_pending_test`, while separate completion evidence establishes the
+  completed evaluation and verified replay.
 - Valid PNG/JPG/JPEG uploads predict without retraining.
 - Empty, corrupt, unsupported, and oversized uploads show readable errors.
 - The result shows an uncalibrated native model score and never calls it
   confidence or diagnostic probability.
 - Dataset-level recall/F1 context is visually distinct from the current image's
   prediction.
+- Final-test recall/F1 and the 4,096-image count match the selected model in
+  `reports/experiments/phase10_final_evaluation_completion.json`. Development
+  validation results are explicitly historical and do not evaluate the final refit.
+- Every prediction request authenticates completion evidence before cache access.
+  Repeated requests may reuse the loaded model; each new image receives fresh
+  preprocessing and prediction.
+- Missing final artifacts, changed artifact/metadata/configuration bytes, or
+  changed/incomplete completion evidence produce a readable error without a demo
+  or alternative-model fallback, including after a model has been cached. Exercise
+  corruption checks with synthetic fixtures or disposable copies; preserve frozen
+  original artifacts and primary/replay evidence.
+- Details identify native scores as uncalibrated, replay as verified, and bootstrap
+  confidence intervals as not computed.
+- In a clean environment with the pinned dependencies, trusted final artifacts,
+  configuration, manifest files, and tracked reports available locally, all four
+  selections predict with network access unavailable and no weight downloads.
+  Use synthetic uploads or non-test examples; do not reopen the final-test
+  partition or rerun its evaluation/replay for release QA.
 - Educational/research-only and non-diagnostic wording remains visible.
 

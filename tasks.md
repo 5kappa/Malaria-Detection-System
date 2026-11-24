@@ -42,9 +42,16 @@ no uncertainty intervals were estimated. Evidence is indexed in
   tables, limitations, and leakage-prevention explanation.
 - [ ] Clearly distinguish training selection, validation diagnostics, and final
   test evidence; preserve the frozen choices and uncalibrated-score wording.
-- [ ] Review and accept the implemented final-artifact/dashboard evidence
+- [x] Review and accept the implemented final-artifact/dashboard evidence
   routing: selected-pair checksum binding, historical development validation
-  labels, and saved final-test recall/F1/count; manual release QA is separate.
+  labels, and saved final-test recall/F1/count (merged through PR #32 at
+  `0118d1e`); manual release QA is separate.
+- [x] Record user-reported interactive QA, including corrupted-upload rejection,
+  recovery, and additional post-evaluation held-out-image access; see
+  `docs/quality/phase11-manual-qa-2026-11-24.md` for coverage limits.
+- [x] Record user-reported offline cold start: all four models worked after the
+  user stopped Streamlit, disconnected, and restarted it offline in the existing
+  environment. Clean-environment reproduction is separate and pending.
 - [ ] Complete release verification, including a clean-environment/offline
   dashboard check and confirmation that all 27,558 images are accounted for.
 - [ ] Archive configurations, fingerprints, environment records, preserved

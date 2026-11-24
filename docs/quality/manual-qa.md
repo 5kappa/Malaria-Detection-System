@@ -81,7 +81,12 @@ Automated tests remain the first line of verification.
 
 ### Dashboard
 
-Phase 11 manual and clean-environment/offline verification is **pending**.
+Phase 11 interactive checks are **partially recorded** in the
+[2026-11-24 user-reported QA record](phase11-manual-qa-2026-11-24.md), including
+corrupt-upload rejection, recovery, and all four models working after an offline
+Streamlit restart. Additional manual inference on a held-out image is disclosed
+there. Clean-environment reproduction remains **pending**; the existing-environment
+offline pass is user-reported.
 The automated baseline passed 2,077 tests with two known SVC warnings; that result
 does not establish that the manual checks below have passed. Record the actual
 environment, checks performed, and observed outcomes when completing release QA.

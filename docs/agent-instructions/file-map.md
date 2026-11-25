@@ -24,6 +24,8 @@ files. Update it after structural changes.
   provenance, visual-check status, and interpretation limits.
 - `docs/release-evidence.md`: release accounting/checksum results, local archive
   input index, evidence-preservation rules, and pending finalization.
+- `docs/quality/phase11-release-archive-2026-11-25.md`: accepted commit, archive
+  and secondary-copy identities, review evidence, restore scope, and closeout.
 - `src/malaria_detection/comparison_figures.py`: checksum-pinned aggregate-only
   PNG/SVG charts, plotted-value CSV, and output/environment provenance; no
   model/image/per-image-evidence loading or inference.
@@ -276,4 +278,6 @@ files. Update it after structural changes.
 - `reports/figures/`: ignored generated evaluation figures; the Phase 11 final
   comparison subdirectory contains PNG/SVG exports, source-value CSV, and
   provenance for later archival.
+- `reports/archives/`: ignored local release archives, manifests, restore notes,
+  checksums, and verification/review sidecars. Never stage these local assets.
 

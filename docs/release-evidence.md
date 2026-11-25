@@ -1,9 +1,11 @@
 # Phase 11 release evidence and archive index
 
-Recorded: 2026-11-24, Asia/Manila. Status: **release candidate, not finalized**.
-The pending cards, diagrams, QA follow-up, and plotting module are still being
-reviewed on `codex/phase11-capstone-evidence`, based on `9243404`. Final source
-commit/tag and an immutable local archive snapshot remain pending.
+Updated: 2026-11-25, Asia/Manila. **Required technical gate met; local archive and
+secondary copy verified.** The accepted source is merged PR #34 at
+`6ad08f93df44d8c18e44382f80a727045d1ba230`. The
+[archive/closeout receipt](quality/phase11-release-archive-2026-11-25.md) records
+exact paths, checksums, restore scope, reviewer receipts, and verification limits.
+Closeout documentation is prepared for review on `docs/phase11-release-archive`.
 
 ## Verification index
 
@@ -24,8 +26,9 @@ It records counts, fingerprints, 41 file checksums, verification limits, the
 working-tree baseline, and its script checksum. The earlier `release-audit.json`
 is retained; the second audit follows the final preview-provenance refresh.
 The local audit script is
-`tmp/phase11-release-audit.py`. Neither it nor this index makes the uncommitted
-working tree a finalized release.
+`tmp/phase11-release-audit.py`. That audit predates acceptance and is retained
+unchanged; the later closeout receipt establishes archive finalization against
+the accepted commit rather than treating the earlier working-tree audit as a release.
 
 Partition accounting: train 19,305 images/140 patients; validation 4,157/31;
 test 4,096/29; total 27,558 images/200 patients. There are 13,779 images per class
@@ -41,36 +44,39 @@ JSON file. The release audit recomputed that canonical identity using the origin
 serialization rule and separately recorded the file's byte checksum. Historical
 status fields, execution PIDs, source fingerprints, and bytes were retained.
 
-## Archive contents to preserve locally
+## Archive contents preserved locally
 
 | Material | Locations and handling |
 |---|---|
-| Accepted source and documentation | Record final commit/tag after review; include configuration, requirements, source/tests, cards, methodology, QA record, comparison-figure instructions, and this index. |
+| Accepted source and documentation | Commit `6ad08f9` is preserved as canonical source/history and an execution-byte snapshot, including configuration, requirements, source/tests, cards, methodology, QA record, comparison-figure instructions, and this index as it existed at that commit. The newer closeout receipt is a separate record. |
 | Historical experiment configuration and results | Preserve `reports/experiments/` tracked records, especially the final contract, preflight, refit ledger, completion record, and earlier selection/stability reviews. |
 | Local final artifact pairs | Preserve `models/final/<model_key>/` bytes and adjacent metadata, using completion's existing artifact/metadata pins. Do not rewrite lifecycle metadata. |
 | Local primary/replay evidence | Preserve the reserved `reports/experiments/phase10_final_evaluation/` directory intact, including all four prediction files, primary summary/checksum, membership, and replay records. Never delete reservations to regenerate them. |
-| Dataset identity and grouping | Preserve the local manifest CSV/JSON, official mapping CSVs, and training-fold CSV/JSON; retain their fingerprints. Raw images remain in their original local location; record backup location separately when archival is finalized. |
+| Dataset identity and grouping | Local manifest CSV/JSON, official mapping CSVs, and training-fold CSV/JSON are included with their fingerprints. Raw images remain in their original local location; this archive does not establish a separate raw-image backup. |
 | Environment evidence | Preserve `reports/environment.json`, applicable local environment reports, and `tmp/clean-environment/installed-packages.txt`; preserve recorded requirement/snapshot hashes from the QA record. Do not copy entire virtual environments as a substitute for requirements. |
 | Comparison exports | Preserve all PNG/SVG files, `plotted_values.csv`, and `provenance.json` in `reports/figures/phase11_final_comparison/`. |
 | Methodology exports and preview tooling | Preserve `reports/figures/phase11_methodology/`, its `preview-provenance.json`, and local `tmp/diagram-preview/render.cjs`, `package.json`, and `package-lock.json`. The Mermaid source remains tracked in `docs/methodology.md`. |
 | QA details | Preserve ignored `reports/experiments/phase11_manual_qa/` notes, including the disclosed additional held-out-image access. Keep per-image identifiers local. |
 
-## Finalization still required
+## Finalization record
 
-1. Review the pending source/documentation and accept the capstone evidence.
-2. Commit and integrate the release slice separately from earlier Phase 10 review
-   branches; record the exact accepted release commit/tag.
-3. Create the local archive from that accepted source state, copying the original
-   evidence bytes and derived exports without regenerating primary evaluation.
-4. Verify the archive members against their source checksums, record the archive's
-   checksum and backup location, and then close the archival gate.
+1. Capstone evidence was reviewed and integrated through PR #34; the evaluator
+   closeout review is confirmed through PR #31 conversation receipts.
+2. Source is pinned to the full accepted merge commit, not a moving branch name.
+3. A local archive copied source, original evidence bytes, and derived exports
+   without regenerating primary evaluation.
+4. All 179 ZIP members were verified, the source Git bundle restored to the
+   accepted commit, and the user-selected second local copy matched. Exact
+   checksums and locations are in the closeout receipt.
 
-No local archive has been created by this audit, and Phase 11 is not declared
-complete. Any later source change must be assessed for its affected checks.
+The archive and required technical checks are complete. The remaining workflow
+is review/commit of this closeout documentation. Any later source change must
+be assessed for its affected checks.
 Broad source-folder refactoring remains post-release work; optional bootstrap
 remains deferred and must use only saved predictions if later authorized.
 
-The evaluator closeout is merged through PR #31. Its GitHub reviews endpoint
-returned no submitted reviews when checked on 2026-11-24; any assessment performed
-outside that endpoint still needs confirmation. Merge status is not substituted
-for a documented reviewer assessment.
+The formal review arrays were empty, but both PR conversations contain completed
+Codex code-review summaries and receipts with no findings. Those receipts and
+the user's confirmation were collected on 2026-11-25 and preserved alongside
+both archive copies. This is code-review evidence, not a claim of human/security
+review. See the closeout receipt for direct source links.

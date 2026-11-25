@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-11-24
+Last updated: 2026-11-25
 
 This file records the current verified state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; modeling decisions belong in the
@@ -13,8 +13,9 @@ tracked specifications; phase definitions and gates belong only in
 - The Phase 7 baseline was merged into `main` at merge commit `621b353`.
 - The Phase 8 scope gate concluded that the remaining schedule cannot support
   optional feature ablation. Phase 9 is intentionally skipped.
-- Phase 10 final evaluation is complete. Phase 11 capstone evidence and release
-  is the next active phase; optional patient-cluster bootstrap is deferred.
+- Phase 10 final evaluation and the required Phase 11 technical gate are complete.
+  Release archive and secondary local copy are verified; closeout documentation
+  is prepared for review. Optional patient-cluster bootstrap remains deferred.
 - The frozen GNB, Random Forest, SVM, and EfficientNetB0 pipelines have been
   refitted on all 23,462 training-plus-validation rows. Their authenticated
   final artifacts are locally available with zero test rows used for fitting.
@@ -130,41 +131,30 @@ tracked specifications; phase definitions and gates belong only in
 
 ## Immediate next action
 
-The evaluator implementation and Phase 10 closeout merged through PR #31 at
-`8bc6bcc`. Dashboard routing/evidence and its documentation merged through PR #32
-into `main` at `0118d1e`. Manual/offline QA documentation merged through PR #33
-at `9243404`. The fresh-environment follow-up and capstone evidence are prepared
-for PR review on `codex/phase11-capstone-evidence`. Preserve the Phase 10 review branch.
-Existing and fresh Python environments both have user-reported four-model
-offline passes; dependencies and isolation in the fresh environment were checked
-directly. A dataset-card draft at `docs/dataset-card.md` summarizes the saved
-audit and official source links, including the publisher-overview/local patient
-count discrepancy. The four-model companion at `docs/model-cards.md` records
-frozen protocols, evidence roles, final metrics, confusion counts, and limitations.
-`docs/methodology.md` drafts the study sequence and dashboard evidence/cache flow.
-`docs/comparison-figures.md` documents an aggregate-only plotting module and
-local PNG/SVG exports under `reports/figures/phase11_final_comparison/`, with
-plotted-value CSV and source/environment/output provenance. PNGs, both Mermaid
-diagrams, and browser-rendered comparison SVGs were visually checked. The local
-release audit authenticated 41 files, including final artifact pairs and
-primary/replay/prediction evidence, recomputed manifest/split identities and
-disjointness, matched all 27,558 current approved-class image paths, and checked
-Git exclusions without decoding or rehashing raw images. `docs/release-evidence.md`
-indexes the checks and archive inputs. Review the pending source/docs before
-recording the accepted release commit and creating/verifying a local archive;
-archive finalization and Phase 11 acceptance remain pending. No fitting or
-final-test inference/replay was rerun.
-The fresh-environment QA follow-up, cards, diagrams, and plotting module form
-this review slice; final release acceptance and archival remain pending.
-Source-folder refactoring
-remains deferred until after the Phase 11 release and evidence archival.
+The evaluator closeout merged through PR #31, dashboard routing through PR #32,
+manual QA through PR #33, and capstone evidence through PR #34. Accepted source
+is `6ad08f93df44d8c18e44382f80a727045d1ba230`. The required Phase 11 technical gate
+is met, and `docs/quality/phase11-release-archive-2026-11-25.md` records the
+verified 179-member archive, checksum, restore scope, review receipts, and paths.
+Primary copy is under `reports/archives/malaria-phase11-6ad08f9-2026-11-25-v2/`;
+the verified second copy is under `D:\Coding\ML\Backup` with the same folder name.
+Both are on drive D. Raw images and the untracked EDA notebook were not copied.
+Canonical Git source/history and exact runtime/evidence bytes were preserved
+separately to retain original file/checksum identities despite line endings.
+
+Review the closeout documentation and archive ignore rule on
+`docs/phase11-release-archive`, then commit/integrate that housekeeping slice.
+Original evaluation PIDs, lifecycle fields, checksums, source fingerprints, and
+reservations remain unchanged; no training, final-test inference, or replay ran
+during archival. Reviewer assessments are confirmed by completed Codex receipts
+in PR #31/#34 conversation comments and the user's confirmation.
 Execution evidence retains the original base commit plus the exact executed
 source fingerprint; preserve those historical identities. Preserve the unrelated
 untracked EDA notebook.
 
-Continue Phase 11 using the roadmap and active checklist: dataset/model cards,
-methodology, final comparison figures, limitations, release checks, and evidence
-archival. Keep primary test evaluation and fixed-prediction replay distinct.
+After closeout integration, choose post-release work explicitly: optional
+saved-prediction bootstrap, a notebook walkthrough, or source-folder refactoring.
+Keep primary test evaluation and fixed-prediction replay distinct.
 Bootstrap confidence intervals were not computed; any later bootstrap must use
 the already saved patient-cluster predictions without new inference or fitting.
 The user ran primary evaluation and fresh-process replay successfully; closeout

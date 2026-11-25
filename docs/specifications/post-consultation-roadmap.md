@@ -1,8 +1,9 @@
 # Post-Consultation Implementation Roadmap
 
-Status: Phases 1 through 8 and Phase 10 are complete; Phase 9 was skipped.
-The one-time final test comparison and fresh-process replay are verified.
-Optional bootstrap analysis is deferred; Phase 11 evidence and release is next.
+Status: Phases 1 through 8, Phase 10, and the required Phase 11 technical gate
+are complete; Phase 9 was skipped. Final evaluation/replay and the local release
+archive/secondary copy are verified. Closeout documentation is awaiting review;
+optional bootstrap analysis remains deferred.
 Created: 2026-10-12  
 Phase and gate authority: this document
 Modeling authority: `docs/specifications/modeling-direction.md`
@@ -380,12 +381,14 @@ images per model.
 
 Purpose: make the work explainable, reproducible, and defensible.
 
-Current status: **active on 2026-11-24**. Cards, methodology diagrams, and
-comparison exports are drafted; diagram/SVG previews and release accounting
-checks passed. Review and archive finalization remain outstanding; verification
-scope and the archive-input index are in `docs/release-evidence.md`.
+Current status: **required technical gate met on 2026-11-25**. Capstone evidence
+was accepted through PR #34 at `6ad08f9`; a 179-member local archive and the
+user-selected second local copy were verified. The
+`docs/quality/phase11-release-archive-2026-11-25.md` receipt records source identity,
+checksums, locations, reviewer evidence, and scope. Closeout documentation is
+awaiting its own commit/review; original source/evaluation evidence is unchanged.
 
-- [ ] Complete dataset and model cards, methodology diagrams, experiment tables,
+- [x] Complete dataset and model cards, methodology diagrams, experiment tables,
    limitations, and leakage-prevention explanation.
 - [x] Clearly distinguish the common baseline comparison from any selected-
    classical optimization.
@@ -395,8 +398,14 @@ scope and the archive-input index are in `docs/release-evidence.md`.
    same-machine fresh-environment/offline four-model dashboard pass.
 - [x] Verify that all 27,558 images are accounted for and generated data/model
    binaries remain excluded from Git.
-- [ ] Archive the final configurations, fingerprints, environment report, and
+- [x] Archive the final configurations, fingerprints, environment report, and
    capstone-ready figures.
 
 Gate: the repository, report, and demonstration tell the same methodological
 story and reproduce the recorded results.
+
+Gate status: **met within the recorded scope**. Same-machine fresh-environment
+offline dashboard behavior is user-reported; dependency checks, dataset accounting,
+artifact/evidence hashes, and archive/secondary-copy verification were directly
+checked. This does not claim clinical validation, independent-device backup,
+cross-machine portability, or a full restored-dashboard inference run.

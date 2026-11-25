@@ -36,18 +36,18 @@ gate is met. The optional patient-cluster bootstrap is explicitly deferred;
 no uncertainty intervals were estimated. Evidence is indexed in
 `reports/experiments/phase10_final_evaluation_completion.json`.
 
-## Active: Phase 11 capstone evidence and release
+## Phase 11 technical gate met: closeout documentation awaiting review
 
-- [ ] Complete dataset/model cards, methodology diagrams, final comparison
+- [x] Complete dataset/model cards, methodology diagrams, final comparison
   tables, limitations, and leakage-prevention explanation.
-- [ ] Review dataset/model-card drafts at `docs/dataset-card.md` and
+- [x] Review dataset/model cards at `docs/dataset-card.md` and
   `docs/model-cards.md` and methodology diagrams at `docs/methodology.md`.
 - [x] Render and visually inspect both Mermaid diagrams and browser previews of
   both comparison SVGs; retain local previews and renderer provenance.
-- [ ] Review the generated final-comparison PNG/SVG figures and regeneration
+- [x] Review the generated final-comparison PNG/SVG figures and regeneration
   instructions at `docs/comparison-figures.md`; archive their CSV/provenance
   alongside the accepted exports.
-- [ ] Clearly distinguish training selection, validation diagnostics, and final
+- [x] Clearly distinguish training selection, validation diagnostics, and final
   test evidence; preserve the frozen choices and uncalibrated-score wording.
 - [x] Review and accept the implemented final-artifact/dashboard evidence
   routing: selected-pair checksum binding, historical development validation
@@ -67,12 +67,16 @@ no uncertainty intervals were estimated. Evidence is indexed in
   recompute manifest/split fingerprints and disjointness, authenticate saved final
   artifact/evidence bytes, and verify Git exclusions; see `docs/release-evidence.md`
   for scope and the ignored local audit. No raw images were decoded or rehashed.
-- [ ] Complete remaining release acceptance/review; retain explicit limits on
+- [x] Complete release acceptance/review through merged PR #34; retain explicit limits on
   unreported manual edge cases and same-machine environment reproduction.
-- [ ] Archive configurations, fingerprints, environment records, preserved
-  local final-test evidence, and capstone-ready figures.
-- [ ] Confirm reviewer assessment of the evaluator/closeout (integration is
-  complete through PR #31 at `8bc6bcc`).
+- [x] Archive configurations, fingerprints, environment records, preserved
+  local final-test evidence, and capstone-ready figures against accepted commit
+  `6ad08f9`; verify all 179 members and a second local copy under
+  `D:\Coding\ML\Backup`. See `docs/quality/phase11-release-archive-2026-11-25.md`.
+- [x] Confirm evaluator/closeout and capstone reviewer assessment using the
+  completed Codex review receipts in PR #31 and PR #34 conversation comments.
+- [ ] Review, commit, and integrate the closeout documentation separately from
+  the already accepted and archived source state.
 
 ## Deferred maintenance
 

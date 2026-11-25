@@ -42,6 +42,7 @@ reports/figures/*
 reports/environment.*.json
 reports/experiments/phase10_final_evaluation/
 reports/experiments/phase11_manual_qa/
+reports/archives/
 
 # Logs and temporary files
 *.log

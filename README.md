@@ -22,8 +22,9 @@ An archive pinned to accepted commit `6ad08f9` and a second local copy were
 verified on 2026-11-25; see the
 [closeout receipt](docs/quality/phase11-release-archive-2026-11-25.md) for scope,
 checksums, and remaining QA limits. Closeout documentation is awaiting review.
-The optional
-bootstrap is deferred. See [the measured final comparison](reports/experiments/README.md#phase-10-final-evaluation-completion)
+The separately authorized patient-cluster bootstrap completed on 2026-12-04
+using saved predictions only; see [the descriptive intervals](reports/experiments/phase10_patient_bootstrap_2026-12-04.md).
+See [the measured final comparison](reports/experiments/README.md#phase-10-final-evaluation-completion)
 and [aggregate completion evidence](reports/experiments/phase10_final_evaluation_completion.json).
 
 ## Dataset
@@ -344,7 +345,9 @@ Before every prediction request, the dashboard checks the reviewed completion
 checksum, completed evaluation/replay status, configuration, and selected
 artifact/metadata identities, including when the model is cached. Evidence
 mismatches stop the request without fallback. No evaluation or replay is rerun;
-bootstrap confidence intervals were not computed.
+the dashboard retains the original point estimates. Separately derived
+[patient-cluster intervals](reports/experiments/phase10_patient_bootstrap_2026-12-04.md)
+are available for all four pipelines; they do not change dashboard decisions.
 
 ## Documentation
 

@@ -41,6 +41,7 @@ reports/figures/*
 !reports/figures/.gitkeep
 reports/environment.*.json
 reports/experiments/phase10_final_evaluation/
+reports/experiments/patient_bootstrap/
 reports/experiments/phase11_manual_qa/
 reports/archives/
 

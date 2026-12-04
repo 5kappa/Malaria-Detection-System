@@ -46,8 +46,10 @@ false positives (67). The SVM's high recall accompanies 1,689 false positives;
 the plots describe that trade-off, not a test-driven replacement of the original
 training-selected model or a reason to retune its threshold.
 
-Cells within a patient are dependent. No bootstrap confidence intervals were
-computed and the charts make no statistical-significance or clinical-diagnostic
+Cells within a patient are dependent. These original charts contain no bootstrap
+intervals. A separate [derived report](../reports/experiments/phase10_patient_bootstrap_2026-12-04.md)
+provides descriptive patient-cluster intervals as of 2026-12-04; the historical
+chart exports and their provenance remain unchanged. The charts make no statistical-significance or clinical-diagnostic
 claim. These are descriptive frozen-pipeline comparisons. Native score magnitudes
 are not plotted or compared across families. Validation results and dashboard
 sample latencies are not substituted for final-test evidence.

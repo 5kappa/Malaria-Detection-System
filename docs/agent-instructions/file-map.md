@@ -58,6 +58,20 @@ files. Update it after structural changes.
 ## Runtime structure
 
 - `configs/pipeline.json`: executable configuration contracts.
+- `configs/patient_bootstrap.json`: separately frozen post-evaluation descriptive
+  resampling settings; does not change the historical pipeline configuration.
+- `docs/specifications/patient-cluster-bootstrap.md`: estimand, cohort choice,
+  interval rules, authentication, reproduction and interpretation limits.
+- `src/malaria_detection/patient_bootstrap.py`: authenticates saved final
+  predictions and manifest membership, reproduces observed metrics, then computes
+  fixed-prediction patient-cluster intervals without models or raw images.
+- `tests/test_patient_bootstrap.py`: synthetic multiplicity/explicit-copy metric
+  parity, undefined metrics, deterministic draws, immutable derived publication,
+  evidence/metric tampering and ambiguous grouping rejection.
+- `reports/experiments/patient_bootstrap/`: ignored derived run records, executed
+  source snapshots and aggregate replicate CSV; preserves original evaluation.
+- `reports/experiments/phase10_patient_bootstrap_2026-12-04.json` and `.md`:
+  reviewable aggregate derived results and interpretation; no patient/cell IDs.
 - `src/malaria_detection/config.py`: configuration loading and validation.
 - `src/malaria_detection/data.py`: recursive image discovery and Pillow-based
   readability, dimension, color-mode, official mapping, checksum, and connected

@@ -122,8 +122,11 @@ demographic representativeness or subgroup fairness.
 
 The 4,096 test images come from only 29 canonical patients; cells within a
 patient are not independent patient-level samples. Native model scores are
-uncalibrated. Optional patient-cluster bootstrap intervals were not computed,
-and this card makes no statistical-significance or clinical-performance claim.
+uncalibrated. The original evaluation did not compute bootstrap intervals.
+Separate [descriptive patient-cluster intervals](../reports/experiments/phase10_patient_bootstrap_2026-12-04.md)
+were computed on 2026-12-04 using saved predictions; only 29 patients support
+these approximate intervals. This card makes no statistical-significance or
+clinical-performance claim.
 
 ## Reproducibility and evidence
 

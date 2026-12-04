@@ -81,7 +81,12 @@ The later user-reported manual upload of one held-out image is disclosed in the
 [QA record](quality/phase11-manual-qa-2026-11-24.md#additional-held-out-image-access).
 It is separate from the historical primary evaluation and replay; it does not
 change their saved records or authorize model revisions. Further QA uses synthetic
-or training-partition uploads. Optional patient-cluster bootstrap remains deferred.
+or training-partition uploads. A separately authorized
+[descriptive patient-cluster bootstrap](specifications/patient-cluster-bootstrap.md)
+completed on 2026-12-04 using saved predictions only. Its
+[derived intervals](../reports/experiments/phase10_patient_bootstrap_2026-12-04.md)
+describe each frozen pipeline without significance tests or model reselection;
+they do not replace historical evaluation/replay evidence.
 
 ## Dashboard request and cache boundary
 

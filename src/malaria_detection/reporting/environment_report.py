@@ -48,7 +48,7 @@ def write_environment_report(
     output_path: str | Path,
 ) -> None:
     path = Path(output_path)
-    
+
     with path.open("w", encoding="utf-8") as env_report_file:
         json.dump(report, env_report_file, indent=2)
         env_report_file.write("\n")

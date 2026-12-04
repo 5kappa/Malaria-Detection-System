@@ -110,3 +110,8 @@ not a refactored source tree with a different fingerprint.
 No real training, final-test inference/replay, bootstrap analysis, archive
 regeneration, or live dashboard session was run. Local synthetic compatibility
 fixtures remain under ignored `.pytest_cache/refactor-persistence/`.
+
+The final cumulative diff check found one inherited whitespace-only line in the
+moved environment reporter. It was removed in a separate whitespace-only source
+fix; focused environment tests, Ruff, and the staged/cumulative diff checks were
+rerun. Executable code was unchanged from the final full-suite gate.

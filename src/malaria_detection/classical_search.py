@@ -875,7 +875,10 @@ def run_classical_searches(
 
 
 def _source_identity_paths(project_root: Path) -> list[Path]:
-    source_paths = sorted((project_root / "src" / "malaria_detection").glob("*.py"))
+    source_paths = sorted(
+        (project_root / "src" / "malaria_detection").rglob("*.py"),
+        key=lambda path: path.relative_to(project_root).as_posix(),
+    )
     source_paths.extend(
         [
             project_root / "configs" / "pipeline.json",

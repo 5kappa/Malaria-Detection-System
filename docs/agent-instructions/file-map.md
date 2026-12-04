@@ -57,6 +57,11 @@ files. Update it after structural changes.
 
 ## Runtime structure
 
+- `tests/test_source_identity.py`: recursive, deterministic, raw-byte source
+  identity regression tests for classical search, CNN stability, and final refit.
+- `docs/quality/source-refactoring-2026-12-05.md`: bounded compatibility inventory
+  and verification sequence for the post-release source package moves.
+
 - `configs/pipeline.json`: executable configuration contracts.
 - `configs/patient_bootstrap.json`: separately frozen post-evaluation descriptive
   resampling settings; does not change the historical pipeline configuration.

@@ -87,7 +87,10 @@ def _sha256_file(path: Path) -> str:
 
 
 def _source_identity(project_root: Path) -> dict[str, object]:
-    source_paths = sorted((project_root / "src" / "malaria_detection").glob("*.py"))
+    source_paths = sorted(
+        (project_root / "src" / "malaria_detection").rglob("*.py"),
+        key=lambda path: path.relative_to(project_root).as_posix(),
+    )
     source_paths.extend(
         path
         for path in (

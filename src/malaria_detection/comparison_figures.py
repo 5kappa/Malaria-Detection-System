@@ -12,6 +12,8 @@ from pathlib import Path
 import matplotlib
 from matplotlib.figure import Figure
 
+import malaria_detection
+
 COMPLETION_RELATIVE = Path("reports/experiments/phase10_final_evaluation_completion.json")
 COMPLETION_SHA256 = "913f63f98e69fbaeb18f0ec23e6a21925218494ed818ef6422c9e4c3464fc42e"
 OUTPUT_RELATIVE = Path("reports/figures/phase11_final_comparison")
@@ -139,7 +141,7 @@ def generate_comparison_figures(project_root: Path) -> Path:
 
 
 def main() -> None:
-    print(generate_comparison_figures(Path(__file__).resolve().parents[2]))
+    print(generate_comparison_figures(Path(malaria_detection.__file__).resolve().parents[2]))
 
 
 if __name__ == "__main__":

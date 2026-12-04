@@ -59,6 +59,8 @@ files. Update it after structural changes.
 
 - `tests/test_source_identity.py`: recursive, deterministic, raw-byte source
   identity regression tests for classical search, CNN stability, and final refit.
+- `tests/test_reporting_entrypoints.py`: package-anchored project-root discovery
+  for figure and bootstrap commands, verified without executing real analyses.
 - `docs/quality/source-refactoring-2026-12-05.md`: bounded compatibility inventory
   and verification sequence for the post-release source package moves.
 

@@ -45,3 +45,7 @@ are part of maintenance verification.
 
 - Recursive discovery: 24 focused tests and 2,117 full-suite tests passed;
   two known SVC warnings. Ruff and whitespace checks passed. No modules moved.
+- Location preparation: 46 focused tests and 2,120 full-suite tests passed;
+  two known SVC warnings. Ruff and whitespace checks passed. Package anchoring,
+  explicit bootstrap snapshot inputs, snapshot bytes/hashes, and rejection of
+  mid-analysis source mutation were checked using synthetic inputs.

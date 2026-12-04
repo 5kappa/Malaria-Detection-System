@@ -14,6 +14,8 @@ from typing import cast
 
 import numpy as np
 
+import malaria_detection
+
 from .config import EXPECTED_CLASS_MAPPING, load_config
 from .manifest import fingerprint_manifest, fingerprint_split_assignments
 from .preprocessing import (
@@ -293,7 +295,7 @@ def build_foreground_mask_audit_report(
         expected_split_fingerprint,
     )
     driver_path = Path(__file__).resolve()
-    preprocessing_path = driver_path.with_name("preprocessing.py")
+    preprocessing_path = Path(malaria_detection.__file__).resolve().with_name("preprocessing.py")
 
     audit.update(
         {

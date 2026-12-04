@@ -14,6 +14,8 @@ from typing import cast
 
 import numpy as np
 
+import malaria_detection
+
 from .config import EXPECTED_CLASS_MAPPING, load_config
 from .manifest import fingerprint_manifest, fingerprint_split_assignments
 from .preprocessing import decode_image
@@ -75,7 +77,7 @@ def _validate_output_path(
     resolved_output = output_path.resolve()
     output_identity = _filesystem_identity(resolved_output)
     driver_path = Path(__file__).resolve()
-    preprocessing_path = driver_path.with_name("preprocessing.py")
+    preprocessing_path = Path(malaria_detection.__file__).resolve().with_name("preprocessing.py")
     static_inputs = {
         "configuration": config_path,
         "manifest": manifest_path,
@@ -441,7 +443,7 @@ def build_cnn_geometry_audit_report(
         expected_split_fingerprint,
     )
     driver_path = Path(__file__).resolve()
-    preprocessing_path = driver_path.with_name("preprocessing.py")
+    preprocessing_path = Path(malaria_detection.__file__).resolve().with_name("preprocessing.py")
 
     audit.update(
         {

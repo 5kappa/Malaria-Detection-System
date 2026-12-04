@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
+import malaria_detection
 from malaria_detection.data import compute_sha256
 from malaria_detection.environment_report import build_environment_report
 from malaria_detection.manifest import (
@@ -207,6 +208,13 @@ def authenticate_inputs(root: Path, protocol: dict) -> tuple[dict, list, dict, d
     return completion, expected, arrays, {"input_sha256": hashes, "cohort": cohort}
 
 
+def _source_snapshot_paths(project_root: Path) -> list[Path]:
+    """List implementation sources, including the executing analysis module."""
+    package = project_root / "src/malaria_detection"
+    return [Path(__file__).resolve(), *(package / name for name in
+            ("data.py", "config.py", "manifest.py", "environment_report.py"))]
+
+
 def run_bootstrap(project_root: Path, evidence_root: Path) -> Path:
     root, evidence_root = project_root.resolve(), evidence_root.resolve()
     config_path = root / "configs/patient_bootstrap.json"
@@ -217,8 +225,7 @@ def run_bootstrap(project_root: Path, evidence_root: Path) -> Path:
     output = root / "reports/experiments/patient_bootstrap" / protocol["analysis_date_local"]
     _require(not output.exists(), "Derived output exists; preserve it, do not rerun for nicer intervals")
     output.mkdir(parents=True)
-    source_paths = [Path(__file__).resolve(), *(root / "src/malaria_detection" / name for name in
-                    ("data.py", "config.py", "manifest.py", "environment_report.py"))]
+    source_paths = _source_snapshot_paths(root)
     source_hashes = {}
     for path in source_paths:
         payload = path.read_bytes()
@@ -289,7 +296,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence-root", required=True, type=Path)
     args = parser.parse_args()
-    print(run_bootstrap(Path(__file__).resolve().parents[2], args.evidence_root))
+    print(run_bootstrap(Path(malaria_detection.__file__).resolve().parents[2], args.evidence_root))
 
 
 if __name__ == "__main__":

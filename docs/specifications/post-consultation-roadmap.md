@@ -2,8 +2,9 @@
 
 Status: Phases 1 through 8, Phase 10, and the required Phase 11 technical gate
 are complete; Phase 9 was skipped. Final evaluation/replay and the local release
-archive/secondary copy are verified. Closeout documentation is awaiting review;
-separately authorized descriptive bootstrap analysis completed on 2026-12-04.
+archive/secondary copy are verified. Closeout documentation merged through
+PR #35 at `677582a`; the descriptive bootstrap ran on 2026-12-04 and merged
+through PR #36 at `8d58fe0` on 2026-12-05 (Asia/Manila).
 Created: 2026-10-12  
 Phase and gate authority: this document
 Modeling authority: `docs/specifications/modeling-direction.md`
@@ -394,7 +395,8 @@ was accepted through PR #34 at `6ad08f9`; a 179-member local archive and the
 user-selected second local copy were verified. The
 `docs/quality/phase11-release-archive-2026-11-25.md` receipt records source identity,
 checksums, locations, reviewer evidence, and scope. Closeout documentation is
-awaiting its own commit/review; original source/evaluation evidence is unchanged.
+merged separately through PR #35 at `677582a`; original source/evaluation
+evidence is unchanged.
 
 - [x] Complete dataset and model cards, methodology diagrams, experiment tables,
    limitations, and leakage-prevention explanation.

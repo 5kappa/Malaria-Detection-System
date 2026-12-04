@@ -53,8 +53,10 @@ explicitly deferred; no uncertainty intervals were estimated then. Evidence is i
   `reports/experiments/phase10_patient_bootstrap_2026-12-04.md`.
 - [x] User reviewed the bootstrap implementation and derived report and
   authorized committing/pushing this separate feature branch on 2026-12-05.
+- [x] Integrate the reviewed bootstrap through PR #36 at `8d58fe0` on
+  2026-12-05 (Asia/Manila). No additional analysis is pending.
 
-## Phase 11 technical gate met: closeout documentation awaiting review
+## Completed: Phase 11 technical gate and closeout documentation
 
 - [x] Complete dataset/model cards, methodology diagrams, final comparison
   tables, limitations, and leakage-prevention explanation.
@@ -93,8 +95,8 @@ explicitly deferred; no uncertainty intervals were estimated then. Evidence is i
   `D:\Coding\ML\Backup`. See `docs/quality/phase11-release-archive-2026-11-25.md`.
 - [x] Confirm evaluator/closeout and capstone reviewer assessment using the
   completed Codex review receipts in PR #31 and PR #34 conversation comments.
-- [ ] Review, commit, and integrate the closeout documentation separately from
-  the already accepted and archived source state.
+- [x] Review, commit, and integrate the closeout documentation separately from
+  the already accepted and archived source state (PR #35 at `677582a`).
 
 ## Deferred maintenance
 

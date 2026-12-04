@@ -21,7 +21,8 @@ environment isolation, and dependency consistency were independently checked.
 An archive pinned to accepted commit `6ad08f9` and a second local copy were
 verified on 2026-11-25; see the
 [closeout receipt](docs/quality/phase11-release-archive-2026-11-25.md) for scope,
-checksums, and remaining QA limits. Closeout documentation is awaiting review.
+checksums, and remaining QA limits. Closeout documentation merged through PR #35
+at `677582a`; the descriptive bootstrap merged through PR #36 at `8d58fe0`.
 The separately authorized patient-cluster bootstrap completed on 2026-12-04
 using saved predictions only; see [the descriptive intervals](reports/experiments/phase10_patient_bootstrap_2026-12-04.md).
 See [the measured final comparison](reports/experiments/README.md#phase-10-final-evaluation-completion)

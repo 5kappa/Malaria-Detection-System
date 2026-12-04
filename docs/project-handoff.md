@@ -15,8 +15,9 @@ tracked specifications; phase definitions and gates belong only in
   optional feature ablation. Phase 9 is intentionally skipped.
 - Phase 10 final evaluation and the required Phase 11 technical gate are complete.
   Release archive and secondary local copy are verified; closeout documentation
-  is prepared for review. The separately authorized descriptive patient-cluster
-  bootstrap completed on 2026-12-04; its report is separate from original evidence.
+  merged through PR #35 at `677582a`. The separately authorized descriptive
+  patient-cluster bootstrap ran on 2026-12-04 and merged through PR #36 at
+  `8d58fe0` on 2026-12-05; its report is separate from original evidence.
 - The frozen GNB, Random Forest, SVM, and EfficientNetB0 pipelines have been
   refitted on all 23,462 training-plus-validation rows. Their authenticated
   final artifacts are locally available with zero test rows used for fitting.
@@ -133,10 +134,10 @@ tracked specifications; phase definitions and gates belong only in
 
 ## Immediate next action
 
-Post-evaluation update: bootstrap ran on 2026-12-04; the user reviewed the slice
-and authorized committing/pushing on 2026-12-05. Open a separate PR from
-`analysis/patient-cluster-bootstrap` in the isolated worktree
-`D:\Coding\ML\malaria-bootstrap`. Protocol:
+Bootstrap analysis and review are complete: PR #36 merged into `main` at
+`8d58fe06a361143a0cc60d205f0dae280c7f8685` on 2026-12-05 (Asia/Manila).
+No additional bootstrap run, inference, fitting or model selection is needed.
+Protocol:
 `docs/specifications/patient-cluster-bootstrap.md`; results:
 `reports/experiments/phase10_patient_bootstrap_2026-12-04.md` and companion
 JSON/SHA-256. The run used authenticated fixed saved predictions, 10,000
@@ -152,10 +153,13 @@ after the user requested skipping prediction questions. Do not mark mastery.
 
 The closeout/deferral paragraphs below record the earlier release handoff;
 current bootstrap status is the dated update above. Maintenance proceeds in a
-separate chat/checkout and is independently reviewable. Commit/push is authorized;
-the user will open the PR. The feature branch was fast-forwarded to freshly
-fetched `origin/main` at `677582a` before committing; the historical execution
-base/source records remain unchanged.
+separate chat/checkout and is independently reviewable. The bootstrap feature
+commit is `9f547e9`; its parent was freshly fetched `origin/main` at `677582a`.
+The historical execution base/source records remain unchanged. The user
+authorized this documentation cleanup directly on `main` and retirement of the
+execution worktree after preserving its ignored run. Local retention locations
+and verification requirements are in the bootstrap protocol's reproduction
+section. Do not remove an execution worktree before verifying those copies.
 
 ### Historical release handoff (2026-11-25)
 

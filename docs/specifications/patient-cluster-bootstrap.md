@@ -119,3 +119,23 @@ Reviewable outputs are
 and its companion aggregate JSON/SHA-256. The ignored run retains the complete
 aggregate replicate CSV and a checksum manifest. Neither tracked report exposes
 individual cell/patient identities.
+
+### Retiring the execution worktree
+
+PR #36 merged the reviewed analysis at `8d58fe0` on 2026-12-05 (Asia/Manila).
+The execution worktree is disposable only after its ignored run is preserved.
+Retain the complete run under
+`D:\Coding\ML\Malaria Detection System\reports\archives\patient-bootstrap-2026-12-04\run\`
+and a second copy under
+`D:\Coding\ML\Backup\patient-bootstrap-2026-12-04\run\`.
+Keep the reviewed aggregate JSON/Markdown/SHA-256 beside each run, together with
+a separate preservation receipt recording all relative filenames, byte counts
+and SHA-256 hashes. Verify both copies against the source inventory and verify
+the run's existing checksum manifest before removing the worktree. Both copies
+are local on drive D; no independent-device backup is implied.
+
+These are separate post-evaluation retention folders. Do not modify the earlier
+179-member release archive, its backup/manifest, or original evaluation evidence.
+The source snapshots and run/protocol/input hashes retain the exact execution
+identity even after the checkout is removed. Reproduction still requires the
+original excluded prediction and manifest inputs in the evidence root.

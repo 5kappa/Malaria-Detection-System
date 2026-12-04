@@ -9,12 +9,12 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from malaria_detection import final_evaluation as evaluation
 from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
-from malaria_detection.final_refit import build_final_refit_plan
+from malaria_detection.finalization import final_evaluation as evaluation
+from malaria_detection.finalization.final_refit import build_final_refit_plan
 
 
 def _manifest(tmp_path: Path) -> tuple[dict, dict, list[dict]]:

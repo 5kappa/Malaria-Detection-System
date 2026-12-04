@@ -10,7 +10,7 @@ from typing import cast
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from malaria_detection.final_refit import (
+from malaria_detection.finalization.final_refit import (
     FINAL_REFIT_PARTITIONS,
     build_final_refit_plan,
 )

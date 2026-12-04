@@ -24,7 +24,7 @@ from malaria_detection.cnn.cnn_training import (
     FinalRefitStageResult,
     fit_cnn_stage_fixed_epochs,
 )
-from malaria_detection.final_refit_checkpoint import (
+from malaria_detection.finalization.final_refit_checkpoint import (
     FinalRefitCheckpointIdentity,
     build_final_refit_checkpoint,
     publish_final_refit_checkpoint,

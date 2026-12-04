@@ -14,7 +14,9 @@ COMMANDS = {
     "malaria_detection.environment_report": "malaria_detection.reporting.environment_report",
     "malaria_detection.cnn_geometry_audit": "malaria_detection.reporting.cnn_geometry_audit",
     "malaria_detection.comparison_figures": "malaria_detection.reporting.comparison_figures",
-    "malaria_detection.patient_bootstrap": "malaria_detection.reporting.patient_bootstrap"
+    "malaria_detection.patient_bootstrap": "malaria_detection.reporting.patient_bootstrap",
+    "malaria_detection.final_refit_runner": "malaria_detection.finalization.final_refit_runner",
+    "malaria_detection.final_evaluation_runner": "malaria_detection.finalization.final_evaluation_runner"
 }
 
 

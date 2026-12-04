@@ -33,7 +33,7 @@ from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
-from malaria_detection.final_refit import (
+from malaria_detection.finalization.final_refit import (
     ClassicalFinalRefitResult,
     FinalRefitPlan,
 )

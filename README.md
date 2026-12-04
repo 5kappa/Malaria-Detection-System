@@ -1,6 +1,6 @@
 # Malaria Detection System
 
-Source modules are being organized into responsibility-based subpackages. Commands
+Source modules are organized into responsibility-based subpackages. Commands
 below use their current implementation paths. Supported old command names remain
 available through small CLI forwarders; see the
 [compatibility inventory](docs/quality/source-refactoring-2026-12-05.md).
@@ -233,7 +233,7 @@ final-output paths without opening an image. Run the preflight first:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner `
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_refit_runner `
   --preflight-only
 ```
 
@@ -241,14 +241,14 @@ Start a new final refit only when the preflight reports `"status": "ready"`:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner --run
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_refit_runner --run
 ```
 
 Resume an interrupted run, or authenticate an already completed run, with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner --resume
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_refit_runner --resume
 ```
 
 The fresh-run command refuses an existing progress ledger or final artifact.
@@ -278,7 +278,7 @@ From the repository root, inspect the current preflight:
 
 ```powershell
 $env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_evaluation_runner
 ```
 
 After a run is reserved, this default command deliberately refuses another
@@ -298,7 +298,7 @@ and preflight before explicitly authorizing test access. Only after that
 confirmation, use the exact `preflight_sha256` printed by the reviewed preflight:
 
 ```powershell
-.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner `
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_evaluation_runner `
   --open-test --preflight-sha256 '<reviewed preflight_sha256>'
 ```
 
@@ -323,7 +323,7 @@ After successful primary evaluation, verify the saved predictions from a new
 process with the same source, environment, configuration, and artifacts:
 
 ```powershell
-.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner --verify-saved
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_evaluation_runner --verify-saved
 ```
 
 This separate, once-only replay compares saved IDs, labels, decisions, score

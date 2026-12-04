@@ -8,7 +8,7 @@ import pytest
 
 from malaria_detection.classical.classical_search import SearchCandidate
 from malaria_detection.config import load_config
-from malaria_detection.final_refit import (
+from malaria_detection.finalization.final_refit import (
     ClassicalFinalRefitData,
     build_final_refit_plan,
     fit_frozen_classical_candidates,
@@ -174,7 +174,7 @@ def test_fit_frozen_classical_candidates_builds_fresh_train_plus_validation_pipe
         return pipeline
 
     monkeypatch.setattr(
-        "malaria_detection.final_refit.build_classical_pipeline",
+        "malaria_detection.finalization.final_refit.build_classical_pipeline",
         build,
     )
     data = ClassicalFinalRefitData(
@@ -206,7 +206,7 @@ def test_fit_frozen_classical_candidates_rejects_candidate_drift_before_building
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "malaria_detection.final_refit.build_classical_pipeline",
+        "malaria_detection.finalization.final_refit.build_classical_pipeline",
         lambda *_args, **_kwargs: pytest.fail("pipeline must not be built"),
     )
     candidates = list(_frozen_candidates())

@@ -37,7 +37,7 @@ from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
-from malaria_detection.final_refit import FinalRefitPlan
+from malaria_detection.finalization.final_refit import FinalRefitPlan
 
 SPLIT_FINGERPRINT = "a" * 64
 MANIFEST_FINGERPRINT = "b" * 64

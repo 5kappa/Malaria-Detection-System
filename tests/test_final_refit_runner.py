@@ -7,12 +7,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from malaria_detection import final_refit_runner as runner_module
 from malaria_detection.artifact_publication import ReviewedCnnIdentity
 from malaria_detection.artifacts import DatasetIdentity
 from malaria_detection.classical.classical_search import SearchCandidate
-from malaria_detection.final_refit_checkpoint import new_final_refit_progress
-from malaria_detection.final_refit_runner import (
+from malaria_detection.finalization import final_refit_runner as runner_module
+from malaria_detection.finalization.final_refit_checkpoint import (
+    new_final_refit_progress,
+)
+from malaria_detection.finalization.final_refit_runner import (
     _classical_output_state,
     _recover_incomplete_classical_outputs,
     _recover_incomplete_cnn_outputs,
@@ -64,11 +66,11 @@ def _patch_authenticated_inputs(
 ) -> None:
     identity = DatasetIdentity("a" * 64, "b" * 64)
     monkeypatch.setattr(
-        "malaria_detection.final_refit_runner.load_authenticated_dataset_identity",
+        "malaria_detection.finalization.final_refit_runner.load_authenticated_dataset_identity",
         lambda *_args: identity,
     )
     monkeypatch.setattr(
-        "malaria_detection.final_refit_runner.load_authenticated_manifest_rows",
+        "malaria_detection.finalization.final_refit_runner.load_authenticated_manifest_rows",
         lambda *_args: [
             {"relative_path": "train.png", "partition": "train"},
             {"relative_path": "validation.png", "partition": "validation"},
@@ -76,7 +78,7 @@ def _patch_authenticated_inputs(
         ],
     )
     monkeypatch.setattr(
-        "malaria_detection.final_refit_runner.load_classical_search_evidence",
+        "malaria_detection.finalization.final_refit_runner.load_classical_search_evidence",
         lambda *_args: {
             "manifest_fingerprint": identity.manifest_fingerprint,
             "split_fingerprint": identity.split_fingerprint,
@@ -86,16 +88,16 @@ def _patch_authenticated_inputs(
         },
     )
     monkeypatch.setattr(
-        "malaria_detection.final_refit_runner.load_frozen_classical_candidates",
+        "malaria_detection.finalization.final_refit_runner.load_frozen_classical_candidates",
         lambda *_args: _candidates(),
     )
     checkpoint_sha256 = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
     monkeypatch.setattr(
-        "malaria_detection.final_refit_runner.load_reviewed_seed42_identity",
+        "malaria_detection.finalization.final_refit_runner.load_reviewed_seed42_identity",
         lambda *_args: ReviewedCnnIdentity(checkpoint_sha256, "c" * 64),
     )
     monkeypatch.setattr(
-        "malaria_detection.final_refit_runner.validate_cnn_checkpoint",
+        "malaria_detection.finalization.final_refit_runner.validate_cnn_checkpoint",
         lambda *_args: None,
     )
 

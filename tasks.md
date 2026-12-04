@@ -98,13 +98,22 @@ explicitly deferred; no uncertainty intervals were estimated then. Evidence is i
 - [x] Review, commit, and integrate the closeout documentation separately from
   the already accepted and archived source state (PR #35 at `677582a`).
 
-## Deferred maintenance
+## Post-release source organization
 
-- Broad code-complexity refactoring is deferred until after the capstone
-  release. The working baseline will not be redesigned before final evaluation.
-- Potential future maintenance includes configuration-validation reduction,
-  evidence-authentication consolidation, and removal of compatibility wrappers
-  only after supported callers and historical workflows are traced.
+- [x] Inventory command, persistence, source identity, and bootstrap snapshot
+  compatibility before moving modules.
+- [x] Fix and test all three recursive raw-byte source scans separately.
+- [x] Prepare report root discovery and implementation source paths separately.
+- [x] Move dataset, classical, CNN, reporting (including bootstrap), and
+  finalization modules in independently verified slices; retain filenames.
+- [x] Preserve ten supported old CLI names with minimal forwarders; update
+  implementation imports, current commands, architecture, and the file map.
+- [x] Run focused checks and the full suite before accepting each slice; final
+  result: 2,131 tests passed, two known SVC warnings, Ruff/whitespace passed.
+  See `docs/quality/source-refactoring-2026-12-05.md` for compatibility evidence.
+- Configuration-validation reduction and evidence-authentication consolidation
+  remain separate future work. No unrelated cleanup or experiment changes are
+  included in source organization.
 
 ## Later phases
 

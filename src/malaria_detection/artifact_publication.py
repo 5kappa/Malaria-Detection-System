@@ -46,7 +46,7 @@ from malaria_detection.cnn.cnn_feasibility import build_stage1_model
 from malaria_detection.cnn.cnn_training import FinalCnnRefitResult
 from malaria_detection.config import load_config
 from malaria_detection.dataset.manifest import fingerprint_split_assignments
-from malaria_detection.final_refit import (
+from malaria_detection.finalization.final_refit import (
     ClassicalFinalRefitResult,
     FinalRefitPlan,
 )

@@ -27,7 +27,10 @@ from malaria_detection.classical.feature_extraction import (
 )
 from malaria_detection.cnn.cnn_feasibility import build_stage1_model
 from malaria_detection.dataset.manifest import fingerprint_split_assignments
-from malaria_detection.final_refit import FinalRefitPlan, build_final_refit_plan
+from malaria_detection.finalization.final_refit import (
+    FinalRefitPlan,
+    build_final_refit_plan,
+)
 
 Config = Mapping[str, Any]
 

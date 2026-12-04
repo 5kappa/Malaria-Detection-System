@@ -102,12 +102,8 @@ Malaria Detection System/
 |       |-- config.py
 |       |-- environment_report.py
 |       |-- feature_extraction.py
-|       |-- final_evaluation.py
 |       |-- final_evaluation_runner.py
-|       |-- final_refit.py
-|       |-- final_refit_checkpoint.py
 |       |-- final_refit_runner.py
-|       |-- final_refit_training.py
 |       |-- inference.py
 |       |-- manifest.py
 |       |-- patient_bootstrap.py
@@ -133,6 +129,14 @@ Malaria Detection System/
 |       |   |-- data.py
 |       |   |-- folds.py
 |       |   `-- manifest.py
+|       |-- finalization/
+|       |   |-- __init__.py
+|       |   |-- final_evaluation.py
+|       |   |-- final_evaluation_runner.py
+|       |   |-- final_refit.py
+|       |   |-- final_refit_checkpoint.py
+|       |   |-- final_refit_runner.py
+|       |   `-- final_refit_training.py
 |       `-- reporting/
 |           |-- __init__.py
 |           |-- cnn_geometry_audit.py
@@ -160,6 +164,14 @@ Malaria Detection System/
 |-- architecture.md
 `-- tasks.md
 ```
+
+The source subpackages group dataset identity, classical development, CNN
+development, finalization, and reporting. Shared configuration, preprocessing,
+artifact handling, and inference stay at the package root. Ten root modules are
+CLI forwarders for existing command names; Python callers import implementations
+from the subpackages. Package initializers do not eagerly import workflows.
+The [maintenance inventory](docs/quality/source-refactoring-2026-12-05.md)
+records command compatibility, persistence checks, and source identity rules.
 
 The existing `data/raw/processed/` directory is not part of the proposed flow. Generated outputs belong in the top-level `data/processed/` directory so that raw inputs remain immutable.
 

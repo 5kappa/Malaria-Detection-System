@@ -57,6 +57,12 @@ files. Update it after structural changes.
 
 ## Runtime structure
 
+Implementation groups are `dataset/`, `classical/`, `cnn/`, `finalization/`, and
+`reporting/`. Shared modules remain at the package root. The ten CLI forwarders
+and the five commands that now use subpackage paths are listed in
+`docs/quality/source-refactoring-2026-12-05.md`; internal imports target the
+implementations. All original filenames are retained.
+
 - `tests/test_source_identity.py`: recursive, deterministic, raw-byte source
   identity regression tests for classical search, CNN stability, and final refit.
 - `tests/test_reporting_entrypoints.py`: package-anchored project-root discovery
@@ -130,23 +136,23 @@ files. Update it after structural changes.
 - `src/malaria_detection/cnn/cnn_training.py`: one-logit two-stage training,
   validation-BCE early stopping, best-checkpoint restoration, and epoch progress,
   plus the separate fixed 7/20 final-refit path with no validation selection.
-- `src/malaria_detection/final_refit.py`: metadata-only final-refit planning that
+- `src/malaria_detection/finalization/final_refit.py`: metadata-only final-refit planning that
   preserves manifest order, selects training plus validation rows, fingerprints
   their membership, aligns the classical feature cache to that test-free fit
   order, builds fresh frozen-candidate classical pipelines for the combined fit
   rows, and fails closed if a fit collection contains test, excluded, unknown,
   duplicate, missing-cache, or incomplete partition rows.
-- `src/malaria_detection/final_refit_runner.py`: Phase 10 command boundary with
+- `src/malaria_detection/finalization/final_refit_runner.py`: Phase 10 command boundary with
   an authentication-only preflight for dataset/split identity, frozen classical
   selection, reviewed seed-42 CNN input, feature-cache presence, fixed protocol,
   and empty final-output paths, plus explicit `--run`/`--resume` orchestration
   for classical refitting, resumable DirectML CNN training, trusted final
   publication, interrupted-publication recovery, completed-ledger checksum
   verification, reload validation, and pending-test completion.
-- `src/malaria_detection/final_refit_checkpoint.py`: SHA-authenticated,
+- `src/malaria_detection/finalization/final_refit_checkpoint.py`: SHA-authenticated,
   identity-bound epoch checkpoints and an atomic progress ledger that preserves
   model, optimizer, stage, history, Torch, shuffle, and augmentation state.
-- `src/malaria_detection/final_refit_training.py`: resume-aware fixed 7/20 CNN
+- `src/malaria_detection/finalization/final_refit_training.py`: resume-aware fixed 7/20 CNN
   stage orchestration with a fresh Stage-2 optimizer and no validation-driven
   selection.
 - `src/malaria_detection/cnn/cnn_stability_runner.py`: DirectML preflight and
@@ -198,11 +204,11 @@ files. Update it after structural changes.
   authenticates inputs without training/test access and refuses existing final
   outputs, plus interrupted-publication recovery, completed-artifact checksum
   enforcement, and mocked end-to-end run/publication/recovery-ledger completion.
-- `src/malaria_detection/final_evaluation_runner.py`: label-blind final preflight,
+- `src/malaria_detection/finalization/final_evaluation_runner.py`: label-blind final preflight,
   checksum-bound explicit opening authorization, exclusive one-attempt reservation,
   source/environment evidence, immutable primary reports, and once-only
   fresh-process saved-prediction comparison.
-- `src/malaria_detection/final_evaluation.py`: post-authorization manifest/split
+- `src/malaria_detection/finalization/final_evaluation.py`: post-authorization manifest/split
   and test-ID authentication, trusted final-model loading, canonical native
   inference, per-row durable prediction evidence, fixed-score metrics/ROC data,
   and synthetic-only repeated latency measurement.

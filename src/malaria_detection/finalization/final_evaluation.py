@@ -31,7 +31,7 @@ from malaria_detection.dataset.manifest import (
     assert_partition_disjointness,
     fingerprint_split_assignments,
 )
-from malaria_detection.final_refit import build_final_refit_plan
+from malaria_detection.finalization.final_refit import build_final_refit_plan
 from malaria_detection.inference import predict_classical_image, predict_cnn_image
 
 MODEL_ORDER = ("cnn", "gaussian_naive_bayes", "random_forest", "svm")

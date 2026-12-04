@@ -95,8 +95,6 @@ Malaria Detection System/
 |       |-- __init__.py
 |       |-- artifact_publication.py
 |       |-- artifacts.py
-|       |-- classical_search.py
-|       |-- classical_selection_benchmark.py
 |       |-- classical_validation.py
 |       |-- cnn_data.py
 |       |-- cnn_feasibility.py
@@ -107,9 +105,7 @@ Malaria Detection System/
 |       |-- comparison_figures.py
 |       |-- config.py
 |       |-- environment_report.py
-|       |-- feature_cache.py
 |       |-- feature_extraction.py
-|       |-- features.py
 |       |-- final_evaluation.py
 |       |-- final_evaluation_runner.py
 |       |-- final_refit.py
@@ -121,7 +117,15 @@ Malaria Detection System/
 |       |-- manifest.py
 |       |-- patient_bootstrap.py
 |       |-- preprocessing.py
-|       |-- registry.py
+|       |-- classical/
+|       |   |-- __init__.py
+|       |   |-- classical_search.py
+|       |   |-- classical_selection_benchmark.py
+|       |   |-- classical_validation.py
+|       |   |-- feature_cache.py
+|       |   |-- feature_extraction.py
+|       |   |-- features.py
+|       |   `-- registry.py
 |       `-- dataset/
 |           |-- __init__.py
 |           |-- data.py

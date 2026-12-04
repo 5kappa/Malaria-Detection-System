@@ -3,14 +3,14 @@ import json
 import numpy as np
 import pytest
 
-from malaria_detection.dataset.manifest import fingerprint_manifest
-from malaria_detection.feature_cache import (
+from malaria_detection.classical.feature_cache import (
     build_feature_cache_key,
     fingerprint_feature_configuration,
     fingerprint_feature_source,
     load_feature_cache,
     write_feature_cache,
 )
+from malaria_detection.dataset.manifest import fingerprint_manifest
 
 SHARED_CONFIG = {
     "exif_transpose": True,

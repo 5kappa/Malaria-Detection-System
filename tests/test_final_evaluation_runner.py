@@ -12,7 +12,7 @@ from malaria_detection.artifacts import (
     EXPECTED_CLASSICAL_SELECTIONS,
     fingerprint_cnn_transform_configuration,
 )
-from malaria_detection.feature_cache import fingerprint_feature_configuration
+from malaria_detection.classical.feature_cache import fingerprint_feature_configuration
 from malaria_detection.final_evaluation_runner import run_final_evaluation_preflight
 from malaria_detection.inference import InferenceResult
 

@@ -18,6 +18,9 @@ from typing import Any, cast
 import numpy as np
 import torch
 
+from malaria_detection.classical.feature_extraction import (
+    load_authenticated_manifest_rows,
+)
 from malaria_detection.dataset.manifest import fingerprint_split_assignments
 
 from .cnn_feasibility import (
@@ -29,7 +32,6 @@ from .cnn_feasibility import (
     train_stage1_batch,
 )
 from .config import load_config
-from .feature_extraction import load_authenticated_manifest_rows
 from .preprocessing import decode_image, preprocess_cnn_batch
 
 REPORT_SCHEMA_VERSION = 2

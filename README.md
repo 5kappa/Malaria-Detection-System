@@ -138,7 +138,7 @@ From the repository root in an activated PowerShell environment, run:
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $expectedManifestFingerprint = "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f"
-python -m malaria_detection.feature_extraction `
+python -m malaria_detection.classical.feature_extraction `
   --project-root . `
   --config configs/pipeline.json `
   --manifest data/interim/dataset_manifest.csv `

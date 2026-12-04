@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from malaria_detection import features
-from malaria_detection.features import (
+from malaria_detection.classical import features
+from malaria_detection.classical.features import (
     extract_classical_features,
     extract_hog_features,
     extract_hsv_histogram,

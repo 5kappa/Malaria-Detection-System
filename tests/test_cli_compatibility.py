@@ -6,7 +6,11 @@ import sys
 
 import pytest
 
-COMMANDS = {'malaria_detection.manifest': 'malaria_detection.dataset.manifest'}
+COMMANDS = {
+    "malaria_detection.manifest": "malaria_detection.dataset.manifest",
+    "malaria_detection.feature_extraction": "malaria_detection.classical.feature_extraction",
+    "malaria_detection.classical_validation": "malaria_detection.classical.classical_validation",
+}
 
 
 @pytest.mark.parametrize("old,new", COMMANDS.items())

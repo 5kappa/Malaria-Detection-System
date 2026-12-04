@@ -21,7 +21,7 @@ from malaria_detection.artifacts import (
     load_authenticated_artifact_metadata,
     resolve_trusted_artifact_paths,
 )
-from malaria_detection.classical_search import SearchCandidate
+from malaria_detection.classical.classical_search import SearchCandidate
 from malaria_detection.cnn_training import (
     FinalCnnRefitResult,
     FinalRefitEpochRecord,

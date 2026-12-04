@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from malaria_detection.classical_search import SearchCandidate
+from malaria_detection.classical.classical_search import SearchCandidate
 from malaria_detection.config import load_config
 from malaria_detection.final_refit import (
     ClassicalFinalRefitData,

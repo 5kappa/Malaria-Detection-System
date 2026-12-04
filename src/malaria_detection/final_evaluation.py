@@ -22,14 +22,14 @@ from malaria_detection.artifacts import (
     load_trusted_random_forest_pipeline,
     load_trusted_svm_pipeline,
 )
-from malaria_detection.classical_validation import _validation_metrics
+from malaria_detection.classical.classical_validation import _validation_metrics
+from malaria_detection.classical.feature_extraction import (
+    _resolve_image_path,
+    load_authenticated_manifest_rows,
+)
 from malaria_detection.dataset.manifest import (
     assert_partition_disjointness,
     fingerprint_split_assignments,
-)
-from malaria_detection.feature_extraction import (
-    _resolve_image_path,
-    load_authenticated_manifest_rows,
 )
 from malaria_detection.final_refit import build_final_refit_plan
 from malaria_detection.inference import predict_classical_image, predict_cnn_image

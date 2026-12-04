@@ -12,7 +12,7 @@ import torch
 from sklearn.pipeline import Pipeline
 from torch import nn
 
-from malaria_detection.features import extract_classical_features
+from malaria_detection.classical.features import extract_classical_features
 from malaria_detection.preprocessing import (
     ImageInput,
     preprocess_classical_image,

@@ -53,3 +53,7 @@ are part of maintenance verification.
   SVC warnings. Ruff/whitespace, old manifest CLI and new folds CLI help passed.
   Pre-move synthetic sklearn pipeline bytes and authenticated Torch checkpoint
   bytes loaded unchanged. Bootstrap snapshots now identify dataset implementations.
+- Classical package: 132 focused tests and 2,123 full-suite tests passed; two
+  known SVC warnings. Four old/new CLI help checks, Ruff/whitespace, and pre-move
+  pipeline/checkpoint loading passed. Two additional CLI forwarders are retained;
+  no persistence aliases were required.

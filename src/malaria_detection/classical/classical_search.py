@@ -31,15 +31,17 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import ParameterSampler
 
-from malaria_detection.config import load_config
-from malaria_detection.dataset.folds import FoldAssignments, load_fold_artifacts
-from malaria_detection.feature_cache import (
+from malaria_detection.classical.feature_cache import (
     FeatureCache,
     fingerprint_feature_configuration,
     load_feature_cache,
 )
-from malaria_detection.feature_extraction import load_authenticated_manifest_rows
-from malaria_detection.registry import build_classical_pipeline
+from malaria_detection.classical.feature_extraction import (
+    load_authenticated_manifest_rows,
+)
+from malaria_detection.classical.registry import build_classical_pipeline
+from malaria_detection.config import load_config
+from malaria_detection.dataset.folds import FoldAssignments, load_fold_artifacts
 
 Config = Mapping[str, Any]
 ProgressCallback = Callable[[int, int, str, int], None]

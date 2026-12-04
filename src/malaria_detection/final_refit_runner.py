@@ -29,19 +29,21 @@ from malaria_detection.artifacts import (
     load_trusted_random_forest_pipeline,
     load_trusted_svm_pipeline,
 )
-from malaria_detection.classical_search import load_classical_search_evidence
-from malaria_detection.classical_validation import (
+from malaria_detection.classical.classical_search import load_classical_search_evidence
+from malaria_detection.classical.classical_validation import (
     load_frozen_classical_candidates,
 )
-from malaria_detection.cnn_data import build_cnn_final_refit_loader
-from malaria_detection.cnn_feasibility import build_stage1_model
-from malaria_detection.config import load_config
-from malaria_detection.feature_cache import (
+from malaria_detection.classical.feature_cache import (
     FeatureCache,
     fingerprint_feature_configuration,
     load_feature_cache,
 )
-from malaria_detection.feature_extraction import load_authenticated_manifest_rows
+from malaria_detection.classical.feature_extraction import (
+    load_authenticated_manifest_rows,
+)
+from malaria_detection.cnn_data import build_cnn_final_refit_loader
+from malaria_detection.cnn_feasibility import build_stage1_model
+from malaria_detection.config import load_config
 from malaria_detection.final_refit import (
     build_final_refit_plan,
     fit_frozen_classical_candidates,

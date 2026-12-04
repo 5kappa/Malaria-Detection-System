@@ -10,7 +10,7 @@ import pytest
 from malaria_detection import final_refit_runner as runner_module
 from malaria_detection.artifact_publication import ReviewedCnnIdentity
 from malaria_detection.artifacts import DatasetIdentity
-from malaria_detection.classical_search import SearchCandidate
+from malaria_detection.classical.classical_search import SearchCandidate
 from malaria_detection.final_refit_checkpoint import new_final_refit_progress
 from malaria_detection.final_refit_runner import (
     _classical_output_state,

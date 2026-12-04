@@ -6,11 +6,11 @@ from sklearn.naive_bayes import GaussianNB
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC, LinearSVC
 
-from malaria_detection.config import load_config
-from malaria_detection.registry import (
+from malaria_detection.classical.registry import (
     CLASSICAL_MODEL_KEYS,
     build_classical_pipeline,
 )
+from malaria_detection.config import load_config
 
 
 @pytest.fixture

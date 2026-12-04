@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import malaria_detection.classical_search as classical_search_module
-from malaria_detection.classical_search import (
+import malaria_detection.classical.classical_search as classical_search_module
+from malaria_detection.classical.classical_search import (
     SearchCandidate,
     enumerate_classical_candidates,
     load_classical_search_evidence,
@@ -21,12 +21,12 @@ from malaria_detection.classical_search import (
     select_svm_from_search_results,
     validate_classical_search_evidence,
 )
+from malaria_detection.classical.feature_cache import FeatureCache
 from malaria_detection.config import load_config
 from malaria_detection.dataset.folds import (
     FoldAssignments,
     build_training_fold_assignments,
 )
-from malaria_detection.feature_cache import FeatureCache
 
 
 def _config() -> dict:

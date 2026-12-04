@@ -91,28 +91,28 @@ files. Update it after structural changes.
   augmentation-free 128 by 128 CNN validation/test/inference path; and separate
   seeded training-only horizontal/vertical flips and quarter-turn rotations
   applied before weight normalization, with contiguous NCHW batch adapters.
-- `src/malaria_detection/features.py`: deterministic locked HOG, global
+- `src/malaria_detection/classical/features.py`: deterministic locked HOG, global
   uniform-LBP, and per-channel HSV extractors for canonical 64 by 64 classical
   images, including shared foreground-mask delegation, empty-mask handling,
   output-shape checks, and finite-value checks; plus their fixed-order
   contiguous 1,838-value composition boundary.
-- `src/malaria_detection/feature_extraction.py`: manifest-authenticated,
+- `src/malaria_detection/classical/feature_extraction.py`: manifest-authenticated,
   checksum- and dimension-verified batch extraction in exact manifest order,
   with preflight output/input alias protection, injectable progress reporting,
   and a command-line path into the atomic feature-cache writer.
-- `src/malaria_detection/feature_cache.py`: deterministic preprocessing/feature
+- `src/malaria_detection/classical/feature_cache.py`: deterministic preprocessing/feature
   and immutable-manifest source fingerprints; their composite cache key; and
   fail-closed NPZ/JSON cache writing and loading with stable manifest record
   IDs, exact expected-manifest row binding, a content fingerprint, labels,
   schema versions, dimensions, and finite-value validation.
-- `src/malaria_detection/registry.py`: closed construction registry for fresh,
+- `src/malaria_detection/classical/registry.py`: closed construction registry for fresh,
   unfitted classical pipelines: fold-scaled Gaussian Naive Bayes, unscaled
   seeded Random Forest, and fold-scaled configured LinearSVC/RBF-SVC branches.
-- `src/malaria_detection/classical_search.py`: deterministic 7/30/21 grouped-CV
+- `src/malaria_detection/classical/classical_search.py`: deterministic 7/30/21 grouped-CV
   search execution and resume support; authenticated complete-evidence loading;
   and fail-closed SVM selection under the locked recall/F1/variability, branch,
   and canonical-parameter ordering.
-- `src/malaria_detection/classical_selection_benchmark.py`: authenticated,
+- `src/malaria_detection/classical/classical_selection_benchmark.py`: authenticated,
   training-only latency and serialized-size benchmarking for candidates that
   remain tied after grouped-CV metrics.
 - `src/malaria_detection/dataset/manifest.py`: deterministic leakage-component split,

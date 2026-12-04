@@ -49,3 +49,7 @@ are part of maintenance verification.
   two known SVC warnings. Ruff and whitespace checks passed. Package anchoring,
   explicit bootstrap snapshot inputs, snapshot bytes/hashes, and rejection of
   mid-analysis source mutation were checked using synthetic inputs.
+- Dataset package: 83 focused tests and 2,121 full-suite tests passed; two known
+  SVC warnings. Ruff/whitespace, old manifest CLI and new folds CLI help passed.
+  Pre-move synthetic sklearn pipeline bytes and authenticated Torch checkpoint
+  bytes loaded unchanged. Bootstrap snapshots now identify dataset implementations.

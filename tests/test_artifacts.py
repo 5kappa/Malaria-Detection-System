@@ -30,13 +30,13 @@ from malaria_detection.artifacts import (
     resolve_trusted_artifact_paths,
 )
 from malaria_detection.config import load_config
-from malaria_detection.feature_cache import fingerprint_feature_configuration
-from malaria_detection.final_refit import FinalRefitPlan
-from malaria_detection.manifest import (
+from malaria_detection.dataset.manifest import (
     MANIFEST_FIELDS,
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
+from malaria_detection.feature_cache import fingerprint_feature_configuration
+from malaria_detection.final_refit import FinalRefitPlan
 from malaria_detection.registry import build_classical_pipeline
 
 SPLIT_FINGERPRINT = "a" * 64

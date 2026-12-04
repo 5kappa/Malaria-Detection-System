@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from malaria_detection.data import (
+from malaria_detection.dataset.data import (
     DatasetImageIdentity,
     canonicalize_patient_id,
     compute_sha256,
@@ -119,7 +119,7 @@ def test_validate_image_propagates_permission_error_during_decode(
             raise PermissionError("simulated permission failure")
 
     monkeypatch.setattr(
-        "malaria_detection.data.Image.open",
+        "malaria_detection.dataset.data.Image.open",
         lambda _path: PermissionDeniedImage(),
     )
 
@@ -159,7 +159,7 @@ def test_validate_image_propagates_io_error_during_decode(
             raise OSError(errno.EIO, "simulated I/O failure")
 
     monkeypatch.setattr(
-        "malaria_detection.data.Image.open",
+        "malaria_detection.dataset.data.Image.open",
         lambda _path: IoFailureImage(),
     )
 

@@ -8,7 +8,7 @@ import pytest
 from sklearn.metrics import f1_score, recall_score, roc_auc_score
 
 from malaria_detection import patient_bootstrap as bootstrap
-from malaria_detection.manifest import (
+from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )

@@ -18,7 +18,7 @@ from malaria_detection.config import (
     SUPPORTED_FEATURE_CACHE_SCHEMA_VERSION,
     SUPPORTED_FEATURE_SCHEMA_VERSION,
 )
-from malaria_detection.manifest import fingerprint_manifest
+from malaria_detection.dataset.manifest import fingerprint_manifest
 
 FEATURE_DEFINITION_KEYS = (
     "schema_version",

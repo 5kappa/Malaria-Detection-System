@@ -22,10 +22,10 @@ from sklearn.utils.validation import check_is_fitted
 from torch import nn
 
 from malaria_detection.cnn_feasibility import build_stage1_model
+from malaria_detection.dataset.manifest import fingerprint_split_assignments
 from malaria_detection.feature_cache import fingerprint_feature_configuration
 from malaria_detection.feature_extraction import load_authenticated_manifest_rows
 from malaria_detection.final_refit import FinalRefitPlan, build_final_refit_plan
-from malaria_detection.manifest import fingerprint_split_assignments
 
 Config = Mapping[str, Any]
 

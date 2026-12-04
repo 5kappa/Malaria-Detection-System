@@ -8,12 +8,12 @@ import pytest
 from PIL import Image
 
 from malaria_detection import feature_extraction
+from malaria_detection.dataset.manifest import MANIFEST_FIELDS, fingerprint_manifest
 from malaria_detection.feature_cache import (
     fingerprint_feature_configuration,
     load_feature_cache,
 )
 from malaria_detection.feature_extraction import extract_and_cache_features
-from malaria_detection.manifest import MANIFEST_FIELDS, fingerprint_manifest
 
 SHARED_CONFIG = {
     "exif_transpose": True,

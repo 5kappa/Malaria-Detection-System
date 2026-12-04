@@ -14,13 +14,17 @@ from typing import Any, cast
 import numpy as np
 from tqdm import tqdm
 
+from malaria_detection.dataset.manifest import (
+    MANIFEST_IDENTITY_FIELDS,
+    fingerprint_manifest,
+)
+
 from .config import load_config
 from .feature_cache import (
     fingerprint_feature_configuration,
     write_feature_cache,
 )
 from .features import extract_classical_features
-from .manifest import MANIFEST_IDENTITY_FIELDS, fingerprint_manifest
 from .preprocessing import decode_image, preprocess_classical_image
 
 REQUIRED_EXTRACTION_FIELDS = frozenset(

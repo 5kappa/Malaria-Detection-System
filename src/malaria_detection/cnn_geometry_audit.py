@@ -15,9 +15,12 @@ from typing import cast
 import numpy as np
 
 import malaria_detection
+from malaria_detection.dataset.manifest import (
+    fingerprint_manifest,
+    fingerprint_split_assignments,
+)
 
 from .config import EXPECTED_CLASS_MAPPING, load_config
-from .manifest import fingerprint_manifest, fingerprint_split_assignments
 from .preprocessing import decode_image
 
 AUDIT_PARTITION = "train"

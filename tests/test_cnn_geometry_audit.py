@@ -13,7 +13,7 @@ from malaria_detection.cnn_geometry_audit import (
     audit_cnn_geometry,
     build_cnn_geometry_audit_report,
 )
-from malaria_detection.manifest import (
+from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )

@@ -1,5 +1,10 @@
 # Malaria Detection System
 
+Source modules are being organized into responsibility-based subpackages. Commands
+below use their current implementation paths. Supported old command names remain
+available through small CLI forwarders; see the
+[compatibility inventory](docs/quality/source-refactoring-2026-12-05.md).
+
 A local Streamlit capstone application for classifying segmented blood-cell images as Parasitized or Uninfected. The adviser-approved comparison covers three classical models using handcrafted features and one transfer-learned CNN.
 
 ## Project status
@@ -87,7 +92,7 @@ sidecar from the repository root:
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $mappingRoot = "C:\path\to\official-nlm-mappings"
-python -m malaria_detection.manifest `
+python -m malaria_detection.dataset.manifest `
   --project-root . `
   --dataset-root data/raw/cell_images `
   --uninfected-mapping "$mappingRoot\patientid_cellmapping_uninfected.csv" `

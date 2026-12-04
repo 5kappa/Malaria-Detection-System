@@ -35,6 +35,7 @@ from malaria_detection.classical_validation import load_frozen_classical_candida
 from malaria_detection.cnn_feasibility import build_stage1_model
 from malaria_detection.cnn_training import FinalCnnRefitResult
 from malaria_detection.config import load_config
+from malaria_detection.dataset.manifest import fingerprint_split_assignments
 from malaria_detection.feature_cache import (
     fingerprint_feature_configuration,
     load_feature_cache,
@@ -44,7 +45,6 @@ from malaria_detection.final_refit import (
     ClassicalFinalRefitResult,
     FinalRefitPlan,
 )
-from malaria_detection.manifest import fingerprint_split_assignments
 from malaria_detection.registry import build_classical_pipeline
 
 Config = Mapping[str, Any]

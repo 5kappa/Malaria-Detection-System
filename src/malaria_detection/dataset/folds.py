@@ -18,7 +18,7 @@ from typing import Any
 from sklearn.model_selection import StratifiedGroupKFold
 
 from malaria_detection.config import load_config
-from malaria_detection.manifest import (
+from malaria_detection.dataset.manifest import (
     assert_partition_disjointness,
     fingerprint_manifest,
     fingerprint_split_assignments,

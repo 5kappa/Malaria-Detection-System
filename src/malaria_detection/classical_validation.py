@@ -38,13 +38,13 @@ from malaria_detection.classical_search import (
     select_svm_candidate,
 )
 from malaria_detection.config import load_config
+from malaria_detection.dataset.manifest import fingerprint_split_assignments
 from malaria_detection.feature_cache import (
     FeatureCache,
     fingerprint_feature_configuration,
     load_feature_cache,
 )
 from malaria_detection.feature_extraction import load_authenticated_manifest_rows
-from malaria_detection.manifest import fingerprint_split_assignments
 from malaria_detection.registry import build_classical_pipeline
 
 Config = Mapping[str, Any]

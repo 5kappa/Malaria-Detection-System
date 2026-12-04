@@ -16,8 +16,8 @@ from malaria_detection.classical_selection_benchmark import (
     run_configured_gnb_selection_benchmark,
 )
 from malaria_detection.config import load_config
+from malaria_detection.dataset.manifest import fingerprint_split_assignments
 from malaria_detection.feature_cache import FeatureCache
-from malaria_detection.manifest import fingerprint_split_assignments
 
 REVIEWED_BENCHMARK_PATH = Path(
     "reports/experiments/phase5_gnb_selection_benchmark.json"

@@ -61,6 +61,8 @@ files. Update it after structural changes.
   identity regression tests for classical search, CNN stability, and final refit.
 - `tests/test_reporting_entrypoints.py`: package-anchored project-root discovery
   for figure and bootstrap commands, verified without executing real analyses.
+- `tests/test_cli_compatibility.py`: preserved old CLI names delegate to relocated
+  implementations without changing arguments or executing real workflows.
 - `docs/quality/source-refactoring-2026-12-05.md`: bounded compatibility inventory
   and verification sequence for the post-release source package moves.
 
@@ -80,7 +82,7 @@ files. Update it after structural changes.
 - `reports/experiments/phase10_patient_bootstrap_2026-12-04.json` and `.md`:
   reviewable aggregate derived results and interpretation; no patient/cell IDs.
 - `src/malaria_detection/config.py`: configuration loading and validation.
-- `src/malaria_detection/data.py`: recursive image discovery and Pillow-based
+- `src/malaria_detection/dataset/data.py`: recursive image discovery and Pillow-based
   readability, dimension, color-mode, official mapping, checksum, and connected
   leakage-identity validation.
 - `src/malaria_detection/preprocessing.py`: shared deterministic image decoding;
@@ -113,7 +115,7 @@ files. Update it after structural changes.
 - `src/malaria_detection/classical_selection_benchmark.py`: authenticated,
   training-only latency and serialized-size benchmarking for candidates that
   remain tied after grouped-CV metrics.
-- `src/malaria_detection/manifest.py`: deterministic leakage-component split,
+- `src/malaria_detection/dataset/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
 - `src/malaria_detection/environment_report.py`: Python/package version report
   and command-line entry point.

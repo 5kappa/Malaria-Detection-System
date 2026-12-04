@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-import malaria_detection.manifest as manifest_module
-from malaria_detection.data import DatasetImageIdentity
-from malaria_detection.manifest import (
+import malaria_detection.dataset.manifest as manifest_module
+from malaria_detection.dataset.data import DatasetImageIdentity
+from malaria_detection.dataset.manifest import (
     MANIFEST_FIELDS,
     ManifestBuildResult,
     assert_partition_disjointness,

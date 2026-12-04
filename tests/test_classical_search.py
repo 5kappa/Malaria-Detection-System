@@ -22,8 +22,11 @@ from malaria_detection.classical_search import (
     validate_classical_search_evidence,
 )
 from malaria_detection.config import load_config
+from malaria_detection.dataset.folds import (
+    FoldAssignments,
+    build_training_fold_assignments,
+)
 from malaria_detection.feature_cache import FeatureCache
-from malaria_detection.folds import FoldAssignments, build_training_fold_assignments
 
 
 def _config() -> dict:

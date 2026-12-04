@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
-from .config import (
+from malaria_detection.config import (
     EXPECTED_CLASS_MAPPING,
     SUPPORTED_IMAGE_EXTENSIONS,
 )

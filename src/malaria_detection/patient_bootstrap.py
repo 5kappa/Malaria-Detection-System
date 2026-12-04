@@ -17,13 +17,13 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 
 import malaria_detection
-from malaria_detection.data import compute_sha256
-from malaria_detection.environment_report import build_environment_report
-from malaria_detection.manifest import (
+from malaria_detection.dataset.data import compute_sha256
+from malaria_detection.dataset.manifest import (
     assert_partition_disjointness,
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
+from malaria_detection.environment_report import build_environment_report
 
 COMPLETION = "reports/experiments/phase10_final_evaluation_completion.json"
 LOCAL = "reports/experiments/phase10_final_evaluation"
@@ -212,7 +212,7 @@ def _source_snapshot_paths(project_root: Path) -> list[Path]:
     """List implementation sources, including the executing analysis module."""
     package = project_root / "src/malaria_detection"
     return [Path(__file__).resolve(), *(package / name for name in
-            ("data.py", "config.py", "manifest.py", "environment_report.py"))]
+            ("dataset/data.py", "config.py", "dataset/manifest.py", "environment_report.py"))]
 
 
 def run_bootstrap(project_root: Path, evidence_root: Path) -> Path:

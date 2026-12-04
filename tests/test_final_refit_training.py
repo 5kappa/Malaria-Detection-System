@@ -6,19 +6,19 @@ import pytest
 import torch
 from torch import nn
 
-from malaria_detection import final_refit_training as training_module
-from malaria_detection.cnn_data import build_cnn_final_refit_loader
-from malaria_detection.cnn_training import (
+from malaria_detection.cnn.cnn_data import build_cnn_final_refit_loader
+from malaria_detection.cnn.cnn_training import (
     FinalRefitEpochRecord,
     FinalRefitStageResult,
 )
 from malaria_detection.config import load_config
-from malaria_detection.final_refit_checkpoint import (
+from malaria_detection.finalization import final_refit_training as training_module
+from malaria_detection.finalization.final_refit_checkpoint import (
     FinalRefitCheckpointIdentity,
     initialize_final_refit_progress,
     load_active_final_refit_checkpoint,
 )
-from malaria_detection.final_refit_training import (
+from malaria_detection.finalization.final_refit_training import (
     train_cnn_final_refit_resumable,
 )
 

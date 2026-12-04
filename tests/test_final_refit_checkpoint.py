@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 import torch
 
-from malaria_detection import final_refit_checkpoint as checkpoint_module
-from malaria_detection.cnn_training import FinalRefitEpochRecord
-from malaria_detection.final_refit_checkpoint import (
+from malaria_detection.cnn.cnn_training import FinalRefitEpochRecord
+from malaria_detection.finalization import final_refit_checkpoint as checkpoint_module
+from malaria_detection.finalization.final_refit_checkpoint import (
     FinalRefitCheckpointIdentity,
     build_final_refit_checkpoint,
     complete_final_refit_progress,

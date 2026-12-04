@@ -1,5 +1,10 @@
 # Malaria Detection System
 
+Source modules are organized into responsibility-based subpackages. Commands
+below use their current implementation paths. Supported old command names remain
+available through small CLI forwarders; see the
+[compatibility inventory](docs/quality/source-refactoring-2026-12-05.md).
+
 A local Streamlit capstone application for classifying segmented blood-cell images as Parasitized or Uninfected. The adviser-approved comparison covers three classical models using handcrafted features and one transfer-learned CNN.
 
 ## Project status
@@ -73,7 +78,7 @@ Record the Python runtime and package versions actually installed in the active 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $workstationName = $env:COMPUTERNAME.ToLowerInvariant()
-python -m malaria_detection.environment_report --output "reports/environment.$workstationName.json"
+python -m malaria_detection.reporting.environment_report --output "reports/environment.$workstationName.json"
 ```
 
 The `--output` argument is required, and its parent directory must already exist. Workstation-qualified reports are ignored by Git through `reports/environment.*.json`; the tracked `reports/environment.json` reference report is not overwritten.
@@ -87,7 +92,7 @@ sidecar from the repository root:
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $mappingRoot = "C:\path\to\official-nlm-mappings"
-python -m malaria_detection.manifest `
+python -m malaria_detection.dataset.manifest `
   --project-root . `
   --dataset-root data/raw/cell_images `
   --uninfected-mapping "$mappingRoot\patientid_cellmapping_uninfected.csv" `
@@ -133,7 +138,7 @@ From the repository root in an activated PowerShell environment, run:
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $expectedManifestFingerprint = "88df862ab34bc366f685fcb88410698093e5366077a8fe77eb41108b4a64221f"
-python -m malaria_detection.feature_extraction `
+python -m malaria_detection.classical.feature_extraction `
   --project-root . `
   --config configs/pipeline.json `
   --manifest data/interim/dataset_manifest.csv `
@@ -176,7 +181,7 @@ the model, write stability evidence, or open test images.
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner `
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner `
   --preflight-only
 ```
 
@@ -184,7 +189,7 @@ After the preflight reports `"status": "ready"`, start the full run:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner
 ```
 
 The runner writes progress after every epoch and atomically updates
@@ -194,14 +199,14 @@ second PowerShell window with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --status
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner --status
 ```
 
 Request a safe pause with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --pause
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner --pause
 ```
 
 The training process finishes its current epoch, saves the model, optimizer,
@@ -210,7 +215,7 @@ Torch random state, then exits with status `paused`. Resume with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --resume
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner --resume
 ```
 
 Resume authenticates the source, environment, configuration, manifest, split,
@@ -228,7 +233,7 @@ final-output paths without opening an image. Run the preflight first:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner `
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_refit_runner `
   --preflight-only
 ```
 
@@ -236,14 +241,14 @@ Start a new final refit only when the preflight reports `"status": "ready"`:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner --run
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_refit_runner --run
 ```
 
 Resume an interrupted run, or authenticate an already completed run, with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.final_refit_runner --resume
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_refit_runner --resume
 ```
 
 The fresh-run command refuses an existing progress ledger or final artifact.
@@ -273,7 +278,7 @@ From the repository root, inspect the current preflight:
 
 ```powershell
 $env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_evaluation_runner
 ```
 
 After a run is reserved, this default command deliberately refuses another
@@ -293,7 +298,7 @@ and preflight before explicitly authorizing test access. Only after that
 confirmation, use the exact `preflight_sha256` printed by the reviewed preflight:
 
 ```powershell
-.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner `
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_evaluation_runner `
   --open-test --preflight-sha256 '<reviewed preflight_sha256>'
 ```
 
@@ -318,7 +323,7 @@ After successful primary evaluation, verify the saved predictions from a new
 process with the same source, environment, configuration, and artifacts:
 
 ```powershell
-.\.venv\Scripts\python.exe -m malaria_detection.final_evaluation_runner --verify-saved
+.\.venv\Scripts\python.exe -m malaria_detection.finalization.final_evaluation_runner --verify-saved
 ```
 
 This separate, once-only replay compares saved IDs, labels, decisions, score

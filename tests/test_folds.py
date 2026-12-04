@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from malaria_detection.folds import (
+from malaria_detection.dataset.folds import (
     build_training_fold_assignments,
     load_fold_artifacts,
     write_fold_artifacts,
 )
-from malaria_detection.manifest import (
+from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )

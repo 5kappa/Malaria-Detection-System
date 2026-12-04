@@ -14,9 +14,13 @@ from typing import cast
 
 import numpy as np
 
-from .config import EXPECTED_CLASS_MAPPING, load_config
-from .manifest import fingerprint_manifest, fingerprint_split_assignments
-from .preprocessing import (
+import malaria_detection
+from malaria_detection.config import EXPECTED_CLASS_MAPPING, load_config
+from malaria_detection.dataset.manifest import (
+    fingerprint_manifest,
+    fingerprint_split_assignments,
+)
+from malaria_detection.preprocessing import (
     create_foreground_mask,
     decode_image,
     preprocess_classical_image,
@@ -293,7 +297,7 @@ def build_foreground_mask_audit_report(
         expected_split_fingerprint,
     )
     driver_path = Path(__file__).resolve()
-    preprocessing_path = driver_path.with_name("preprocessing.py")
+    preprocessing_path = Path(malaria_detection.__file__).resolve().with_name("preprocessing.py")
 
     audit.update(
         {
@@ -324,7 +328,7 @@ def build_foreground_mask_audit_report(
                 "output_path": str(output_path.relative_to(project_root)),
                 "command": (
                     "$env:PYTHONPATH = \"$PWD\\src\"; python -m "
-                    "malaria_detection.foreground_mask_audit --project-root . "
+                    "malaria_detection.reporting.foreground_mask_audit --project-root . "
                     "--config configs/pipeline.json --manifest "
                     "data/interim/dataset_manifest.csv --output "
                     "reports/foreground_mask_audit.json --source-revision "

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from malaria_detection.cnn_data import (
+from malaria_detection.cnn.cnn_data import (
     VerifiedCnnDataset,
     build_cnn_final_refit_loader,
     fingerprint_manifest_ids,

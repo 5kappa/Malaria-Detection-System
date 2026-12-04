@@ -26,7 +26,7 @@ files. Update it after structural changes.
   input index, evidence-preservation rules, and pending finalization.
 - `docs/quality/phase11-release-archive-2026-11-25.md`: accepted commit, archive
   and secondary-copy identities, review evidence, restore scope, and closeout.
-- `src/malaria_detection/comparison_figures.py`: checksum-pinned aggregate-only
+- `src/malaria_detection/reporting/comparison_figures.py`: checksum-pinned aggregate-only
   PNG/SVG charts, plotted-value CSV, and output/environment provenance; no
   model/image/per-image-evidence loading or inference.
 - `tests/test_comparison_figures.py`: aggregate-only export/data/hash checks and
@@ -57,12 +57,27 @@ files. Update it after structural changes.
 
 ## Runtime structure
 
+Implementation groups are `dataset/`, `classical/`, `cnn/`, `finalization/`, and
+`reporting/`. Shared modules remain at the package root. The ten CLI forwarders
+and the five commands that now use subpackage paths are listed in
+`docs/quality/source-refactoring-2026-12-05.md`; internal imports target the
+implementations. All original filenames are retained.
+
+- `tests/test_source_identity.py`: recursive, deterministic, raw-byte source
+  identity regression tests for classical search, CNN stability, and final refit.
+- `tests/test_reporting_entrypoints.py`: package-anchored project-root discovery
+  for figure and bootstrap commands, verified without executing real analyses.
+- `tests/test_cli_compatibility.py`: preserved old CLI names delegate to relocated
+  implementations without changing arguments or executing real workflows.
+- `docs/quality/source-refactoring-2026-12-05.md`: bounded compatibility inventory
+  and verification sequence for the post-release source package moves.
+
 - `configs/pipeline.json`: executable configuration contracts.
 - `configs/patient_bootstrap.json`: separately frozen post-evaluation descriptive
   resampling settings; does not change the historical pipeline configuration.
 - `docs/specifications/patient-cluster-bootstrap.md`: estimand, cohort choice,
   interval rules, authentication, reproduction and interpretation limits.
-- `src/malaria_detection/patient_bootstrap.py`: authenticates saved final
+- `src/malaria_detection/reporting/patient_bootstrap.py`: authenticates saved final
   predictions and manifest membership, reproduces observed metrics, then computes
   fixed-prediction patient-cluster intervals without models or raw images.
 - `tests/test_patient_bootstrap.py`: synthetic multiplicity/explicit-copy metric
@@ -73,7 +88,7 @@ files. Update it after structural changes.
 - `reports/experiments/phase10_patient_bootstrap_2026-12-04.json` and `.md`:
   reviewable aggregate derived results and interpretation; no patient/cell IDs.
 - `src/malaria_detection/config.py`: configuration loading and validation.
-- `src/malaria_detection/data.py`: recursive image discovery and Pillow-based
+- `src/malaria_detection/dataset/data.py`: recursive image discovery and Pillow-based
   readability, dimension, color-mode, official mapping, checksum, and connected
   leakage-identity validation.
 - `src/malaria_detection/preprocessing.py`: shared deterministic image decoding;
@@ -82,65 +97,65 @@ files. Update it after structural changes.
   augmentation-free 128 by 128 CNN validation/test/inference path; and separate
   seeded training-only horizontal/vertical flips and quarter-turn rotations
   applied before weight normalization, with contiguous NCHW batch adapters.
-- `src/malaria_detection/features.py`: deterministic locked HOG, global
+- `src/malaria_detection/classical/features.py`: deterministic locked HOG, global
   uniform-LBP, and per-channel HSV extractors for canonical 64 by 64 classical
   images, including shared foreground-mask delegation, empty-mask handling,
   output-shape checks, and finite-value checks; plus their fixed-order
   contiguous 1,838-value composition boundary.
-- `src/malaria_detection/feature_extraction.py`: manifest-authenticated,
+- `src/malaria_detection/classical/feature_extraction.py`: manifest-authenticated,
   checksum- and dimension-verified batch extraction in exact manifest order,
   with preflight output/input alias protection, injectable progress reporting,
   and a command-line path into the atomic feature-cache writer.
-- `src/malaria_detection/feature_cache.py`: deterministic preprocessing/feature
+- `src/malaria_detection/classical/feature_cache.py`: deterministic preprocessing/feature
   and immutable-manifest source fingerprints; their composite cache key; and
   fail-closed NPZ/JSON cache writing and loading with stable manifest record
   IDs, exact expected-manifest row binding, a content fingerprint, labels,
   schema versions, dimensions, and finite-value validation.
-- `src/malaria_detection/registry.py`: closed construction registry for fresh,
+- `src/malaria_detection/classical/registry.py`: closed construction registry for fresh,
   unfitted classical pipelines: fold-scaled Gaussian Naive Bayes, unscaled
   seeded Random Forest, and fold-scaled configured LinearSVC/RBF-SVC branches.
-- `src/malaria_detection/classical_search.py`: deterministic 7/30/21 grouped-CV
+- `src/malaria_detection/classical/classical_search.py`: deterministic 7/30/21 grouped-CV
   search execution and resume support; authenticated complete-evidence loading;
   and fail-closed SVM selection under the locked recall/F1/variability, branch,
   and canonical-parameter ordering.
-- `src/malaria_detection/classical_selection_benchmark.py`: authenticated,
+- `src/malaria_detection/classical/classical_selection_benchmark.py`: authenticated,
   training-only latency and serialized-size benchmarking for candidates that
   remain tied after grouped-CV metrics.
-- `src/malaria_detection/manifest.py`: deterministic leakage-component split,
+- `src/malaria_detection/dataset/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
-- `src/malaria_detection/environment_report.py`: Python/package version report
+- `src/malaria_detection/reporting/environment_report.py`: Python/package version report
   and command-line entry point.
-- `src/malaria_detection/foreground_mask_audit.py`: reproducible training-only
+- `src/malaria_detection/reporting/foreground_mask_audit.py`: reproducible training-only
   foreground-mask audit driver and JSON evidence writer.
-- `src/malaria_detection/cnn_geometry_audit.py`: reproducible training-only
+- `src/malaria_detection/reporting/cnn_geometry_audit.py`: reproducible training-only
   source-dimension, aspect-ratio, and CNN-padding audit driver.
-- `src/malaria_detection/cnn_data.py`: authenticated, partition-restricted
+- `src/malaria_detection/cnn/cnn_data.py`: authenticated, partition-restricted
   PyTorch datasets and deterministic single-process training/validation loaders,
   plus a seeded final-refit loader that applies training augmentation to the
   combined train-plus-validation rows while excluding test rows.
-- `src/malaria_detection/cnn_training.py`: one-logit two-stage training,
+- `src/malaria_detection/cnn/cnn_training.py`: one-logit two-stage training,
   validation-BCE early stopping, best-checkpoint restoration, and epoch progress,
   plus the separate fixed 7/20 final-refit path with no validation selection.
-- `src/malaria_detection/final_refit.py`: metadata-only final-refit planning that
+- `src/malaria_detection/finalization/final_refit.py`: metadata-only final-refit planning that
   preserves manifest order, selects training plus validation rows, fingerprints
   their membership, aligns the classical feature cache to that test-free fit
   order, builds fresh frozen-candidate classical pipelines for the combined fit
   rows, and fails closed if a fit collection contains test, excluded, unknown,
   duplicate, missing-cache, or incomplete partition rows.
-- `src/malaria_detection/final_refit_runner.py`: Phase 10 command boundary with
+- `src/malaria_detection/finalization/final_refit_runner.py`: Phase 10 command boundary with
   an authentication-only preflight for dataset/split identity, frozen classical
   selection, reviewed seed-42 CNN input, feature-cache presence, fixed protocol,
   and empty final-output paths, plus explicit `--run`/`--resume` orchestration
   for classical refitting, resumable DirectML CNN training, trusted final
   publication, interrupted-publication recovery, completed-ledger checksum
   verification, reload validation, and pending-test completion.
-- `src/malaria_detection/final_refit_checkpoint.py`: SHA-authenticated,
+- `src/malaria_detection/finalization/final_refit_checkpoint.py`: SHA-authenticated,
   identity-bound epoch checkpoints and an atomic progress ledger that preserves
   model, optimizer, stage, history, Torch, shuffle, and augmentation state.
-- `src/malaria_detection/final_refit_training.py`: resume-aware fixed 7/20 CNN
+- `src/malaria_detection/finalization/final_refit_training.py`: resume-aware fixed 7/20 CNN
   stage orchestration with a fresh Stage-2 optimizer and no validation-driven
   selection.
-- `src/malaria_detection/cnn_stability_runner.py`: DirectML preflight and
+- `src/malaria_detection/cnn/cnn_stability_runner.py`: DirectML preflight and
   resumable seeds-42/43/44 stability evidence with weights-only checkpoints.
 - `src/malaria_detection/artifacts.py`: trusted artifact-pair discovery under
   the fixed local models directory plus pre-deserialization authentication of
@@ -189,11 +204,11 @@ files. Update it after structural changes.
   authenticates inputs without training/test access and refuses existing final
   outputs, plus interrupted-publication recovery, completed-artifact checksum
   enforcement, and mocked end-to-end run/publication/recovery-ledger completion.
-- `src/malaria_detection/final_evaluation_runner.py`: label-blind final preflight,
+- `src/malaria_detection/finalization/final_evaluation_runner.py`: label-blind final preflight,
   checksum-bound explicit opening authorization, exclusive one-attempt reservation,
   source/environment evidence, immutable primary reports, and once-only
   fresh-process saved-prediction comparison.
-- `src/malaria_detection/final_evaluation.py`: post-authorization manifest/split
+- `src/malaria_detection/finalization/final_evaluation.py`: post-authorization manifest/split
   and test-ID authentication, trusted final-model loading, canonical native
   inference, per-row durable prediction evidence, fixed-score metrics/ROC data,
   and synthetic-only repeated latency measurement.

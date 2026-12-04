@@ -13,7 +13,7 @@ from typing import cast
 
 import torch
 
-from malaria_detection.cnn_training import FinalRefitEpochRecord
+from malaria_detection.cnn.cnn_training import FinalRefitEpochRecord
 
 FINAL_REFIT_CHECKPOINT_SCHEMA_VERSION = 1
 FINAL_REFIT_PROGRESS_SCHEMA_VERSION = 1

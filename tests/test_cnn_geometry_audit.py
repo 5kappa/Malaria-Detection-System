@@ -6,16 +6,17 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from malaria_detection import cnn_geometry_audit
-from malaria_detection.cnn_geometry_audit import (
+import malaria_detection
+from malaria_detection.dataset.manifest import (
+    fingerprint_manifest,
+    fingerprint_split_assignments,
+)
+from malaria_detection.reporting import cnn_geometry_audit
+from malaria_detection.reporting.cnn_geometry_audit import (
     _build_rerun_command,
     _validate_output_path,
     audit_cnn_geometry,
     build_cnn_geometry_audit_report,
-)
-from malaria_detection.manifest import (
-    fingerprint_manifest,
-    fingerprint_split_assignments,
 )
 
 SHARED_CONFIG = {
@@ -423,7 +424,7 @@ def test_output_path_must_not_alias_static_audit_input(
     manifest_path = tmp_path / "custom-manifest.csv"
     manifest_path.write_text("relative_path\n", encoding="utf-8")
     driver_path = Path(cnn_geometry_audit.__file__).resolve()
-    preprocessing_path = driver_path.with_name("preprocessing.py")
+    preprocessing_path = Path(malaria_detection.__file__).resolve().with_name("preprocessing.py")
     protected_paths = {
         "configuration": config_path,
         "manifest": manifest_path,
@@ -535,7 +536,7 @@ def test_build_report_records_rerun_command_from_actual_paths(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    project_root = Path(cnn_geometry_audit.__file__).resolve().parents[2]
+    project_root = Path(malaria_detection.__file__).resolve().parents[2]
     config_path = tmp_path / "custom config.json"
     config_path.write_text("{}\n", encoding="utf-8")
     manifest_path = tmp_path / "custom manifest.csv"

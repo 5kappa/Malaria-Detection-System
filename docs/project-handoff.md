@@ -35,8 +35,9 @@ tracked specifications; phase definitions and gates belong only in
   evaluator fixtures rely on Git discovery from their temporary directories;
   temporary directories outside the checkout caused Git exit-128 failures.
   The separate bootstrap slice now passes 2,093 tests with the same two warnings.
-- Broad code-complexity refactoring is deferred until after the capstone
-  release. The pre-Phase-8 cleanup is documentation-only.
+- Post-release source organization groups modules into `dataset`, `classical`,
+  `cnn`, `reporting`, and `finalization`, retaining original filenames and ten
+  supported CLI forwarders. Logic consolidation remains outside this slice.
 
 ## Verified baseline
 
@@ -133,6 +134,18 @@ tracked specifications; phase definitions and gates belong only in
 - Git history: superseded implementation and planning history.
 
 ## Immediate next action
+
+Review the local `refactor/source-packages` maintenance branch based on
+`4d75cd8`. Source organization and its prerequisites are complete in separate
+verified slices. The final suite passed 2,131 tests with the same two SVC
+warnings; Ruff/whitespace, ten CLI forwarding tests, safe CLI help checks, and
+pre-move synthetic persistence loading passed. The bounded inventory, per-slice
+results, and scope limits are in
+`docs/quality/source-refactoring-2026-12-05.md`. No push or merge was performed.
+No real training, final-test inference/replay, bootstrap analysis, or archive
+regeneration ran. Historical evidence/configuration and the unrelated untracked
+EDA notebook remain unchanged. The user temporarily paused learning checks for
+implementation; do not record conceptual mastery from this maintenance work.
 
 Bootstrap analysis and review are complete: PR #36 merged into `main` at
 `8d58fe06a361143a0cc60d205f0dae280c7f8685` on 2026-12-05 (Asia/Manila).

@@ -31,15 +31,17 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import ParameterSampler
 
-from malaria_detection.config import load_config
-from malaria_detection.feature_cache import (
+from malaria_detection.classical.feature_cache import (
     FeatureCache,
     fingerprint_feature_configuration,
     load_feature_cache,
 )
-from malaria_detection.feature_extraction import load_authenticated_manifest_rows
-from malaria_detection.folds import FoldAssignments, load_fold_artifacts
-from malaria_detection.registry import build_classical_pipeline
+from malaria_detection.classical.feature_extraction import (
+    load_authenticated_manifest_rows,
+)
+from malaria_detection.classical.registry import build_classical_pipeline
+from malaria_detection.config import load_config
+from malaria_detection.dataset.folds import FoldAssignments, load_fold_artifacts
 
 Config = Mapping[str, Any]
 ProgressCallback = Callable[[int, int, str, int], None]
@@ -875,7 +877,10 @@ def run_classical_searches(
 
 
 def _source_identity_paths(project_root: Path) -> list[Path]:
-    source_paths = sorted((project_root / "src" / "malaria_detection").glob("*.py"))
+    source_paths = sorted(
+        (project_root / "src" / "malaria_detection").rglob("*.py"),
+        key=lambda path: path.relative_to(project_root).as_posix(),
+    )
     source_paths.extend(
         [
             project_root / "configs" / "pipeline.json",

@@ -19,8 +19,8 @@ from malaria_detection.artifacts import (
     load_trusted_svm_pipeline,
     resolve_trusted_artifact_paths,
 )
+from malaria_detection.classical.feature_cache import fingerprint_feature_configuration
 from malaria_detection.config import load_config
-from malaria_detection.feature_cache import fingerprint_feature_configuration
 from malaria_detection.inference import (
     InferenceResult,
     predict_classical_image,

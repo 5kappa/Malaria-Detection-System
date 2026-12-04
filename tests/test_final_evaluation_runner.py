@@ -6,14 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from malaria_detection import final_evaluation as evaluation
-from malaria_detection import final_evaluation_runner as runner
 from malaria_detection.artifacts import (
     EXPECTED_CLASSICAL_SELECTIONS,
     fingerprint_cnn_transform_configuration,
 )
-from malaria_detection.feature_cache import fingerprint_feature_configuration
-from malaria_detection.final_evaluation_runner import run_final_evaluation_preflight
+from malaria_detection.classical.feature_cache import fingerprint_feature_configuration
+from malaria_detection.finalization import final_evaluation as evaluation
+from malaria_detection.finalization import final_evaluation_runner as runner
+from malaria_detection.finalization.final_evaluation_runner import (
+    run_final_evaluation_preflight,
+)
 from malaria_detection.inference import InferenceResult
 
 
@@ -606,7 +608,8 @@ def test_saved_prediction_replay_runs_in_fresh_process(tmp_path, synthetic_runti
     script = """
 import json, sys
 from pathlib import Path
-from malaria_detection import final_evaluation as e, final_evaluation_runner as r
+from malaria_detection.finalization import final_evaluation as e
+from malaria_detection.finalization import final_evaluation_runner as r
 from malaria_detection.inference import InferenceResult
 root = Path(sys.argv[1])
 output = root / e.OUTPUT_RELATIVE

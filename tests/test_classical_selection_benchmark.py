@@ -8,16 +8,19 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import malaria_detection.classical_selection_benchmark as benchmark_module
-from malaria_detection.classical_search import SearchCandidate, _write_json_atomic
-from malaria_detection.classical_selection_benchmark import (
+import malaria_detection.classical.classical_selection_benchmark as benchmark_module
+from malaria_detection.classical.classical_search import (
+    SearchCandidate,
+    _write_json_atomic,
+)
+from malaria_detection.classical.classical_selection_benchmark import (
     _authenticate_benchmark_identities,
     benchmark_classical_candidates,
     run_configured_gnb_selection_benchmark,
 )
+from malaria_detection.classical.feature_cache import FeatureCache
 from malaria_detection.config import load_config
-from malaria_detection.feature_cache import FeatureCache
-from malaria_detection.manifest import fingerprint_split_assignments
+from malaria_detection.dataset.manifest import fingerprint_split_assignments
 
 REVIEWED_BENCHMARK_PATH = Path(
     "reports/experiments/phase5_gnb_selection_benchmark.json"

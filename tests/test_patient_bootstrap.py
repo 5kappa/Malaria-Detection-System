@@ -7,11 +7,12 @@ import numpy as np
 import pytest
 from sklearn.metrics import f1_score, recall_score, roc_auc_score
 
-from malaria_detection import patient_bootstrap as bootstrap
-from malaria_detection.manifest import (
+import malaria_detection
+from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
+from malaria_detection.reporting import patient_bootstrap as bootstrap
 
 
 def test_patient_multiplicity_matches_explicit_cell_copies():
@@ -152,16 +153,32 @@ def synthetic_run(tmp_path, request):
     return root, evidence, protocol
 
 
+def _prepare_source_tree(root, monkeypatch):
+    source = root / "src/malaria_detection/reporting/patient_bootstrap.py"
+    monkeypatch.setattr(bootstrap, "__file__", str(source))
+    for path in bootstrap._source_snapshot_paths(root):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# synthetic source\n")
+
+
+def test_source_snapshots_select_relocated_implementations():
+    root = Path(malaria_detection.__file__).resolve().parents[2]
+    paths = bootstrap._source_snapshot_paths(root)
+    assert [path.relative_to(root).as_posix() for path in paths] == [
+        "src/malaria_detection/reporting/patient_bootstrap.py",
+        "src/malaria_detection/dataset/data.py",
+        "src/malaria_detection/config.py",
+        "src/malaria_detection/dataset/manifest.py",
+        "src/malaria_detection/reporting/environment_report.py",
+    ]
+    assert all(path.is_file() for path in paths)
+
+
 def test_authentication_and_run_need_no_models_or_images(synthetic_run, monkeypatch):
     root, evidence, _ = synthetic_run
     monkeypatch.setattr(bootstrap.subprocess, "check_output", lambda *a, **k: "synthetic\n")
     # Source snapshots are supplied separately from evidence; no raw/model tree exists.
-    source = root / "src/malaria_detection/patient_bootstrap.py"
-    for name in ("patient_bootstrap.py", "data.py", "config.py", "manifest.py", "environment_report.py"):
-        path = source.with_name(name)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("# synthetic source\n")
-    monkeypatch.setattr(bootstrap, "__file__", str(source))
+    _prepare_source_tree(root, monkeypatch)
     before = {p: p.read_bytes() for p in evidence.rglob("*") if p.is_file()}
     output = bootstrap.run_bootstrap(root, evidence)
     report = json.loads((output / "report.json").read_text())
@@ -173,8 +190,29 @@ def test_authentication_and_run_need_no_models_or_images(synthetic_run, monkeypa
     checksums = json.loads((output / "checksums.json").read_text())
     assert all(hashlib.sha256((output / name).read_bytes()).hexdigest() == digest
                for name, digest in checksums.items())
+    for relative, digest in report["source_sha256"].items():
+        implementation = root / relative
+        snapshot = output / implementation.name
+        assert snapshot.read_bytes() == implementation.read_bytes()
+        assert hashlib.sha256(snapshot.read_bytes()).hexdigest() == digest
     with pytest.raises(ValueError, match="Derived output exists"):
         bootstrap.run_bootstrap(root, evidence)
+
+
+def test_source_change_during_bootstrap_is_rejected(synthetic_run, monkeypatch):
+    root, evidence, _ = synthetic_run
+    _prepare_source_tree(root, monkeypatch)
+    monkeypatch.setattr(bootstrap.subprocess, "check_output", lambda *a, **k: "synthetic\n")
+    original_draws = bootstrap.patient_draws
+
+    def change_source(*args):
+        bootstrap._source_snapshot_paths(root)[1].write_bytes(b"# changed\r\n")
+        return original_draws(*args)
+
+    monkeypatch.setattr(bootstrap, "patient_draws", change_source)
+    with pytest.raises(ValueError, match="Protocol/source changed"):
+        bootstrap.run_bootstrap(root, evidence)
+    assert not list((root / "reports").rglob("report.json"))
 
 
 @pytest.mark.parametrize("target", ["prediction", "membership", "manifest", "completion"])

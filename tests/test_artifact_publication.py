@@ -21,21 +21,21 @@ from malaria_detection.artifacts import (
     load_authenticated_artifact_metadata,
     resolve_trusted_artifact_paths,
 )
-from malaria_detection.classical_search import SearchCandidate
-from malaria_detection.cnn_training import (
+from malaria_detection.classical.classical_search import SearchCandidate
+from malaria_detection.cnn.cnn_training import (
     FinalCnnRefitResult,
     FinalRefitEpochRecord,
     FinalRefitStageResult,
 )
 from malaria_detection.config import load_config
-from malaria_detection.final_refit import (
-    ClassicalFinalRefitResult,
-    FinalRefitPlan,
-)
-from malaria_detection.manifest import (
+from malaria_detection.dataset.manifest import (
     MANIFEST_FIELDS,
     fingerprint_manifest,
     fingerprint_split_assignments,
+)
+from malaria_detection.finalization.final_refit import (
+    ClassicalFinalRefitResult,
+    FinalRefitPlan,
 )
 
 

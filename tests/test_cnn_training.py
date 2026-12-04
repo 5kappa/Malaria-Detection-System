@@ -4,7 +4,7 @@ import pytest
 import torch
 from torch import nn
 
-from malaria_detection.cnn_training import (
+from malaria_detection.cnn.cnn_training import (
     EARLY_STOPPING_PATIENCE,
     FINAL_REFIT_STAGE1_EPOCHS,
     FINAL_REFIT_STAGE2_EPOCHS,
@@ -288,7 +288,7 @@ def test_final_cnn_refit_runs_exact_frozen_epochs_without_validation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "malaria_detection.cnn_training.evaluate_cnn_epoch",
+        "malaria_detection.cnn.cnn_training.evaluate_cnn_epoch",
         lambda *_args, **_kwargs: pytest.fail("final refit must not validate"),
     )
     model = TinyEfficientNet()

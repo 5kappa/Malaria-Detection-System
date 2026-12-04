@@ -9,14 +9,14 @@ from typing import Any
 import torch
 from torch import nn
 
-from malaria_detection.cnn_data import VerifiedCnnDataset
-from malaria_detection.cnn_feasibility import (
+from malaria_detection.cnn.cnn_data import VerifiedCnnDataset
+from malaria_detection.cnn.cnn_feasibility import (
     build_stage1_optimizer,
     build_stage2_optimizer,
     prepare_stage2_model,
     set_cnn_training_mode,
 )
-from malaria_detection.cnn_training import (
+from malaria_detection.cnn.cnn_training import (
     FINAL_REFIT_STAGE1_EPOCHS,
     FINAL_REFIT_STAGE2_EPOCHS,
     FinalCnnRefitResult,
@@ -24,7 +24,7 @@ from malaria_detection.cnn_training import (
     FinalRefitStageResult,
     fit_cnn_stage_fixed_epochs,
 )
-from malaria_detection.final_refit_checkpoint import (
+from malaria_detection.finalization.final_refit_checkpoint import (
     FinalRefitCheckpointIdentity,
     build_final_refit_checkpoint,
     publish_final_refit_checkpoint,

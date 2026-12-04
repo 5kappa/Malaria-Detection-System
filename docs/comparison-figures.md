@@ -12,7 +12,7 @@ From the project root in PowerShell, with the documented dependencies installed:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.comparison_figures
+.\.venv\Scripts\python.exe -m malaria_detection.reporting.comparison_figures
 ```
 
 The plotting command refuses a completion file that differs from its reviewed

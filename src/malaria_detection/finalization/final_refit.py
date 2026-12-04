@@ -10,9 +10,9 @@ from typing import Any
 
 import numpy as np
 
-from malaria_detection.classical_search import SearchCandidate
-from malaria_detection.feature_cache import FeatureCache
-from malaria_detection.registry import build_classical_pipeline
+from malaria_detection.classical.classical_search import SearchCandidate
+from malaria_detection.classical.feature_cache import FeatureCache
+from malaria_detection.classical.registry import build_classical_pipeline
 
 ManifestRow = Mapping[str, object]
 Config = Mapping[str, Any]

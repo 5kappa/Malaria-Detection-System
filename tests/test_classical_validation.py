@@ -9,19 +9,19 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-import malaria_detection.classical_validation as validation_module
-from malaria_detection.classical_search import (
+import malaria_detection.classical.classical_validation as validation_module
+from malaria_detection.classical.classical_search import (
     SearchCandidate,
     load_classical_search_evidence,
 )
-from malaria_detection.classical_validation import (
+from malaria_detection.classical.classical_validation import (
     _write_frozen_report_pair,
     classify_prediction_behavior,
     evaluate_frozen_classical_baselines,
     load_frozen_classical_candidates,
 )
+from malaria_detection.classical.feature_cache import FeatureCache
 from malaria_detection.config import load_config
-from malaria_detection.feature_cache import FeatureCache
 
 EVIDENCE_DIR = Path("reports/experiments")
 SEARCH_PATH = EVIDENCE_DIR / "phase5_classical_search_results.json"

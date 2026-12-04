@@ -93,18 +93,57 @@ Malaria Detection System/
 |-- src/
 |   `-- malaria_detection/
 |       |-- __init__.py
+|       |-- artifact_publication.py
+|       |-- artifacts.py
+|       |-- classical_validation.py
+|       |-- cnn_geometry_audit.py
+|       |-- cnn_stability_runner.py
+|       |-- comparison_figures.py
 |       |-- config.py
 |       |-- environment_report.py
-|       |-- data.py
-|       |-- manifest.py
-|       |-- features.py
 |       |-- feature_extraction.py
-|       |-- feature_cache.py
-|       |-- registry.py
-|       |-- train.py
-|       |-- evaluate.py
-|       |-- artifacts.py
-|       `-- inference.py
+|       |-- final_evaluation_runner.py
+|       |-- final_refit_runner.py
+|       |-- inference.py
+|       |-- manifest.py
+|       |-- patient_bootstrap.py
+|       |-- preprocessing.py
+|       |-- classical/
+|       |   |-- __init__.py
+|       |   |-- classical_search.py
+|       |   |-- classical_selection_benchmark.py
+|       |   |-- classical_validation.py
+|       |   |-- feature_cache.py
+|       |   |-- feature_extraction.py
+|       |   |-- features.py
+|       |   `-- registry.py
+|       |-- cnn/
+|       |   |-- __init__.py
+|       |   |-- cnn_data.py
+|       |   |-- cnn_feasibility.py
+|       |   |-- cnn_feasibility_runner.py
+|       |   |-- cnn_stability_runner.py
+|       |   `-- cnn_training.py
+|       |-- dataset/
+|       |   |-- __init__.py
+|       |   |-- data.py
+|       |   |-- folds.py
+|       |   `-- manifest.py
+|       |-- finalization/
+|       |   |-- __init__.py
+|       |   |-- final_evaluation.py
+|       |   |-- final_evaluation_runner.py
+|       |   |-- final_refit.py
+|       |   |-- final_refit_checkpoint.py
+|       |   |-- final_refit_runner.py
+|       |   `-- final_refit_training.py
+|       `-- reporting/
+|           |-- __init__.py
+|           |-- cnn_geometry_audit.py
+|           |-- comparison_figures.py
+|           |-- environment_report.py
+|           |-- foreground_mask_audit.py
+|           `-- patient_bootstrap.py
 |-- tests/
 |   |-- test_config.py
 |   |-- test_environment_report.py
@@ -126,6 +165,14 @@ Malaria Detection System/
 `-- tasks.md
 ```
 
+The source subpackages group dataset identity, classical development, CNN
+development, finalization, and reporting. Shared configuration, preprocessing,
+artifact handling, and inference stay at the package root. Ten root modules are
+CLI forwarders for existing command names; Python callers import implementations
+from the subpackages. Package initializers do not eagerly import workflows.
+The [maintenance inventory](docs/quality/source-refactoring-2026-12-05.md)
+records command compatibility, persistence checks, and source identity rules.
+
 The existing `data/raw/processed/` directory is not part of the proposed flow. Generated outputs belong in the top-level `data/processed/` directory so that raw inputs remain immutable.
 
 ## 5. Component responsibilities
@@ -144,7 +191,7 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 
 - Record the observed Python runtime and installed versions of direct project dependencies.
 - Write a human-readable JSON report to a caller-selected existing directory.
-- Expose a `python -m malaria_detection.environment_report --output ...` command.
+- Expose a `python -m malaria_detection.reporting.environment_report --output ...` command.
 
 ### `data.py`
 

@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last updated: 2026-11-25
+Last updated: 2026-12-05
 
 This file records the current verified state and immediate next action. Stable
 scope belongs in `docs/project-overview.md`; modeling decisions belong in the
@@ -15,7 +15,8 @@ tracked specifications; phase definitions and gates belong only in
   optional feature ablation. Phase 9 is intentionally skipped.
 - Phase 10 final evaluation and the required Phase 11 technical gate are complete.
   Release archive and secondary local copy are verified; closeout documentation
-  is prepared for review. Optional patient-cluster bootstrap remains deferred.
+  is prepared for review. The separately authorized descriptive patient-cluster
+  bootstrap completed on 2026-12-04; its report is separate from original evidence.
 - The frozen GNB, Random Forest, SVM, and EfficientNetB0 pipelines have been
   refitted on all 23,462 training-plus-validation rows. Their authenticated
   final artifacts are locally available with zero test rows used for fitting.
@@ -27,11 +28,12 @@ tracked specifications; phase definitions and gates belong only in
   and interpretation are in `reports/experiments/README.md`. Per-image evidence
   remains local in the reserved `reports/experiments/phase10_final_evaluation/`
   directory. Never delete that directory to repeat evaluation or replay.
-- The latest measured full suite is 2,079 passed with two known scikit-learn
+- The original release full suite was 2,079 passed with two known scikit-learn
   SVC deprecation warnings. Ruff and diff checks pass. Use the documented
   `PYTHONPATH=src` and a fresh `--basetemp` beneath ignored `.pytest_cache/`:
   evaluator fixtures rely on Git discovery from their temporary directories;
   temporary directories outside the checkout caused Git exit-128 failures.
+  The separate bootstrap slice now passes 2,093 tests with the same two warnings.
 - Broad code-complexity refactoring is deferred until after the capstone
   release. The pre-Phase-8 cleanup is documentation-only.
 
@@ -130,6 +132,32 @@ tracked specifications; phase definitions and gates belong only in
 - Git history: superseded implementation and planning history.
 
 ## Immediate next action
+
+Post-evaluation update: bootstrap ran on 2026-12-04; the user reviewed the slice
+and authorized committing/pushing on 2026-12-05. Open a separate PR from
+`analysis/patient-cluster-bootstrap` in the isolated worktree
+`D:\Coding\ML\malaria-bootstrap`. Protocol:
+`docs/specifications/patient-cluster-bootstrap.md`; results:
+`reports/experiments/phase10_patient_bootstrap_2026-12-04.md` and companion
+JSON/SHA-256. The run used authenticated fixed saved predictions, 10,000
+unstratified patient draws, seed 42 and pooled-cell percentile intervals for
+each pipeline. All 24 intervals had 10,000 valid draws. Fourteen synthetic tests
+and the full 2,093-test suite passed (two known SVC warnings); independent CSV,
+explicit-copy and checksum checks passed. No fitting, inference, replay,
+significance tests or model reselection ran. Historical completion/archives
+remain unchanged; the original evidence root and untracked EDA notebook were
+untouched. The user's explanation demonstrated multiplicity arithmetic and the
+basic weighting intuition; remaining bootstrap concepts were not assessed
+after the user requested skipping prediction questions. Do not mark mastery.
+
+The closeout/deferral paragraphs below record the earlier release handoff;
+current bootstrap status is the dated update above. Maintenance proceeds in a
+separate chat/checkout and is independently reviewable. Commit/push is authorized;
+the user will open the PR. The feature branch was fast-forwarded to freshly
+fetched `origin/main` at `677582a` before committing; the historical execution
+base/source records remain unchanged.
+
+### Historical release handoff (2026-11-25)
 
 The evaluator closeout merged through PR #31, dashboard routing through PR #32,
 manual QA through PR #33, and capstone evidence through PR #34. Accepted source

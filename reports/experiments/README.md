@@ -214,3 +214,22 @@ uncertainty-based ranking is reported. Any future uncertainty analysis must use
 the fixed saved patient-cluster predictions without new inference, fitting,
 threshold selection, or model reselection. The system remains an educational
 research prototype, not a diagnostic system.
+
+## Post-evaluation descriptive patient-cluster bootstrap
+
+**Completed 2026-12-04 (Asia/Manila), separately from the original evaluation.**
+The deferral above describes the historical Phase 10 closeout. That completion
+record, its checksum, lifecycle metadata and local primary/replay records remain
+unchanged. The new analysis uses only authenticated saved predictions and
+manifest membership; no model loading, fitting, inference or replay was needed.
+
+See [`phase10_patient_bootstrap_2026-12-04.md`](phase10_patient_bootstrap_2026-12-04.md)
+for all four pipelines' observed metrics and approximate marginal 95% intervals,
+interpretation and verification. The companion JSON/SHA-256 preserve full
+precision and provenance. The [fixed protocol](../../docs/specifications/patient-cluster-bootstrap.md)
+specifies 10,000 unstratified canonical-patient resamples, PCG64 seed 42,
+pooled cell metrics, percentile intervals and undefined-metric handling.
+Every metric was defined in all draws. The 29-patient sample limits estimation;
+the analysis excludes retraining variability and makes no superiority,
+significance, model-ranking or clinical-generalization claim. Aggregate
+replicates/source snapshots remain local under ignored `patient_bootstrap/`.

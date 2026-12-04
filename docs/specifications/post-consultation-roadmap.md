@@ -3,7 +3,7 @@
 Status: Phases 1 through 8, Phase 10, and the required Phase 11 technical gate
 are complete; Phase 9 was skipped. Final evaluation/replay and the local release
 archive/secondary copy are verified. Closeout documentation is awaiting review;
-optional bootstrap analysis remains deferred.
+separately authorized descriptive bootstrap analysis completed on 2026-12-04.
 Created: 2026-10-12  
 Phase and gate authority: this document
 Modeling authority: `docs/specifications/modeling-direction.md`
@@ -369,6 +369,14 @@ evaluation work and prioritize Phase 11 evidence and release. No bootstrap
 confidence intervals or statistical-significance claim are reported. Any future
 uncertainty analysis must use fixed saved patient-cluster predictions without
 new inference, fitting, or reselection; it is not a prerequisite for this gate.
+
+Post-evaluation update, 2026-12-04: the separately authorized descriptive
+patient-cluster bootstrap is complete under
+[`patient-cluster-bootstrap.md`](patient-cluster-bootstrap.md). The
+[derived report](../../reports/experiments/phase10_patient_bootstrap_2026-12-04.md)
+provides intervals for each frozen pipeline without significance or ranking
+tests. The deferral above and original completion record remain historical
+facts; no original evidence or gate was replaced.
 
 Gate: final results are complete, reproducible, and no test result has been
 used to revise a pipeline.

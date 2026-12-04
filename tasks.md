@@ -32,9 +32,27 @@ tracks only the active phase so it does not become a second roadmap.
 All four frozen final pipelines were evaluated on 4,096 identical test images.
 Predictions, metrics, latency, artifact size, and provenance were saved, and a
 separate fresh-process replay verified every saved prediction. The required
-gate is met. The optional patient-cluster bootstrap is explicitly deferred;
-no uncertainty intervals were estimated. Evidence is indexed in
+gate is met. At original closeout, the optional patient-cluster bootstrap was
+explicitly deferred; no uncertainty intervals were estimated then. Evidence is indexed in
 `reports/experiments/phase10_final_evaluation_completion.json`.
+
+## Completed: separately authorized descriptive bootstrap (2026-12-04)
+
+- [x] Fix the patient-level resampling protocol, pooled-cell estimand, seed,
+  repetitions, interval method, cohort choice and undefined-metric policy.
+- [x] Authenticate primary/replay/prediction records and exact manifest/patient
+  membership; reproduce original observed metrics before drawing samples.
+- [x] Verify patient multiplicity, weighted/explicit-copy parity, undefined
+  metrics, altered evidence and grouping rejection using synthetic tests.
+- [x] Run 10,000 saved-prediction patient-cluster resamples for each pipeline;
+  preserve separate source/protocol/environment/input/output provenance.
+- [x] Verify all 24 intervals from the aggregate replicate CSV and selected
+  resamples by explicit cell duplication; full suite: 2,093 passed, two known
+  SVC warnings. No fitting, inference, replay, superiority tests or reselection.
+- [x] Prepare separate aggregate JSON/SHA-256 and descriptive report at
+  `reports/experiments/phase10_patient_bootstrap_2026-12-04.md`.
+- [x] User reviewed the bootstrap implementation and derived report and
+  authorized committing/pushing this separate feature branch on 2026-12-05.
 
 ## Phase 11 technical gate met: closeout documentation awaiting review
 

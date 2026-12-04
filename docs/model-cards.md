@@ -183,8 +183,11 @@ on missing or incompatible final artifacts; the dashboard also checks saved
 evaluation bindings before accessing its model cache.
 
 All four native scores are uncalibrated and must not be interpreted as clinical
-confidence or compared numerically across families. No optional bootstrap
-intervals or significance claim are reported. Cells from the same patient are
+confidence or compared numerically across families. The original evaluation
+reported no bootstrap intervals. Separate
+[descriptive patient-cluster intervals](../reports/experiments/phase10_patient_bootstrap_2026-12-04.md)
+were computed on 2026-12-04 from saved predictions only; no significance or
+superiority claim is made. Cells from the same patient are
 dependent, and there is no recorded external clinical validation. Additional
 user-reported held-out-image access and the limits of manual/fresh-environment
 verification are disclosed in the [QA record](quality/phase11-manual-qa-2026-11-24.md).

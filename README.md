@@ -181,7 +181,7 @@ the model, write stability evidence, or open test images.
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner `
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner `
   --preflight-only
 ```
 
@@ -189,7 +189,7 @@ After the preflight reports `"status": "ready"`, start the full run:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner
 ```
 
 The runner writes progress after every epoch and atomically updates
@@ -199,14 +199,14 @@ second PowerShell window with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --status
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner --status
 ```
 
 Request a safe pause with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --pause
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner --pause
 ```
 
 The training process finishes its current epoch, saves the model, optimizer,
@@ -215,7 +215,7 @@ Torch random state, then exits with status `paused`. Resume with:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-.\.venv\Scripts\python.exe -m malaria_detection.cnn_stability_runner --resume
+.\.venv\Scripts\python.exe -m malaria_detection.cnn.cnn_stability_runner --resume
 ```
 
 Resume authenticates the source, environment, configuration, manifest, split,

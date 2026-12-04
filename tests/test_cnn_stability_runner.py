@@ -9,9 +9,9 @@ import torch
 from PIL import Image
 from torch import nn
 
-import malaria_detection.cnn_stability_runner as stability_runner
-from malaria_detection.cnn_data import build_cnn_data_loaders
-from malaria_detection.cnn_stability_runner import (
+import malaria_detection.cnn.cnn_stability_runner as stability_runner
+from malaria_detection.cnn.cnn_data import build_cnn_data_loaders
+from malaria_detection.cnn.cnn_stability_runner import (
     ACTIVE_CHECKPOINT_SCHEMA_VERSION,
     IDENTITY_KEYS,
     TrainingPaused,

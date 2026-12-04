@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from malaria_detection.cnn_feasibility_runner import (
+from malaria_detection.cnn.cnn_feasibility_runner import (
     select_balanced_training_rows,
     write_report,
 )

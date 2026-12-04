@@ -42,8 +42,8 @@ from malaria_detection.classical.feature_extraction import (
     load_authenticated_manifest_rows,
 )
 from malaria_detection.classical.registry import build_classical_pipeline
-from malaria_detection.cnn_feasibility import build_stage1_model
-from malaria_detection.cnn_training import FinalCnnRefitResult
+from malaria_detection.cnn.cnn_feasibility import build_stage1_model
+from malaria_detection.cnn.cnn_training import FinalCnnRefitResult
 from malaria_detection.config import load_config
 from malaria_detection.dataset.manifest import fingerprint_split_assignments
 from malaria_detection.final_refit import (

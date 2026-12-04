@@ -10,6 +10,7 @@ COMMANDS = {
     "malaria_detection.manifest": "malaria_detection.dataset.manifest",
     "malaria_detection.feature_extraction": "malaria_detection.classical.feature_extraction",
     "malaria_detection.classical_validation": "malaria_detection.classical.classical_validation",
+    "malaria_detection.cnn_stability_runner": "malaria_detection.cnn.cnn_stability_runner"
 }
 
 

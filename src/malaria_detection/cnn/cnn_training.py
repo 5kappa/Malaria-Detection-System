@@ -8,7 +8,7 @@ from typing import cast
 import torch
 from torch import nn
 
-from malaria_detection.cnn_feasibility import (
+from malaria_detection.cnn.cnn_feasibility import (
     build_stage1_optimizer,
     build_stage2_optimizer,
     prepare_stage2_model,

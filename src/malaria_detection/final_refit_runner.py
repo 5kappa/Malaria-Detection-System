@@ -41,8 +41,8 @@ from malaria_detection.classical.feature_cache import (
 from malaria_detection.classical.feature_extraction import (
     load_authenticated_manifest_rows,
 )
-from malaria_detection.cnn_data import build_cnn_final_refit_loader
-from malaria_detection.cnn_feasibility import build_stage1_model
+from malaria_detection.cnn.cnn_data import build_cnn_final_refit_loader
+from malaria_detection.cnn.cnn_feasibility import build_stage1_model
 from malaria_detection.config import load_config
 from malaria_detection.final_refit import (
     build_final_refit_plan,

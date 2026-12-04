@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from malaria_detection.classical.classical_search import _source_code_identity
-from malaria_detection.cnn_stability_runner import _source_identity
+from malaria_detection.cnn.cnn_stability_runner import _source_identity
 from malaria_detection.final_refit_runner import _source_code_fingerprint
 
 

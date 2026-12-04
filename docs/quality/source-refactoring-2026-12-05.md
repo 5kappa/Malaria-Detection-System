@@ -57,3 +57,7 @@ are part of maintenance verification.
   known SVC warnings. Four old/new CLI help checks, Ruff/whitespace, and pre-move
   pipeline/checkpoint loading passed. Two additional CLI forwarders are retained;
   no persistence aliases were required.
+- CNN package: 65 focused tests and 2,124 full-suite tests passed; two known SVC
+  warnings. Three old/new CLI help checks, Ruff/whitespace, checkpoint/resume
+  tests, and pre-move persistence loading passed. Only the stability CLI needs
+  a forwarder; no saved Python-symbol aliases were added.

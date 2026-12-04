@@ -123,11 +123,11 @@ files. Update it after structural changes.
   foreground-mask audit driver and JSON evidence writer.
 - `src/malaria_detection/cnn_geometry_audit.py`: reproducible training-only
   source-dimension, aspect-ratio, and CNN-padding audit driver.
-- `src/malaria_detection/cnn_data.py`: authenticated, partition-restricted
+- `src/malaria_detection/cnn/cnn_data.py`: authenticated, partition-restricted
   PyTorch datasets and deterministic single-process training/validation loaders,
   plus a seeded final-refit loader that applies training augmentation to the
   combined train-plus-validation rows while excluding test rows.
-- `src/malaria_detection/cnn_training.py`: one-logit two-stage training,
+- `src/malaria_detection/cnn/cnn_training.py`: one-logit two-stage training,
   validation-BCE early stopping, best-checkpoint restoration, and epoch progress,
   plus the separate fixed 7/20 final-refit path with no validation selection.
 - `src/malaria_detection/final_refit.py`: metadata-only final-refit planning that
@@ -149,7 +149,7 @@ files. Update it after structural changes.
 - `src/malaria_detection/final_refit_training.py`: resume-aware fixed 7/20 CNN
   stage orchestration with a fresh Stage-2 optimizer and no validation-driven
   selection.
-- `src/malaria_detection/cnn_stability_runner.py`: DirectML preflight and
+- `src/malaria_detection/cnn/cnn_stability_runner.py`: DirectML preflight and
   resumable seeds-42/43/44 stability evidence with weights-only checkpoints.
 - `src/malaria_detection/artifacts.py`: trusted artifact-pair discovery under
   the fixed local models directory plus pre-deserialization authentication of

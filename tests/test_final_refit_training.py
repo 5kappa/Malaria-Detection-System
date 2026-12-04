@@ -7,8 +7,8 @@ import torch
 from torch import nn
 
 from malaria_detection import final_refit_training as training_module
-from malaria_detection.cnn_data import build_cnn_final_refit_loader
-from malaria_detection.cnn_training import (
+from malaria_detection.cnn.cnn_data import build_cnn_final_refit_loader
+from malaria_detection.cnn.cnn_training import (
     FinalRefitEpochRecord,
     FinalRefitStageResult,
 )

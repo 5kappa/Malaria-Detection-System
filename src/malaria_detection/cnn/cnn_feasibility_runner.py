@@ -21,9 +21,7 @@ import torch
 from malaria_detection.classical.feature_extraction import (
     load_authenticated_manifest_rows,
 )
-from malaria_detection.dataset.manifest import fingerprint_split_assignments
-
-from .cnn_feasibility import (
+from malaria_detection.cnn.cnn_feasibility import (
     APPROVED_BACKBONES,
     build_stage1_model,
     build_stage1_optimizer,
@@ -31,8 +29,9 @@ from .cnn_feasibility import (
     prepare_stage2_model,
     train_stage1_batch,
 )
-from .config import load_config
-from .preprocessing import decode_image, preprocess_cnn_batch
+from malaria_detection.config import load_config
+from malaria_detection.dataset.manifest import fingerprint_split_assignments
+from malaria_detection.preprocessing import decode_image, preprocess_cnn_batch
 
 REPORT_SCHEMA_VERSION = 2
 TRAINING_PARTITION = "train"

@@ -96,12 +96,8 @@ Malaria Detection System/
 |       |-- artifact_publication.py
 |       |-- artifacts.py
 |       |-- classical_validation.py
-|       |-- cnn_data.py
-|       |-- cnn_feasibility.py
-|       |-- cnn_feasibility_runner.py
 |       |-- cnn_geometry_audit.py
 |       |-- cnn_stability_runner.py
-|       |-- cnn_training.py
 |       |-- comparison_figures.py
 |       |-- config.py
 |       |-- environment_report.py
@@ -126,6 +122,13 @@ Malaria Detection System/
 |       |   |-- feature_extraction.py
 |       |   |-- features.py
 |       |   `-- registry.py
+|       |-- cnn/
+|       |   |-- __init__.py
+|       |   |-- cnn_data.py
+|       |   |-- cnn_feasibility.py
+|       |   |-- cnn_feasibility_runner.py
+|       |   |-- cnn_stability_runner.py
+|       |   `-- cnn_training.py
 |       `-- dataset/
 |           |-- __init__.py
 |           |-- data.py

@@ -15,13 +15,12 @@ from typing import cast
 import numpy as np
 
 import malaria_detection
+from malaria_detection.config import EXPECTED_CLASS_MAPPING, load_config
 from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
-
-from .config import EXPECTED_CLASS_MAPPING, load_config
-from .preprocessing import (
+from malaria_detection.preprocessing import (
     create_foreground_mask,
     decode_image,
     preprocess_classical_image,
@@ -329,7 +328,7 @@ def build_foreground_mask_audit_report(
                 "output_path": str(output_path.relative_to(project_root)),
                 "command": (
                     "$env:PYTHONPATH = \"$PWD\\src\"; python -m "
-                    "malaria_detection.foreground_mask_audit --project-root . "
+                    "malaria_detection.reporting.foreground_mask_audit --project-root . "
                     "--config configs/pipeline.json --manifest "
                     "data/interim/dataset_manifest.csv --output "
                     "reports/foreground_mask_audit.json --source-revision "

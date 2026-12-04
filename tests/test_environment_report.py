@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from malaria_detection import environment_report as env_rep
+from malaria_detection.reporting import environment_report as env_rep
 
 
 def test_build_environment_report_uses_installed_versions(

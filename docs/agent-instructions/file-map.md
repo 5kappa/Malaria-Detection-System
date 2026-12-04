@@ -26,7 +26,7 @@ files. Update it after structural changes.
   input index, evidence-preservation rules, and pending finalization.
 - `docs/quality/phase11-release-archive-2026-11-25.md`: accepted commit, archive
   and secondary-copy identities, review evidence, restore scope, and closeout.
-- `src/malaria_detection/comparison_figures.py`: checksum-pinned aggregate-only
+- `src/malaria_detection/reporting/comparison_figures.py`: checksum-pinned aggregate-only
   PNG/SVG charts, plotted-value CSV, and output/environment provenance; no
   model/image/per-image-evidence loading or inference.
 - `tests/test_comparison_figures.py`: aggregate-only export/data/hash checks and
@@ -71,7 +71,7 @@ files. Update it after structural changes.
   resampling settings; does not change the historical pipeline configuration.
 - `docs/specifications/patient-cluster-bootstrap.md`: estimand, cohort choice,
   interval rules, authentication, reproduction and interpretation limits.
-- `src/malaria_detection/patient_bootstrap.py`: authenticates saved final
+- `src/malaria_detection/reporting/patient_bootstrap.py`: authenticates saved final
   predictions and manifest membership, reproduces observed metrics, then computes
   fixed-prediction patient-cluster intervals without models or raw images.
 - `tests/test_patient_bootstrap.py`: synthetic multiplicity/explicit-copy metric
@@ -117,11 +117,11 @@ files. Update it after structural changes.
   remain tied after grouped-CV metrics.
 - `src/malaria_detection/dataset/manifest.py`: deterministic leakage-component split,
   manifest/sidecar generation, fingerprints, and disjointness checks.
-- `src/malaria_detection/environment_report.py`: Python/package version report
+- `src/malaria_detection/reporting/environment_report.py`: Python/package version report
   and command-line entry point.
-- `src/malaria_detection/foreground_mask_audit.py`: reproducible training-only
+- `src/malaria_detection/reporting/foreground_mask_audit.py`: reproducible training-only
   foreground-mask audit driver and JSON evidence writer.
-- `src/malaria_detection/cnn_geometry_audit.py`: reproducible training-only
+- `src/malaria_detection/reporting/cnn_geometry_audit.py`: reproducible training-only
   source-dimension, aspect-ratio, and CNN-padding audit driver.
 - `src/malaria_detection/cnn/cnn_data.py`: authenticated, partition-restricted
   PyTorch datasets and deterministic single-process training/validation loaders,

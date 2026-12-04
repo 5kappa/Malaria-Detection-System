@@ -10,7 +10,7 @@ from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
-from malaria_detection.foreground_mask_audit import (
+from malaria_detection.reporting.foreground_mask_audit import (
     _sha256_lf_normalized_text_file,
     audit_foreground_masks,
 )

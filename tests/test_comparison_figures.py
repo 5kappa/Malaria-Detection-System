@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 import pytest
 from PIL import Image
 
-from malaria_detection.comparison_figures import (
+from malaria_detection.reporting.comparison_figures import (
     COMPLETION_RELATIVE,
     COMPLETION_SHA256,
     OUTPUT_RELATIVE,

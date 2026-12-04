@@ -97,7 +97,7 @@ From a checkout containing this analysis and the pinned Python environment:
 
 ```powershell
 $env:PYTHONPATH = 'src'
-python -B -m malaria_detection.patient_bootstrap --evidence-root 'D:\Coding\ML\Malaria Detection System'
+python -B -m malaria_detection.reporting.patient_bootstrap --evidence-root 'D:\Coding\ML\Malaria Detection System'
 ```
 
 The evidence root must retain the original final-evaluation JSONL, membership,

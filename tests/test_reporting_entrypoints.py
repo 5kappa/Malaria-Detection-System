@@ -3,7 +3,7 @@
 import sys
 
 import malaria_detection
-from malaria_detection import comparison_figures, patient_bootstrap
+from malaria_detection.reporting import comparison_figures, patient_bootstrap
 
 
 def test_figures_find_project_from_package_anchor(tmp_path, monkeypatch):

@@ -10,7 +10,11 @@ COMMANDS = {
     "malaria_detection.manifest": "malaria_detection.dataset.manifest",
     "malaria_detection.feature_extraction": "malaria_detection.classical.feature_extraction",
     "malaria_detection.classical_validation": "malaria_detection.classical.classical_validation",
-    "malaria_detection.cnn_stability_runner": "malaria_detection.cnn.cnn_stability_runner"
+    "malaria_detection.cnn_stability_runner": "malaria_detection.cnn.cnn_stability_runner",
+    "malaria_detection.environment_report": "malaria_detection.reporting.environment_report",
+    "malaria_detection.cnn_geometry_audit": "malaria_detection.reporting.cnn_geometry_audit",
+    "malaria_detection.comparison_figures": "malaria_detection.reporting.comparison_figures",
+    "malaria_detection.patient_bootstrap": "malaria_detection.reporting.patient_bootstrap"
 }
 
 

@@ -108,7 +108,6 @@ Malaria Detection System/
 |       |-- final_refit_checkpoint.py
 |       |-- final_refit_runner.py
 |       |-- final_refit_training.py
-|       |-- foreground_mask_audit.py
 |       |-- inference.py
 |       |-- manifest.py
 |       |-- patient_bootstrap.py
@@ -129,11 +128,18 @@ Malaria Detection System/
 |       |   |-- cnn_feasibility_runner.py
 |       |   |-- cnn_stability_runner.py
 |       |   `-- cnn_training.py
-|       `-- dataset/
+|       |-- dataset/
+|       |   |-- __init__.py
+|       |   |-- data.py
+|       |   |-- folds.py
+|       |   `-- manifest.py
+|       `-- reporting/
 |           |-- __init__.py
-|           |-- data.py
-|           |-- folds.py
-|           `-- manifest.py
+|           |-- cnn_geometry_audit.py
+|           |-- comparison_figures.py
+|           |-- environment_report.py
+|           |-- foreground_mask_audit.py
+|           `-- patient_bootstrap.py
 |-- tests/
 |   |-- test_config.py
 |   |-- test_environment_report.py
@@ -173,7 +179,7 @@ The existing `data/raw/processed/` directory is not part of the proposed flow. G
 
 - Record the observed Python runtime and installed versions of direct project dependencies.
 - Write a human-readable JSON report to a caller-selected existing directory.
-- Expose a `python -m malaria_detection.environment_report --output ...` command.
+- Expose a `python -m malaria_detection.reporting.environment_report --output ...` command.
 
 ### `data.py`
 

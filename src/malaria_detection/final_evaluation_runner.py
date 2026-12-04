@@ -21,10 +21,6 @@ from malaria_detection.artifacts import (
     load_authenticated_artifact_metadata,
 )
 from malaria_detection.config import validate_config
-from malaria_detection.environment_report import (
-    TRACKED_PACKAGES,
-    build_environment_report,
-)
 from malaria_detection.final_refit import FinalRefitPlan
 from malaria_detection.final_refit_checkpoint import (
     completed_final_cnn_artifact_sha256,
@@ -33,6 +29,10 @@ from malaria_detection.final_refit_runner import (
     _sha256_file,
     _source_code_fingerprint,
     _verify_completed_cnn_artifact,
+)
+from malaria_detection.reporting.environment_report import (
+    TRACKED_PACKAGES,
+    build_environment_report,
 )
 
 MODEL_ORDER = evaluation.MODEL_ORDER

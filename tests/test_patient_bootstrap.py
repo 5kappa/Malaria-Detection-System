@@ -7,11 +7,12 @@ import numpy as np
 import pytest
 from sklearn.metrics import f1_score, recall_score, roc_auc_score
 
-from malaria_detection import patient_bootstrap as bootstrap
+import malaria_detection
 from malaria_detection.dataset.manifest import (
     fingerprint_manifest,
     fingerprint_split_assignments,
 )
+from malaria_detection.reporting import patient_bootstrap as bootstrap
 
 
 def test_patient_multiplicity_matches_explicit_cell_copies():
@@ -153,11 +154,24 @@ def synthetic_run(tmp_path, request):
 
 
 def _prepare_source_tree(root, monkeypatch):
-    source = root / "src/malaria_detection/patient_bootstrap.py"
+    source = root / "src/malaria_detection/reporting/patient_bootstrap.py"
     monkeypatch.setattr(bootstrap, "__file__", str(source))
     for path in bootstrap._source_snapshot_paths(root):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("# synthetic source\n")
+
+
+def test_source_snapshots_select_relocated_implementations():
+    root = Path(malaria_detection.__file__).resolve().parents[2]
+    paths = bootstrap._source_snapshot_paths(root)
+    assert [path.relative_to(root).as_posix() for path in paths] == [
+        "src/malaria_detection/reporting/patient_bootstrap.py",
+        "src/malaria_detection/dataset/data.py",
+        "src/malaria_detection/config.py",
+        "src/malaria_detection/dataset/manifest.py",
+        "src/malaria_detection/reporting/environment_report.py",
+    ]
+    assert all(path.is_file() for path in paths)
 
 
 def test_authentication_and_run_need_no_models_or_images(synthetic_run, monkeypatch):

@@ -61,3 +61,7 @@ are part of maintenance verification.
   warnings. Three old/new CLI help checks, Ruff/whitespace, checkpoint/resume
   tests, and pre-move persistence loading passed. Only the stability CLI needs
   a forwarder; no saved Python-symbol aliases were added.
+- Reporting package: 60 focused tests and 2,129 full-suite tests passed; two known
+  SVC warnings. Four CLI help checks, mocked figure-command dispatch,
+  package-root/source-snapshot checks, Ruff/whitespace, and pre-move persistence
+  loading passed. No real bootstrap analysis or figure regeneration ran.

@@ -78,7 +78,7 @@ Record the Python runtime and package versions actually installed in the active 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $workstationName = $env:COMPUTERNAME.ToLowerInvariant()
-python -m malaria_detection.environment_report --output "reports/environment.$workstationName.json"
+python -m malaria_detection.reporting.environment_report --output "reports/environment.$workstationName.json"
 ```
 
 The `--output` argument is required, and its parent directory must already exist. Workstation-qualified reports are ignored by Git through `reports/environment.*.json`; the tracked `reports/environment.json` reference report is not overwritten.
